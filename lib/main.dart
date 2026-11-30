@@ -14,9 +14,11 @@ import 'screens/channels_screen.dart';
 import 'utils/platform_info.dart';
 
 import 'connector/meshcore_connector.dart';
+import 'games/chess/chess_link.dart';
+import 'games/chess/chess_service.dart';
 import 'helpers/message_url_image_helper.dart';
 import 'models/image_codec_support.dart';
-import 'screens/scanner_screen.dart';
+import 'screens/connect_screen.dart';
 import 'services/image_chunk_transport.dart';
 import 'services/image_codec_service.dart';
 import 'services/image_codec_settings_store.dart';
@@ -174,6 +176,13 @@ void main() async {
   backgroundService.setLanguageOverrideProvider(
     () => appSettingsService.settings.languageOverride,
   );
+  backgroundService.setDebugLogService(appDebugLogService);
+  // Gate the foreground service on the notification grant: Android 13+
+  // rejects a service that cannot post its notification, which silently
+  // kills the background link seconds after it starts.
+  backgroundService.setCanNotifyProvider(
+    notificationService.canPostNotifications,
+  );
   _registerThirdPartyLicenses();
 
   await chatTextScaleService.initialize();
@@ -210,8 +219,15 @@ void main() async {
     connector: connector,
     settings: appSettingsService,
   );
+  final chessService = ChessService(
+    link: ConnectorChessLink(connector, settings: appSettingsService),
+  );
 
   await connector.restoreLastRadio();
+
+  // Resume the last connection on launch. No-op when nothing is remembered,
+  // on web, or over USB (those need the user to pick a port).
+  unawaited(connector.reconnectToLastRadio());
 
   runApp(
     MeshCoreApp(
@@ -232,6 +248,7 @@ void main() async {
       receivedImageStore: receivedImageStore,
       imageReassembler: imageReassembler,
       networkMapUploadService: networkMapUploadService,
+      chessService: chessService,
       chatBackgroundService: chatBackgroundService,
       messageFilterService: messageFilterService,
     ),
@@ -380,6 +397,7 @@ class MeshCoreApp extends StatefulWidget {
   final ReceivedImageStore receivedImageStore;
   final ImageStreamReassembler imageReassembler;
   final NetworkMapUploadService networkMapUploadService;
+  final ChessService chessService;
   final ChatBackgroundService chatBackgroundService;
   final MessageFilterService messageFilterService;
 
@@ -402,6 +420,7 @@ class MeshCoreApp extends StatefulWidget {
     required this.receivedImageStore,
     required this.imageReassembler,
     required this.networkMapUploadService,
+    required this.chessService,
     required this.chatBackgroundService,
     required this.messageFilterService,
   });
@@ -433,7 +452,7 @@ class _MeshCoreAppState extends State<MeshCoreApp> with WidgetsBindingObserver {
       ? const ChromeRequiredScreen()
       : widget.connector.hasRadioData
       ? const ChannelsScreen()
-      : const ScannerScreen();
+      : const ConnectScreen();
 
   @override
   void initState() {
@@ -515,6 +534,7 @@ class _MeshCoreAppState extends State<MeshCoreApp> with WidgetsBindingObserver {
         ChangeNotifierProvider.value(value: widget.imageCodecService),
         ChangeNotifierProvider.value(value: widget.receivedImageStore),
         ChangeNotifierProvider.value(value: widget.networkMapUploadService),
+        ChangeNotifierProvider.value(value: widget.chessService),
         ChangeNotifierProvider.value(value: widget.chatBackgroundService),
         ChangeNotifierProvider.value(value: widget.messageFilterService),
       ],

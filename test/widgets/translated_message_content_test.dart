@@ -1,7 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshcore_open/helpers/link_handler.dart';
+import 'package:meshcore_open/models/custom_theme.dart';
+import 'package:meshcore_open/theme/mesh_theme.dart';
 import 'package:meshcore_open/utils/platform_info.dart';
+import 'package:meshcore_open/widgets/mesh_ui.dart';
+import 'package:meshcore_open/widgets/message_bubble_frame.dart';
 import 'package:meshcore_open/widgets/translated_message_content.dart';
 
 Iterable<InlineSpan> _spans(WidgetTester tester) {
@@ -11,6 +16,18 @@ Iterable<InlineSpan> _spans(WidgetTester tester) {
         .map((w) => w.textSpan!);
   }
   return tester.widgetList<Text>(find.byType(Text)).map((w) => w.textSpan!);
+}
+
+List<double> _renderedScaleFactors(WidgetTester tester) {
+  final editables = tester
+      .stateList<EditableTextState>(find.byType(EditableText))
+      .map((s) => s.renderEditable.textScaler.scale(16) / 16)
+      .toList();
+  if (editables.isNotEmpty) return editables;
+  return tester
+      .renderObjectList<RenderParagraph>(find.byType(RichText))
+      .map((p) => p.textScaler.scale(16) / 16)
+      .toList();
 }
 
 List<String> _plainTexts(WidgetTester tester) =>
@@ -23,7 +40,7 @@ Future<void> _pump(WidgetTester tester, TextScaler scaler) {
         data: MediaQueryData(textScaler: scaler),
         child: const Scaffold(
           body: TranslatedMessageContent(
-            displayText: 'hello https://example.com',
+            displayText: 'hello https://example.com at 37.7749, -122.4194',
             originalText: 'bonjour',
             style: TextStyle(fontSize: 16),
           ),
@@ -83,16 +100,25 @@ Future<void> _pumpSelfMention(
 void main() {
   testWidgets('message body follows the system text scale', (tester) async {
     await _pump(tester, TextScaler.noScaling);
-    final baseWidth = tester.getSize(find.byType(SelectableText).first).width;
+    expect(_renderedScaleFactors(tester), everyElement(1.0));
 
     await _pump(tester, const TextScaler.linear(2));
-    final scaledWidth = tester.getSize(find.byType(SelectableText).first).width;
-    expect(scaledWidth, greaterThan(baseWidth * 1.8));
-  }, skip: !PlatformInfo.isDesktop);
+    expect(_renderedScaleFactors(tester), everyElement(2.0));
+  });
+
+  testWidgets('original and translated text both scale', (tester) async {
+    await _pump(tester, const TextScaler.linear(1.5));
+    final factors = _renderedScaleFactors(tester);
+    expect(factors, hasLength(2));
+    expect(factors, everyElement(1.5));
+  });
 
   testWidgets('original and translated text both render', (tester) async {
     await _pump(tester, TextScaler.noScaling);
-    expect(_plainTexts(tester), ['bonjour', 'hello https://example.com']);
+    expect(_plainTexts(tester), [
+      'bonjour',
+      'hello https://example.com at 37.7749, -122.4194',
+    ]);
   });
 
   testWidgets('leading mention drops the @ and brackets', (tester) async {
@@ -161,4 +187,50 @@ void main() {
     await tester.pump(const Duration(milliseconds: 650));
     expect(_mentionBackground(tester, 'Bob')!.a, start.a);
   });
+
+  testWidgets(
+    'coordinate style meets WCAG AA contrast across light, dark, and custom themes',
+    (tester) async {
+      final customForest = CustomTheme(
+        id: 'forest',
+        name: 'Forest',
+        background: const Color(0xFF0E1A13),
+        accent: const Color(0xFF4ADE80),
+      );
+      final themes = [
+        MeshTheme.light(),
+        MeshTheme.dark(),
+        MeshTheme.fromCustom(customForest),
+      ];
+
+      for (final theme in themes) {
+        for (final isOutgoing in [false, true]) {
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: theme,
+              home: Builder(
+                builder: (context) {
+                  final colors = MessageBubbleColors.of(
+                    context,
+                    isOutgoing: isOutgoing,
+                  );
+                  final coordStyle = LinkHandler.defaultCoordinateStyle(
+                    context,
+                    TextStyle(color: colors.text, fontSize: 14),
+                    backgroundColor: colors.background,
+                  );
+                  expect(coordStyle.decoration, TextDecoration.underline);
+                  expect(
+                    meshContrastRatio(coordStyle.color!, colors.background),
+                    greaterThanOrEqualTo(4.5),
+                  );
+                  return const SizedBox.shrink();
+                },
+              ),
+            ),
+          );
+        }
+      }
+    },
+  );
 }

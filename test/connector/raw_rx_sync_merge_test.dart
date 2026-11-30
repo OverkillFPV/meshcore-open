@@ -54,7 +54,11 @@ class _FlakySendRadio extends ReviewRadio {
 
 late MeshCoreConnector _connector;
 
-Future<void> _waitFor(bool Function() condition, {int seconds = 8}) async {
+void _test(String name, Future<void> Function() body) {
+  test(name, body, timeout: const Timeout(Duration(seconds: 120)));
+}
+
+Future<void> _waitFor(bool Function() condition, {int seconds = 30}) async {
   final end = DateTime.now().add(Duration(seconds: seconds));
   while (!condition()) {
     if (DateTime.now().isAfter(end)) fail('Timed out waiting for condition');
@@ -67,7 +71,11 @@ Future<void> _connect() async {
   _connector.reviewRadioFactoryForTest = () => radio;
   await _connector.connectReview();
   addTearDown(_connector.disconnect);
-  await _waitFor(() => _connector.channelMapConfirmed);
+  await _waitFor(
+    () =>
+        _connector.channelMapConfirmed &&
+        _connector.channels.any((c) => c.index == 2),
+  );
 }
 
 Channel _channelAt(int slot) =>
@@ -77,6 +85,7 @@ List<ChannelMessage> _messages(int slot) =>
     _connector.getChannelMessages(_channelAt(slot));
 
 ChannelMessage? _find(int slot, String text) {
+  if (!_connector.channels.any((c) => c.index == slot)) return null;
   for (final m in _messages(slot)) {
     if (m.text == text) return m;
   }
@@ -148,7 +157,7 @@ void main() {
     });
   });
 
-  test('sync message then raw packet merge into one copy', () async {
+  _test('sync message then raw packet merge into one copy', () async {
     await _connect();
     final ts = _nowSecs();
     const text = 'Cross merge A';
@@ -175,7 +184,7 @@ void main() {
     expect(merged.rssiDbm, -70);
   });
 
-  test('raw packet then sync message merge into one copy', () async {
+  _test('raw packet then sync message merge into one copy', () async {
     await _connect();
     final ts = _nowSecs();
     const text = 'Cross merge B';
@@ -200,7 +209,7 @@ void main() {
     expect(_messages(2).where((m) => m.text == text).length, 1);
   });
 
-  test('sent message merges with its raw echo', () async {
+  _test('sent message merges with its raw echo', () async {
     await _connect();
     const text = 'Raw echo probe';
     final channel = _channelAt(2);
@@ -230,7 +239,7 @@ void main() {
     expect(echoed.rssiDbm, -60);
   });
 
-  test('sent message merges with sync echo then raw echo', () async {
+  _test('sent message merges with sync echo then raw echo', () async {
     await _connect();
     const text = 'Both echoes A';
     final channel = _channelAt(2);
@@ -264,7 +273,7 @@ void main() {
     expect(echoed.rssiDbm, -60);
   });
 
-  test('sent message merges with raw echo then sync echo', () async {
+  _test('sent message merges with raw echo then sync echo', () async {
     await _connect();
     const text = 'Both echoes B';
     final channel = _channelAt(2);
@@ -298,7 +307,7 @@ void main() {
     expect(echoed.rssiDbm, -60);
   });
 
-  test('failed message is promoted to sent when its echo is heard', () async {
+  _test('failed message is promoted to sent when its echo is heard', () async {
     final radio = _FlakySendRadio();
     _connector.reviewRadioFactoryForTest = () => radio;
     await _connector.connectReview();

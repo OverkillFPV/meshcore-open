@@ -84,11 +84,11 @@ void main() {
       textScale: 1,
       dismiss: () async => dismissed = true,
     );
-    await tester.pump();
+    await tester.pumpAndSettle();
 
     expect(find.text('Hide for a week'), findsOneWidget);
     await tester.tap(find.text('Hide for a week'));
-    await tester.pump();
+    await tester.pumpAndSettle();
 
     expect(dismissed, isTrue);
     expect(find.byType(InkWell), findsNothing);
@@ -106,5 +106,22 @@ void main() {
 
     expect(find.byType(InkWell), findsNothing);
     expect(tester.getSize(find.byType(GetNodeBanner)).height, 0);
+  });
+
+  testWidgets('stays hidden on a landscape phone', (tester) async {
+    await pumpBanner(tester, size: const Size(740, 360), textScale: 1);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Need a new node?'), findsNothing);
+  });
+
+  testWidgets('Close hides the banner', (tester) async {
+    await pumpBanner(tester, size: const Size(390, 844), textScale: 1);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Need a new node?'), findsNothing);
   });
 }

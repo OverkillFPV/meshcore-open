@@ -12,9 +12,18 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:meshcore_open/connector/meshcore_connector.dart';
 import 'package:meshcore_open/connector/meshcore_protocol.dart';
+import 'package:meshcore_open/games/chess/chess_game.dart';
+import 'package:meshcore_open/games/chess/chess_link.dart';
+import 'package:meshcore_open/games/chess/chess_packets.dart';
+import 'package:meshcore_open/games/chess/chess_service.dart';
+import 'package:meshcore_open/games/chess/ui/chess_game_screen.dart';
+import 'package:meshcore_open/games/chess/ui/chess_games_sheet.dart';
+import 'package:meshcore_open/games/hash_chain.dart';
 import 'package:meshcore_open/l10n/app_localizations.dart';
 import 'package:meshcore_open/models/contact.dart';
 import 'package:meshcore_open/review_mode/review_radio.dart';
+import 'package:meshcore_open/screens/about_screen.dart';
+import 'package:meshcore_open/screens/add_contact_screen.dart';
 import 'package:meshcore_open/screens/app_debug_log_screen.dart';
 import 'package:meshcore_open/screens/app_settings_screen.dart';
 import 'package:meshcore_open/screens/ble_debug_log_screen.dart';
@@ -24,19 +33,27 @@ import 'package:meshcore_open/screens/channels_screen.dart';
 import 'package:meshcore_open/screens/chat_screen.dart';
 import 'package:meshcore_open/screens/chrome_required_screen.dart';
 import 'package:meshcore_open/screens/companion_radio_stats_screen.dart';
+import 'package:meshcore_open/screens/contact_settings_screen.dart';
 import 'package:meshcore_open/screens/contacts_screen.dart';
+import 'package:meshcore_open/screens/coordinate_map_screen.dart';
 import 'package:meshcore_open/screens/coverage_map_screen.dart';
 import 'package:meshcore_open/screens/discovery_screen.dart';
 import 'package:meshcore_open/screens/line_of_sight_map_screen.dart';
+import 'package:meshcore_open/screens/location_picker_screen.dart';
+import 'package:meshcore_open/screens/location_settings_screen.dart';
 import 'package:meshcore_open/screens/map_cache_screen.dart';
 import 'package:meshcore_open/screens/map_screen.dart';
 import 'package:meshcore_open/screens/neighbors_screen.dart';
+import 'package:meshcore_open/screens/node_name_screen.dart';
 import 'package:meshcore_open/screens/path_trace_map.dart';
+import 'package:meshcore_open/screens/privacy_settings_screen.dart';
+import 'package:meshcore_open/screens/radio_settings_screen.dart';
 import 'package:meshcore_open/screens/region_management_screen.dart';
 import 'package:meshcore_open/screens/repeater_cli_screen.dart';
 import 'package:meshcore_open/screens/repeater_hub_screen.dart';
 import 'package:meshcore_open/screens/repeater_settings_screen.dart';
 import 'package:meshcore_open/screens/repeater_status_screen.dart';
+import 'package:meshcore_open/screens/connect_screen.dart';
 import 'package:meshcore_open/screens/scanner_screen.dart';
 import 'package:meshcore_open/screens/settings_screen.dart';
 import 'package:meshcore_open/screens/tcp_screen.dart';
@@ -81,8 +98,13 @@ Future<_Env> _connect(WidgetTester tester) async {
   final retry = MessageRetryService();
   final settings = AppSettingsService();
   final translation = TranslationService(settings);
+  final chess = ChessService(
+    link: ConnectorChessLink(connector, settings: settings),
+    startHousekeeping: false,
+  );
   final env = _Env(connector, [
     ChangeNotifierProvider.value(value: connector),
+    ChangeNotifierProvider.value(value: chess),
     ChangeNotifierProvider.value(value: retry),
     ChangeNotifierProvider.value(value: PathHistoryService(storage)),
     ChangeNotifierProvider.value(value: PacketPathService(storage)),
@@ -123,7 +145,58 @@ Future<_Env> _connect(WidgetTester tester) async {
       await Future<void>.delayed(const Duration(milliseconds: 25));
     }
   });
+  _seedChessGames(chess, connector.channels.first.storageId!);
   return env;
+}
+
+const _chessGameId = 77;
+
+/// A game in progress (long names, a few moves) and an open invite.
+void _seedChessGames(ChessService chess, String channelId) {
+  void feed(ChessPacket p) =>
+      chess.handleIncoming(ChessIncoming(channelId, p.encode()));
+  final white = HashChain(Uint8List(16));
+  final black = HashChain(Uint8List(16)..[0] = 1);
+  feed(
+    ChessInfoPacket(
+      gameId: _chessGameId,
+      ply: 0,
+      startedAtUnix: 1700000000,
+      deadline: ChessDeadline.hour1,
+      whiteCommitment: white.commitment,
+      blackCommitment: black.commitment,
+      inviterValue: white.valueAt(1),
+      whiteName: 'Alexandra the Long-Named',
+      blackName: 'Bartholomew Repeater Fan',
+    ),
+  );
+  final game = chess.game(channelId, _chessGameId)!;
+  for (final (i, uci) in ['e2e4', 'e7e5', 'g1f3'].indexed) {
+    final probe = ChessGame.fromJson(game.toJson())!;
+    final index = probe.legalUci().indexOf(uci);
+    probe.applyUci(uci);
+    feed(
+      ChessMovePacket(
+        gameId: _chessGameId,
+        ply: i + 1,
+        moveIndex: index,
+        // White invited, so its value 1 belongs to the game info.
+        chainValue: i.isEven
+            ? white.valueAt(i ~/ 2 + 2)
+            : black.valueAt(i ~/ 2 + 1),
+        position: probe.packedPosition(),
+      ),
+    );
+  }
+  feed(
+    ChessInvitePacket(
+      gameId: 78,
+      deadline: ChessDeadline.day1,
+      colour: ChessColourPreference.random,
+      commitment: HashChain(Uint8List(16)..[0] = 2).commitment,
+      inviterName: 'Cornelius Openinvite',
+    ),
+  );
 }
 
 Contact _contactOfType(MeshCoreConnector c, int type) => c.contacts.firstWhere(
@@ -148,10 +221,18 @@ _interactions = {
           .first,
     );
   },
-  'Contacts add sheet': (t, _) async {
+  'Contacts add page': (t, _) async {
     await t.tap(find.byType(FloatingActionButton));
   },
   // Four routing modes (Auto, Flood, Direct, Manual) share one row.
+  'Chess games sheet': (t, c) async {
+    unawaited(
+      showChessGamesSheet(
+        t.element(find.byType(ChannelChatScreen)),
+        c.channels.first,
+      ),
+    );
+  },
   'Routing sheet': (t, c) async {
     unawaited(
       ContactRoutingSheet.show(
@@ -164,8 +245,10 @@ _interactions = {
 
 final Map<String, _ScreenBuilder> _screens = {
   'Contacts options sheet': (_) => const ContactsScreen(),
-  'Contacts add sheet': (_) => const ContactsScreen(),
+  'Contacts add page': (_) => const ContactsScreen(),
+  'AddContact': (_) => const AddContactScreen(),
   'Routing sheet': (c) => ChatScreen(contact: _contactOfType(c, advTypeChat)),
+  'Connect': (_) => const ConnectScreen(),
   'Scanner': (_) => const ScannerScreen(),
   'Tcp': (_) => const TcpScreen(),
   'Usb': (_) => const UsbScreen(),
@@ -174,6 +257,14 @@ final Map<String, _ScreenBuilder> _screens = {
   'Channels': (_) => const ChannelsScreen(),
   'Settings': (_) => const SettingsScreen(),
   'AppSettings': (_) => const AppSettingsScreen(),
+  'NodeName': (_) => const NodeNameScreen(),
+  'RadioSettings': (c) => RadioSettingsScreen(connector: c),
+  'LocationSettings': (_) => const LocationSettingsScreen(),
+  'LocationPicker': (_) =>
+      const LocationPickerScreen(initial: LatLng(45.515232, -122.678385)),
+  'ContactSettings': (_) => const ContactSettingsScreen(),
+  'PrivacySettings': (_) => const PrivacySettingsScreen(),
+  'About': (_) => const AboutScreen(),
   'Discovery': (_) => const DiscoveryScreen(),
   'RegionManagement': (_) => const RegionManagementScreen(),
   'MapCache': (_) => const MapCacheScreen(),
@@ -183,6 +274,11 @@ final Map<String, _ScreenBuilder> _screens = {
   'Map': (_) => const MapScreen(),
   'Chat': (c) => ChatScreen(contact: _contactOfType(c, advTypeChat)),
   'ChannelChat': (c) => ChannelChatScreen(channel: c.channels.first),
+  'Chess games sheet': (c) => ChannelChatScreen(channel: c.channels.first),
+  'ChessGame': (c) => ChessGameScreen(
+    channelId: c.channels.first.storageId!,
+    gameId: _chessGameId,
+  ),
   'ChannelMessagePath': (c) {
     final msgs = c.getChannelMessages(c.channels.first);
     return ChannelMessagePathScreen(message: msgs.last);
@@ -225,6 +321,11 @@ final Map<String, _ScreenBuilder> _screens = {
     ],
   ),
   'CoverageMap': (_) => const CoverageMapScreen(title: 'Estimated coverage'),
+  'CoordinateMap': (_) => const CoordinateMapScreen(
+    latitude: 45.515232,
+    longitude: -122.678385,
+    label: '45.515232, -122.678385',
+  ),
 };
 
 void main() {
@@ -238,16 +339,20 @@ void main() {
       );
 
   setUpAll(() async {
-    SharedPreferences.setMockInitialValues({});
+    // A cached banner record, so the connect screen shows its banner.
+    SharedPreferences.setMockInitialValues({
+      'node_banner_txt': 'v=1;on=1;url=https://example.com/node',
+      'node_banner_expires_ms': DateTime(2100).millisecondsSinceEpoch,
+    });
     PrefsManager.reset();
     await PrefsManager.initialize();
   });
 
   final variants = [
     for (final entry in _screens.entries) (entry, false),
-    // Repeater screens add a banner while the companion radio is offline;
-    // the main and chat screens swap in the Connect button and the
-    // read-only composer bar.
+    // Repeater screens and the radio settings pages add a banner while the
+    // companion radio is offline; the main and chat screens swap in the
+    // Connect button and the read-only composer bar.
     for (final entry in _screens.entries)
       if (entry.key.startsWith('Repeater') ||
           const {
@@ -257,7 +362,13 @@ void main() {
             'Map',
             'Chat',
             'ChannelChat',
+            'ChessGame',
             'Settings',
+            'NodeName',
+            'RadioSettings',
+            'LocationSettings',
+            'ContactSettings',
+            'PrivacySettings',
           }.contains(entry.key))
         (entry, true),
   ];

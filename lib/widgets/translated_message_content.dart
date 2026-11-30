@@ -7,10 +7,12 @@ class TranslatedMessageContent extends StatelessWidget {
   final String? originalText;
   final TextStyle style;
   final TextStyle? originalStyle;
+  final Color? backgroundColor;
   final bool showOriginalFirst;
   final VoidCallback? onSecondaryTap;
   final String? selfMentionName;
   final bool mentionAttention;
+  final bool selectable;
 
   const TranslatedMessageContent({
     super.key,
@@ -18,10 +20,12 @@ class TranslatedMessageContent extends StatelessWidget {
     required this.style,
     this.originalText,
     this.originalStyle,
+    this.backgroundColor,
     this.showOriginalFirst = true,
     this.onSecondaryTap,
     this.selfMentionName,
     this.mentionAttention = false,
+    this.selectable = true,
   });
 
   @override
@@ -42,18 +46,22 @@ class TranslatedMessageContent extends StatelessWidget {
                   fontStyle: FontStyle.italic,
                   fontSize: style.fontSize,
                 ),
+            backgroundColor: backgroundColor,
             onSecondaryTap: onSecondaryTap,
             selfMentionName: selfMentionName,
             mentionAttention: mentionAttention,
+            selectable: selectable,
           )
         : null;
     final translatedWidget = LinkHandler.buildLinkifyText(
       context: context,
       text: trimmedDisplay,
       style: style,
+      backgroundColor: backgroundColor,
       onSecondaryTap: onSecondaryTap,
       selfMentionName: selfMentionName,
       mentionAttention: mentionAttention,
+      selectable: selectable,
     );
 
     if (!shouldShowOriginal) {

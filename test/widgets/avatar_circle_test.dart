@@ -11,25 +11,34 @@ void main() {
     );
   }
 
-  testWidgets('shows the emoji alone when the name has one', (tester) async {
+  testWidgets('emoji is skipped when the name has words', (tester) async {
     await pumpAvatar(tester, '\u{1F431}Node');
+    expect(find.text('NO'), findsOneWidget);
+  });
+
+  testWidgets('shows the emoji alone when the name has no letters', (
+    tester,
+  ) async {
+    await pumpAvatar(tester, '\u{1F431}');
     expect(find.text('\u{1F431}'), findsOneWidget);
   });
 
-  testWidgets('shows the first three characters otherwise', (tester) async {
+  testWidgets('one-word names show the first two characters', (tester) async {
     await pumpAvatar(tester, 'vk2');
-    expect(find.text('VK2'), findsOneWidget);
+    expect(find.text('VK'), findsOneWidget);
   });
 
-  testWidgets('multi-word names use the first three characters', (
+  testWidgets('multi-word names use the first letter of the first two words', (
     tester,
   ) async {
     await pumpAvatar(tester, 'Zed Alpha');
-    expect(find.text('ZED'), findsOneWidget);
+    expect(find.text('ZA'), findsOneWidget);
   });
 
-  testWidgets('empty names fall back to a question mark', (tester) async {
+  testWidgets('names with nothing usable fall back to the person icon', (
+    tester,
+  ) async {
     await pumpAvatar(tester, '   ');
-    expect(find.text('?'), findsOneWidget);
+    expect(find.byIcon(Icons.person_outline), findsOneWidget);
   });
 }

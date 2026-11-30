@@ -11,6 +11,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
 import '../connector/meshcore_connector.dart';
+import '../games/chess/ui/chess_games_sheet.dart';
 import '../models/community.dart';
 import '../storage/community_store.dart';
 import '../utils/platform_info.dart';
@@ -76,7 +77,9 @@ import '../widgets/mesh_ui.dart';
 import '../widgets/share_contact_sheet.dart';
 import '../widgets/shared_contact_card.dart';
 import 'app_settings_screen.dart';
+import 'bookmarks_screen.dart';
 import 'channel_chat_transcript_grouping.dart';
+import 'chat_compression_screen.dart';
 import 'channels_screen.dart' show confirmDeleteChannel, showEditChannelSheet;
 import 'channel_message_path_screen.dart';
 import 'map_screen.dart';
@@ -102,12 +105,15 @@ class ChannelChatScreen extends StatefulWidget {
   State<ChannelChatScreen> createState() => _ChannelChatScreenState();
 }
 
-class _ChannelChatScreenState extends State<ChannelChatScreen> {
+class _ChannelChatScreenState extends State<ChannelChatScreen>
+    with WidgetsBindingObserver {
   final _holidayWatcher = HolidayTriggerWatcher();
   final _messageAreaKey = GlobalKey();
   final TextEditingController _textController = TextEditingController();
   final ChatScrollController _scrollController = ChatScrollController();
   final FocusNode _textFieldFocusNode = FocusNode();
+  bool _focusLostWhileAway = false;
+  bool _focusLostToRoute = false;
   ChannelMessage? _replyingToMessage;
   bool _useReplyRegion = false;
   final CommunityStore _communityStore = CommunityStore();
@@ -138,6 +144,13 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> {
   MeshCoreConnector? _connector;
   final ChatSendGuard _sendGuard = ChatSendGuard();
   bool _channelSkipNextBottomSnap = false;
+
+  /// Newest entry and selection size seen by the last bottom-snap check, so
+  /// a rebuild that only changed the selection is not mistaken for a new
+  /// message.
+  String? _snapNewestEntryId;
+  int _snapSelectionCount = 0;
+
   String? _unreadDividerMessageId;
   _TranscriptLayout? _transcriptLayout;
   ReceivedImageStore? _watchedImageStore;
@@ -177,12 +190,12 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> {
   /// Message ids picked for a bulk action. Non-empty means selection mode:
   /// taps toggle messages and the app bar shows the bulk actions.
   final Set<String> _selectedIds = <String>{};
-  bool _showBookmarkedOnly = false;
   bool get _selecting => _selectedIds.isNotEmpty;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _textFieldFocusNode.addListener(_onTextFieldFocusChange);
     _scrollController.onScrollNearTop = _loadOlderMessages;
     _scrollController.showJumpToBottom.addListener(_clearDividerAtBottom);
@@ -273,10 +286,28 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> {
     }
   }
 
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) return;
+    // The focus manager observes the lifecycle from app start, so its restore
+    // is already queued and runs first. Clearing afterwards keeps a focus
+    // that was not restored (the user clicked elsewhere) from swallowing the
+    // next real tap on the composer.
+    scheduleMicrotask(() => _focusLostWhileAway = false);
+  }
+
   void _onTextFieldFocusChange() {
-    if (_textFieldFocusNode.hasFocus && mounted) {
-      _scrollController.handleKeyboardOpen();
+    if (!mounted) return;
+    if (!_textFieldFocusNode.hasFocus) {
+      final state = WidgetsBinding.instance.lifecycleState;
+      _focusLostWhileAway = state != null && state != AppLifecycleState.resumed;
+      _focusLostToRoute = !(ModalRoute.of(context)?.isCurrent ?? true);
+      return;
     }
+    final restored = _focusLostWhileAway || _focusLostToRoute;
+    _focusLostWhileAway = false;
+    _focusLostToRoute = false;
+    if (!restored) _scrollController.handleKeyboardOpen();
   }
 
   Future<void> _loadOlderMessages() async {
@@ -357,6 +388,7 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _route?.secondaryAnimation?.removeStatusListener(_onCoveringRouteStatus);
     _watchedImageStore?.removeListener(_onImageStoreChanged);
     _unregisterActive();
@@ -578,6 +610,8 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> {
             _toggleChannelFiltering();
           case 'notifications':
             showChannelNotificationModeSheet(context, muteKey);
+          case 'compression':
+            _openCompressionScreen();
           case 'region':
             openRegionSelectDialog(widget.channel);
           case 'editChannel':
@@ -588,10 +622,27 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> {
               onSaved: _onChannelEdited,
             );
           case 'showBookmarks':
-            setState(() {
-              _showBookmarkedOnly = !_showBookmarkedOnly;
-              _selectedIds.clear();
-            });
+            final channelLabel = widget.channel.name.isEmpty
+                ? '#${context.l10n.channels_channelIndex(widget.channel.index)}'
+                : (widget.channel.name.startsWith('#')
+                      ? widget.channel.name
+                      : '#${widget.channel.name}');
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => BookmarksScreen(
+                  initialSourceType: BookmarkSourceType.channel,
+                  initialSourceId:
+                      widget.channel.storageId ??
+                      'slot:${widget.channel.index}',
+                  sourceIdAliases: [
+                    ?widget.channel.storageId,
+                    'slot:${widget.channel.index}',
+                  ],
+                  initialSourceName: channelLabel,
+                ),
+              ),
+            );
           case 'background':
             showChatBackgroundSheet(
               context,
@@ -641,6 +692,20 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> {
             ),
           ),
           PopupMenuItem(
+            value: 'compression',
+            child: _menuRow(
+              Icons.compress,
+              context.l10n.chatCompression_label(
+                chatCompressionModeLabel(
+                  context,
+                  context.read<MeshCoreConnector>().channelCompressionMode(
+                    widget.channel.index,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          PopupMenuItem(
             value: 'region',
             child: _menuRow(
               Icons.landscape,
@@ -655,9 +720,8 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> {
           PopupMenuItem(
             value: 'showBookmarks',
             child: _menuRow(
-              _showBookmarkedOnly ? Icons.bookmark : Icons.bookmark_border,
-              context.l10n.chat_showBookmarks,
-              color: _showBookmarkedOnly ? const Color(0xFFFFE54A) : null,
+              Icons.bookmark_border,
+              context.l10n.bookmarks_title,
             ),
           ),
           PopupMenuItem(
@@ -718,7 +782,7 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> {
           ChatSearchEntry(
             id: m.messageId,
             sender: m.senderName,
-            text: m.text,
+            text: m.fullText,
             translatedText: m.translatedText,
             time: m.receivedAt,
             matchSender: true,
@@ -863,12 +927,16 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> {
           ? _buildSearchResults(_loadSearchEntries)
           : SafeArea(
               top: false,
+              // The composer panel pads the bottom inset itself, so the
+              // background runs behind it to the screen edge.
+              bottom: false,
               child: Column(
                 children: [
                   Expanded(
                     child: ChatBackdrop(
-                      key: _messageAreaKey,
+                      contentKey: _messageAreaKey,
                       chatKey: ChatBackgroundService.channelKey(widget.channel),
+                      footer: _buildInputBar(),
                       child: Consumer<MeshCoreConnector>(
                         builder: (context, connector, child) {
                           final messages = connector.getChannelMessages(
@@ -891,22 +959,13 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> {
                           final layout = _transcriptLayoutFor(
                             context,
                             messages,
-                            showBookmarkedOnly: _showBookmarkedOnly,
                           );
                           // Fewer entries than messages means the message filter
-                          // hid or collapsed some; bookmark filtering is deliberate.
-                          final hidesMessages =
-                              !_showBookmarkedOnly &&
-                              layout.length < messages.length;
+                          // hid or collapsed some.
+                          final hidesMessages = layout.length < messages.length;
                           if (hidesMessages) _scheduleHiddenHistoryBackfill();
 
                           if (layout.length == 0) {
-                            if (_showBookmarkedOnly) {
-                              return EmptyState(
-                                icon: Icons.bookmark_border,
-                                title: context.l10n.bookmarks_empty,
-                              );
-                            }
                             final canLoadOlder =
                                 hidesMessages && !_olderHistoryExhausted;
                             return EmptyState(
@@ -943,10 +1002,23 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> {
                               rowCount + (_isLoadingOlder ? 1 : 0);
 
                           // Auto-scroll to bottom if user is already at bottom
+                          final newestEntryId = layout.ids.first;
+                          final selectionCount = _selectedIds.length;
                           WidgetsBinding.instance.addPostFrameCallback((_) {
                             if (!mounted) return;
+                            final newEntry =
+                                newestEntryId != _snapNewestEntryId;
+                            final selectionChanged =
+                                selectionCount != _snapSelectionCount;
+                            _snapNewestEntryId = newestEntryId;
+                            _snapSelectionCount = selectionCount;
                             if (_channelSkipNextBottomSnap) {
                               _channelSkipNextBottomSnap = false;
+                              return;
+                            }
+                            // Picking or clearing messages is not a new
+                            // message: keep the reading position.
+                            if (!newEntry && (_selecting || selectionChanged)) {
                               return;
                             }
                             _scrollController.scrollToBottomIfAtBottom();
@@ -955,6 +1027,7 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> {
                           return Stack(
                             children: [
                               ChatZoomWrapper(
+                                enabled: !_selecting,
                                 child: ListView.builder(
                                   reverse: true, // List grows from bottom up
                                   controller: _scrollController,
@@ -980,14 +1053,19 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> {
                                       );
                                     }
                                     final row = layout.rowAt(index, messages);
-                                    final GlobalKey messageKey;
+                                    // Duplicate-id rows use a stable value key
+                                    // (not a fresh GlobalKey) so toggling one
+                                    // row does not remount every visible row.
+                                    final Key messageKey;
                                     if (layout.keyedIndices.contains(index)) {
                                       messageKey = _messageKeys.putIfAbsent(
                                         row.id,
                                         GlobalKey.new,
                                       );
                                     } else {
-                                      messageKey = GlobalKey();
+                                      messageKey = ValueKey<String>(
+                                        '${row.id}#dup$index',
+                                      );
                                     }
                                     final dividerId = _unreadDividerMessageId;
                                     final isUnreadAnchor =
@@ -1084,7 +1162,6 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> {
                       ),
                     ),
                   ),
-                  _buildInputBar(),
                 ],
               ),
             ),
@@ -1124,6 +1201,8 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> {
     final publicIpfsGateway = settingsService.settings.publicIpfsGateway;
     final enableTracing = settingsService.settings.enableMessageTracing;
     final regionOnHopsLine = settingsService.settings.regionOnHopsLine;
+    final showCompressionIndicator =
+        settingsService.settings.showCompressionIndicator;
     final isOutgoing = message.isOutgoing;
     final selfMentionName = context.read<MeshCoreConnector>().selfName;
     final gifId = GifHelper.parseGif(message.text);
@@ -1202,6 +1281,7 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> {
                 fontStyle: FontStyle.italic,
                 color: textColor.withValues(alpha: 0.72),
               ),
+              backgroundColor: colors.background,
               onSecondaryTap: PlatformInfo.isDesktop
                   ? () => _showMessageActions(message)
                   : null,
@@ -1241,7 +1321,7 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> {
                       : null,
                   child: MessageBubbleFrame(
                     isOutgoing: isOutgoing,
-                    isBookmarked: message.isBookmarked || _showBookmarkedOnly,
+                    isBookmarked: message.isBookmarked,
                     compact: gifId != null,
                     maxWidth: constraints.maxWidth,
                     child: Column(
@@ -1356,6 +1436,7 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> {
                                             alpha: 0.72,
                                           ),
                                         ),
+                                        backgroundColor: colors.background,
                                         onSecondaryTap: PlatformInfo.isDesktop
                                             ? () => _showMessageActions(message)
                                             : null,
@@ -1408,14 +1489,18 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> {
                               Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Text(
-                                    formatChatTime(
-                                      context,
-                                      message.displayTime,
-                                    ),
-                                    style: MeshTheme.mono(
-                                      fontSize: 12 * textScale,
-                                      color: metaColor,
+                                  Flexible(
+                                    child: Text(
+                                      formatChatTime(
+                                        context,
+                                        message.displayTime,
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: MeshTheme.mono(
+                                        fontSize: 12 * textScale,
+                                        color: metaColor,
+                                      ),
                                     ),
                                   ),
                                   if (message.hasFutureTimestamp) ...[
@@ -1426,6 +1511,12 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> {
                                   ],
                                 ],
                               ),
+                              if (showCompressionIndicator &&
+                                  message.isSmazCompressed)
+                                CompressionIndicator(
+                                  size: 14 * textScale,
+                                  color: metaColor,
+                                ),
                               if (!isOutgoing && message.repeatCount > 0)
                                 Row(
                                   mainAxisSize: MainAxisSize.min,
@@ -2312,9 +2403,8 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> {
   /// `State`'s) — `watch` asserts on that.
   _TranscriptLayout _transcriptLayoutFor(
     BuildContext context,
-    List<ChannelMessage> messages, {
-    bool showBookmarkedOnly = false,
-  }) {
+    List<ChannelMessage> messages,
+  ) {
     ReceivedImageStore? store;
     try {
       store = context.watch<ReceivedImageStore>();
@@ -2343,7 +2433,6 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> {
       displayMode,
       filterActive,
       _revealVersion,
-      showBookmarkedOnly,
       _filteredMessagesSignature(messages),
       Object.hashAll(
         messages
@@ -2352,8 +2441,7 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> {
       ),
     );
     final cached = _transcriptLayout;
-    if (!showBookmarkedOnly &&
-        cached != null &&
+    if (cached != null &&
         cached.matches(
           messages,
           _imageStoreVersion,
@@ -2362,14 +2450,11 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> {
         )) {
       return cached;
     }
-    final displayedMessages = showBookmarkedOnly
-        ? messages.where((message) => message.isBookmarked).toList()
-        : messages;
-    final images = store == null || showBookmarkedOnly
+    final images = store == null
         ? const <ReceivedImageEntry>[]
         : store.entriesForChannel(widget.channel.storageId);
     final layout = _TranscriptLayout.build(
-      messages: displayedMessages,
+      messages: messages,
       images: images,
       imageVersion: _imageStoreVersion,
       channelIndex: widget.channel.index,
@@ -2574,6 +2659,14 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> {
                 ),
                 subtitle: _imageSenderLabel(entry),
               ),
+              ListTile(
+                leading: const Icon(Icons.copy),
+                title: Text(l10n.common_copy),
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  copyChatMessageText(context, _imageCopyText(entry));
+                },
+              ),
               if (canSave)
                 ListTile(
                   leading: const Icon(Icons.save_alt),
@@ -2624,6 +2717,17 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> {
         ),
       ),
     );
+  }
+
+  String _imageCopyText(ReceivedImageEntry entry) {
+    final l10n = context.l10n;
+    final lines = <String>[
+      '${_imageSenderLabel(entry)} (${formatChatTime(context, entry.firstSeen)})',
+      l10n.receivedImage_awaiting(entry.bitstreamByteCount, entry.totalChunks),
+      if (entry.state == ReceivedImageState.decoded && entry.synthesized)
+        l10n.receivedImage_shareCaption(entry.bitstreamByteCount),
+    ];
+    return lines.join('\n');
   }
 
   Future<void> _saveImage(ReceivedImageEntry entry) async {
@@ -2720,47 +2824,23 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> {
     );
   }
 
-  Widget _buildReplyBanner(double textScale) {
+  Widget _buildComposerReplyQuote(double textScale) {
     final message = _replyingToMessage!;
     final scheme = Theme.of(context).colorScheme;
     final replyRegion = message.region;
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerHigh,
-        border: Border(
-          bottom: BorderSide(color: scheme.outlineVariant, width: 1),
-        ),
+    return ChatComposerQuote(
+      title: context.l10n.chat_replyingTo(message.senderName),
+      content: _buildReplyContent(
+        message.text,
+        textScale,
+        color: scheme.onSurfaceVariant,
+        maxLines: 1,
+        gifSize: 48,
       ),
-      child: Row(
-        children: [
-          Icon(Icons.reply, size: 18, color: scheme.primary),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  context.l10n.chat_replyingTo(message.senderName),
-                  style: MeshTheme.mono(
-                    fontSize: 12 * textScale,
-                    fontWeight: FontWeight.w700,
-                    color: scheme.primary,
-                  ),
-                ),
-                _buildReplyContent(
-                  message.text,
-                  textScale,
-                  color: scheme.onSurfaceVariant,
-                  maxLines: 1,
-                  gifSize: 48,
-                ),
-              ],
-            ),
-          ),
-          if (replyRegion?.isNotEmpty ?? false)
-            InkWell(
+      onDismiss: _cancelReply,
+      dismissTooltip: context.l10n.chat_cancelReply,
+      trailing: (replyRegion?.isNotEmpty ?? false)
+          ? InkWell(
               borderRadius: BorderRadius.circular(MeshRadii.xs),
               onTap: () => setState(() => _useReplyRegion = !_useReplyRegion),
               child: Container(
@@ -2780,6 +2860,8 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> {
                   context.l10n.channels_regionSetTo(
                     _displayRegion(replyRegion!),
                   ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style:
                       MeshTheme.mono(
                         fontSize: 12 * textScale,
@@ -2793,17 +2875,8 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> {
                       ),
                 ),
               ),
-            ),
-          const SizedBox(width: 4),
-          IconButton(
-            icon: const Icon(Icons.close, size: 18),
-            tooltip: context.l10n.chat_cancelReply,
-            onPressed: _cancelReply,
-            color: scheme.onSurfaceVariant,
-            constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
-          ),
-        ],
-      ),
+            )
+          : null,
     );
   }
 
@@ -2854,6 +2927,41 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> {
     );
   }
 
+  /// Compression is stored on this phone under the channel's storage ID, so
+  /// it can change while the radio is offline, but not before the slot has
+  /// one.
+  void _openCompressionScreen() {
+    final slot = widget.channel.index;
+    final connector = context.read<MeshCoreConnector>();
+    final settingsService = context.read<AppSettingsService>();
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => ChatCompressionScreen(
+          listenable: Listenable.merge([connector, settingsService]),
+          read: () {
+            final hasStorageId = connector.channelIdForSlot(slot) != null;
+            return ChatCompressionState(
+              mode: connector.channelCompressionMode(slot),
+              enabled: hasStorageId,
+              disabledReason: hasStorageId
+                  ? null
+                  : context.l10n.chatCompression_noStorageId,
+              profiles: settingsService.settings.cyr2latProfiles,
+              profileId: connector.getChannelCyr2LatProfileId(slot),
+              defaultProfileId:
+                  settingsService.settings.selectedCyr2latProfileId,
+            );
+          },
+          onModeChanged: (mode) =>
+              connector.setChannelCompressionMode(slot, mode),
+          onProfileChanged: (id) =>
+              connector.setChannelCyr2LatProfileId(slot, id),
+        ),
+      ),
+    );
+  }
+
   Widget _buildInputBar() {
     // Only the fields the composer depends on, so unrelated connector
     // notifications (adverts, other chats, radio stats) don't rebuild it.
@@ -2892,18 +3000,17 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> {
       onSend: _sendMessage,
       sendTooltip: context.l10n.chat_sendMessage,
       mentionSearch: _mentionSearch,
-      header: [
-        if (replyTo != null)
-          Builder(
-            builder: (context) {
-              final textScale = context.select<ChatTextScaleService, double>(
-                (service) => service.scale,
-              );
-              return _buildReplyBanner(textScale);
-            },
-          ),
-        if (_imageSendTotal > 0) _buildImageSendProgress(scheme),
-      ],
+      header: [if (_imageSendTotal > 0) _buildImageSendProgress(scheme)],
+      replyPreview: replyTo == null
+          ? null
+          : Builder(
+              builder: (context) {
+                final textScale = context.select<ChatTextScaleService, double>(
+                  (service) => service.scale,
+                );
+                return _buildComposerReplyQuote(textScale);
+              },
+            ),
       actionsBuilder: () {
         final connector = context.read<MeshCoreConnector>();
         return [
@@ -2938,6 +3045,11 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> {
             icon: Icons.person_add_alt,
             label: context.l10n.contactShare_shareAction,
           ),
+          ChatComposerAction(
+            id: 'games',
+            icon: Icons.sports_esports_outlined,
+            label: chessMenuLabel(context, widget.channel),
+          ),
         ];
       },
       onAction: (action) {
@@ -2957,6 +3069,8 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> {
               _textController,
               focusNode: _textFieldFocusNode,
             );
+          case 'games':
+            showChessGamesSheet(context, widget.channel);
         }
       },
     );
@@ -3045,6 +3159,18 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> {
     );
     // Only a dispatched send starts the cooldown.
     _sendGuard.markDispatched();
+  }
+
+  /// Sends an own message again as a new message, e.g. when no repeats
+  /// were heard.
+  Future<void> _resendMessage(ChannelMessage message) {
+    return _sendGuard.runExclusive(() async {
+      if (!ensureRadioConnected(context)) return;
+      if (!_sendGuard.checkCooldown(context)) return;
+      final connector = context.read<MeshCoreConnector>();
+      unawaited(connector.resendChannelMessage(widget.channel, message));
+      _sendGuard.markDispatched();
+    });
   }
 
   void _showMessagePathInfo(ChannelMessage message) {
@@ -3150,9 +3276,19 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> {
                 title: Text(context.l10n.common_copy),
                 onTap: () {
                   Navigator.pop(sheetContext);
-                  copyChatMessageText(context, message.text);
+                  copyChatMessageText(context, message.fullText);
                 },
               ),
+              if (message.isOutgoing)
+                ListTile(
+                  enabled: !readOnly,
+                  leading: const Icon(Icons.replay),
+                  title: Text(context.l10n.chat_resend),
+                  onTap: () {
+                    Navigator.pop(sheetContext);
+                    _resendMessage(message);
+                  },
+                ),
               if (canTranslateMessage)
                 ListTile(
                   leading: const Icon(Icons.translate),
@@ -3188,8 +3324,14 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> {
                       ? context.l10n.chat_removeBookmark
                       : context.l10n.chat_bookmark,
                 ),
-                onTap: () {
+                onTap: () async {
+                  final connector = context.read<MeshCoreConnector>();
+                  final selfLabel = connector.selfName ?? context.l10n.chat_me;
                   Navigator.pop(sheetContext);
+                  if (message.isBookmarked) {
+                    final confirmed = await confirmRemoveBookmarks(context);
+                    if (!confirmed || !mounted) return;
+                  }
                   final bookmark = BookmarkedMessage.fromChannel(
                     message: message,
                     channelId:
@@ -3197,15 +3339,12 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> {
                         'slot:${widget.channel.index}',
                     channelName: widget.channel.name,
                     senderName: message.isOutgoing
-                        ? (context.read<MeshCoreConnector>().selfName ??
-                              context.l10n.chat_me)
+                        ? selfLabel
                         : message.senderName,
                   );
-                  unawaited(
-                    context.read<MeshCoreConnector>().setBookmarkedMessage(
-                      bookmark,
-                      isBookmarked: !message.isBookmarked,
-                    ),
+                  await connector.setBookmarkedMessage(
+                    bookmark,
+                    isBookmarked: !message.isBookmarked,
                   );
                 },
               ),
@@ -3318,10 +3457,9 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> {
     final filterActive = _transcriptLayout?.filterActive ?? true;
     return [
       for (final m in messages)
-        if ((!_showBookmarkedOnly || m.isBookmarked) &&
-            !(filterActive &&
-                m.isFiltered &&
-                !_revealedFilteredIds.contains(m.messageId)))
+        if (!(filterActive &&
+            m.isFiltered &&
+            !_revealedFilteredIds.contains(m.messageId)))
           m,
     ];
   }
@@ -3401,6 +3539,11 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> {
             onPressed: () => _bulkMarkNotSpam(notSpamCandidates),
           ),
         IconButton(
+          tooltip: l10n.chat_bookmark,
+          icon: const Icon(Icons.bookmark_add_outlined),
+          onPressed: selected.isEmpty ? null : () => _bulkBookmark(selected),
+        ),
+        IconButton(
           tooltip: l10n.common_delete,
           icon: const Icon(Icons.delete_outline),
           onPressed: selected.isEmpty || readOnly
@@ -3474,6 +3617,25 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> {
     showDismissibleSnackBar(context, content: Text(text));
   }
 
+  Future<void> _bulkBookmark(List<ChannelMessage> messages) async {
+    final connector = context.read<MeshCoreConnector>();
+    final selfLabel = connector.selfName ?? context.l10n.chat_me;
+    final channelId =
+        widget.channel.storageId ?? 'slot:${widget.channel.index}';
+    final channelName = widget.channel.name;
+    final toBookmark = messages.where((m) => !m.isBookmarked).toList();
+    _clearSelection();
+    for (final message in toBookmark) {
+      final bookmark = BookmarkedMessage.fromChannel(
+        message: message,
+        channelId: channelId,
+        channelName: channelName,
+        senderName: message.isOutgoing ? selfLabel : message.senderName,
+      );
+      await connector.setBookmarkedMessage(bookmark, isBookmarked: true);
+    }
+  }
+
   Future<void> _bulkDelete(List<ChannelMessage> messages) async {
     final connector = context.read<MeshCoreConnector>();
     final confirmed = await confirmBulkDelete(context, messages.length);
@@ -3491,8 +3653,8 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> {
     final text = messages
         .map(
           (m) => m.senderName.isEmpty || m.isOutgoing
-              ? m.text
-              : '${m.senderName}: ${m.text}',
+              ? m.fullText
+              : '${m.senderName}: ${m.fullText}',
         )
         .join('\n');
     setState(_selectedIds.clear);
@@ -3505,7 +3667,7 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> {
   Future<void> _resendChannelMessage(ChannelMessage message) async {
     final connector = context.read<MeshCoreConnector>();
     try {
-      await connector.resendChannelMessage(message);
+      await connector.resendChannelMessagePreservingTimestamp(message);
       if (!mounted) return;
       showDismissibleSnackBar(
         context,
@@ -4104,8 +4266,10 @@ class _SwipeReplyBubbleState extends State<_SwipeReplyBubble> {
       onPointerMove: _handleSwipePointerMove,
       onPointerUp: (event) => _handleSwipePointerUp(event.position),
       onPointerCancel: (_) => _resetSwipe(),
+      // Same insets as the plain row in _buildMessageBubble, so a bubble is
+      // as wide whether or not it can be swiped (offline, desktop, outgoing).
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 3, horizontal: 8),
+        padding: const EdgeInsets.symmetric(vertical: 3),
         child: Stack(
           alignment: Alignment.center,
           children: [

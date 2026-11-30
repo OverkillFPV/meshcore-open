@@ -2,16 +2,22 @@ import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_linkify/flutter_linkify.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
+
 import '../connector/meshcore_connector.dart';
+import '../helpers/coordinate_parser.dart';
+import '../helpers/snack_bar_builder.dart';
+import '../helpers/utf8_length_limiter.dart';
 import '../l10n/l10n.dart';
 import '../models/channel.dart';
 import '../screens/channel_chat_screen.dart';
+import '../screens/coordinate_map_screen.dart';
+import '../theme/mesh_theme.dart';
 import '../utils/platform_info.dart';
-import '../helpers/snack_bar_builder.dart';
-import '../helpers/utf8_length_limiter.dart';
+import '../widgets/mesh_ui.dart';
 
 /// Matches a `@[name]` mention and captures just the name.
 final RegExp mentionRegExp = RegExp(r'@\[([^\]]+)\]');
@@ -133,38 +139,61 @@ class LinkHandler {
     ).colorScheme.primary.withValues(alpha: mentionBackgroundAlpha);
   }
 
-  /// Returns a [SelectableText.rich] on desktop or a [Text.rich] on mobile,
-  /// with URLs and emails linkified and `@[name]` mentions rendered as the
-  /// bare name in the mention style on a coloured background. The ambient
-  /// [TextScaler] applies automatically.
+  static Color _inferBackground(BuildContext context, TextStyle base) {
+    final textColor = base.color;
+    if (textColor != null) {
+      return textColor.computeLuminance() > 0.5
+          ? MeshPalette.bg2
+          : Colors.white;
+    }
+    return Theme.of(context).colorScheme.surfaceContainerLow;
+  }
+
+  static TextStyle defaultCoordinateStyle(
+    BuildContext context,
+    TextStyle base, {
+    Color? backgroundColor,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    final effectiveBg = backgroundColor ?? _inferBackground(context, base);
+    final accent = readableAccent(
+      scheme.primary,
+      effectiveBg,
+      minContrast: 4.5,
+    );
+    return base.copyWith(
+      color: accent,
+      decoration: TextDecoration.underline,
+      decorationColor: accent,
+      fontWeight: FontWeight.w600,
+    );
+  }
+
+  /// Returns an interactive rich-text widget (selectable on desktop) with URL,
+  /// email, GPS coordinate, `#hashtag`, and `@[name]` mention detection.
   ///
   /// When [selfMentionName] matches a mention, that mention's background
-  /// gently pulses. Pass [mentionAttention] (true while the chat first
-  /// opens) to flash it a few times before it settles. Animations are
-  /// skipped when the platform asks for reduced motion.
+  /// gently pulses. Pass [mentionAttention] (true while the chat first opens)
+  /// to flash it a few times before it settles. Animations are skipped when
+  /// the platform asks for reduced motion.
   static Widget buildLinkifyText({
     required BuildContext context,
     required String text,
     required TextStyle style,
     TextStyle? linkStyle,
+    TextStyle? coordinateStyle,
+    Color? backgroundColor,
     VoidCallback? onSecondaryTap,
     String? selfMentionName,
     bool mentionAttention = false,
+    bool selectable = true,
   }) {
     final effectiveLinkStyle = linkStyle ?? defaultLinkStyle(context, style);
     const options = LinkifyOptions(humanize: false, defaultToHttps: false);
-    const linkifiers = [
-      MentionLinkifier(),
-      UrlLinkifier(),
-      EmailLinkifier(),
-      // After URL/Email so `#` inside a URL fragment is not split out.
-      HashtagLinkifier(),
-    ];
 
-    var elements = <LinkifyElement>[TextElement(text)];
-    for (final linkifier in linkifiers) {
-      elements = linkifier.parse(elements, options);
-    }
+    var elements = CoordinateParser.linkifyWithCoordinates(text);
+    elements = const MentionLinkifier().parse(elements, options);
+    elements = const HashtagLinkifier().parse(elements, options);
 
     if (selfMentionName != null &&
         !(MediaQuery.maybeDisableAnimationsOf(context) ?? false) &&
@@ -177,6 +206,8 @@ class LinkHandler {
         elements: elements,
         style: style,
         linkStyle: effectiveLinkStyle,
+        coordinateStyle: coordinateStyle,
+        backgroundColor: backgroundColor,
         selfMentionName: selfMentionName,
         attention: mentionAttention,
         onSecondaryTap: onSecondaryTap,
@@ -187,6 +218,9 @@ class LinkHandler {
       elements,
       style: style,
       linkStyle: effectiveLinkStyle,
+      coordinateStyle: coordinateStyle,
+      backgroundColor: backgroundColor,
+      selectable: selectable,
       mentionFor: (_) => mentionStyle(context, style),
       onSecondaryTap: onSecondaryTap,
     );
@@ -201,9 +235,19 @@ class LinkHandler {
     required TextStyle style,
     required TextStyle linkStyle,
     required TextStyle Function(String mentionName) mentionFor,
+    TextStyle? coordinateStyle,
+    Color? backgroundColor,
+    bool selectable = true,
     VoidCallback? onSecondaryTap,
   }) {
     void onOpen(LinkableElement link) => handleLinkTap(context, link.url);
+    final effectiveCoordinateStyle =
+        coordinateStyle ??
+        defaultCoordinateStyle(
+          context,
+          style,
+          backgroundColor: backgroundColor,
+        );
 
     final children = <InlineSpan>[
       for (final element in elements)
@@ -215,6 +259,16 @@ class LinkHandler {
             style: linkStyle,
             recognizer: TapGestureRecognizer()
               ..onTap = () => handleHashtagTap(context, element.text),
+            mouseCursor: SystemMouseCursors.click,
+          )
+        else if (element is CoordinateElement)
+          TextSpan(
+            text: element.text,
+            style: effectiveCoordinateStyle,
+            recognizer: _CoordinateGestureRecognizer(
+              onTap: () => openCoordinateMap(context, element),
+              onLongPress: () => showCoordinateActionSheet(context, element),
+            ),
             mouseCursor: SystemMouseCursors.click,
           )
         else if (element is LinkableElement)
@@ -229,18 +283,117 @@ class LinkHandler {
     ];
     final span = TextSpan(children: children);
 
-    if (PlatformInfo.isDesktop) {
-      final selectable = SelectableText.rich(span);
-      if (onSecondaryTap == null) return selectable;
+    if (selectable && PlatformInfo.isDesktop) {
+      final selectableText = SelectableText.rich(span);
+      if (onSecondaryTap == null) return selectableText;
       return Listener(
         onPointerDown: (event) {
           if (event.buttons & kSecondaryMouseButton != 0) onSecondaryTap();
         },
         behavior: HitTestBehavior.translucent,
-        child: selectable,
+        child: selectableText,
       );
     }
     return Text.rich(span);
+  }
+
+  static void openCoordinateMap(
+    BuildContext context,
+    CoordinateElement coordinate,
+  ) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => CoordinateMapScreen(
+          latitude: coordinate.latitude,
+          longitude: coordinate.longitude,
+          label: coordinate.text,
+        ),
+      ),
+    );
+  }
+
+  static Future<void> copyCoordinateLocation(
+    BuildContext context,
+    String text,
+  ) async {
+    await Clipboard.setData(ClipboardData(text: text));
+    if (!context.mounted) return;
+    showDismissibleSnackBar(
+      context,
+      content: Text(context.l10n.coordinate_copied),
+    );
+  }
+
+  static Future<void> openCoordinateInExternalMaps(
+    BuildContext context,
+    double latitude,
+    double longitude,
+  ) async {
+    final uri = buildExternalMapUri(latitude, longitude);
+    try {
+      if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+        if (context.mounted) {
+          showDismissibleSnackBar(
+            context,
+            content: Text(context.l10n.chat_couldNotOpenLink(uri.toString())),
+            backgroundColor: Theme.of(context).colorScheme.error,
+          );
+        }
+      }
+    } catch (_) {
+      if (context.mounted) {
+        showDismissibleSnackBar(
+          context,
+          content: Text(context.l10n.chat_couldNotOpenLink(uri.toString())),
+          backgroundColor: Theme.of(context).colorScheme.error,
+        );
+      }
+    }
+  }
+
+  static Future<void> showCoordinateActionSheet(
+    BuildContext context,
+    CoordinateElement coordinate,
+  ) {
+    return showMeshSheet<void>(
+      context,
+      builder: (sheetContext) {
+        final l10n = sheetContext.l10n;
+        return SafeArea(
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                BottomSheetHeader(
+                  title: coordinate.text,
+                  subtitle: l10n.chat_location,
+                ),
+                ListTile(
+                  leading: const Icon(Icons.copy),
+                  title: Text(l10n.coordinate_copyLocation),
+                  onTap: () {
+                    Navigator.pop(sheetContext);
+                    copyCoordinateLocation(context, coordinate.text);
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.open_in_new),
+                  title: Text(l10n.coordinate_openInMaps),
+                  onTap: () {
+                    Navigator.pop(sheetContext);
+                    openCoordinateInExternalMaps(
+                      context,
+                      coordinate.latitude,
+                      coordinate.longitude,
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
   }
 
   static Future<void> handleLinkTap(BuildContext context, String url) async {
@@ -438,12 +591,16 @@ class _MentionPulseText extends StatefulWidget {
     required this.linkStyle,
     required this.selfMentionName,
     required this.attention,
+    this.coordinateStyle,
+    this.backgroundColor,
     this.onSecondaryTap,
   });
 
   final List<LinkifyElement> elements;
   final TextStyle style;
   final TextStyle linkStyle;
+  final TextStyle? coordinateStyle;
+  final Color? backgroundColor;
   final String selfMentionName;
   final bool attention;
   final VoidCallback? onSecondaryTap;
@@ -516,6 +673,8 @@ class _MentionPulseTextState extends State<_MentionPulseText>
           widget.elements,
           style: widget.style,
           linkStyle: widget.linkStyle,
+          coordinateStyle: widget.coordinateStyle,
+          backgroundColor: widget.backgroundColor,
           mentionFor: (name) {
             final base = LinkHandler.mentionStyle(context, widget.style);
             if (!LinkHandler._namesMatch(name, selfMentionName)) return base;
@@ -532,5 +691,31 @@ class _MentionPulseTextState extends State<_MentionPulseText>
         );
       },
     );
+  }
+}
+
+/// Extends [TapGestureRecognizer] so Flutter's paragraph/editable semantics
+/// recognize it as a tappable link while also forwarding pointers to an owned
+/// [LongPressGestureRecognizer] in the same gesture arena.
+class _CoordinateGestureRecognizer extends TapGestureRecognizer {
+  final LongPressGestureRecognizer _longPress;
+
+  _CoordinateGestureRecognizer({
+    required VoidCallback onTap,
+    required VoidCallback onLongPress,
+  }) : _longPress = LongPressGestureRecognizer()..onLongPress = onLongPress {
+    this.onTap = onTap;
+  }
+
+  @override
+  void addPointer(PointerDownEvent event) {
+    super.addPointer(event);
+    _longPress.addPointer(event);
+  }
+
+  @override
+  void dispose() {
+    _longPress.dispose();
+    super.dispose();
   }
 }

@@ -4,16 +4,52 @@ import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/locale_tag.dart';
 import '../utils/platform_info.dart';
+import 'app_debug_log_service.dart';
 
 class BackgroundService {
+  /// Options for the service that keeps the radio link alive in the
+  /// background.
+  ///
+  /// The radio link lives in the app process; once the user swipes the app
+  /// away it is gone, so a lingering "connected" notification (or an
+  /// automatic restart) would only be misleading. Swiping away stops the
+  /// service through `android:stopWithTask="true"` in AndroidManifest.xml.
+  ///
+  /// `stopWithTask` must stay unset here: in flutter_foreground_task (9.2 to
+  /// 11.0 at least) the option does not watch the task but stops the service
+  /// as soon as no activity is resumed, which is every time the app goes to
+  /// the background or the screen turns off. Android then caches and freezes
+  /// the process, the Bluetooth link drops and the low-memory killer ends it.
+  @visibleForTesting
+  static final ForegroundTaskOptions taskOptions = ForegroundTaskOptions(
+    eventAction: ForegroundTaskEventAction.repeat(5000),
+    autoRunOnBoot: false,
+    allowWifiLock: false,
+    allowAutoRestart: false,
+  );
+
   bool _initialized = false;
   String? Function()? _languageOverrideProvider;
+  Future<bool> Function()? _canNotifyProvider;
+  AppDebugLogService? _appDebugLogService;
 
   /// Allows the app to expose its current language override (e.g. from
   /// AppSettingsService) so the foreground notification matches the app UI
   /// language instead of only the system locale.
   void setLanguageOverrideProvider(String? Function()? provider) {
     _languageOverrideProvider = provider;
+  }
+
+  /// Allows the app to expose the notification service so the foreground
+  /// service can be gated on the Android 13+ notification grant: a service
+  /// that cannot post its notification is stopped by the system seconds after
+  /// it starts, which silently ends the background link.
+  void setCanNotifyProvider(Future<bool> Function() provider) {
+    _canNotifyProvider = provider;
+  }
+
+  void setDebugLogService(AppDebugLogService? service) {
+    _appDebugLogService = service;
   }
 
   Future<void> initialize() async {
@@ -30,36 +66,53 @@ class BackgroundService {
         showNotification: false,
         playSound: false,
       ),
-      foregroundTaskOptions: ForegroundTaskOptions(
-        eventAction: ForegroundTaskEventAction.repeat(5000),
-        autoRunOnBoot: false,
-        allowWifiLock: false,
-        // The radio link lives in the app process; once the user swipes the
-        // app away it is gone, so a lingering "connected" notification (or
-        // an automatic restart) would only be misleading.
-        allowAutoRestart: false,
-        stopWithTask: true,
-      ),
+      foregroundTaskOptions: taskOptions,
     );
     _initialized = true;
   }
 
-  Future<void> start() async {
+  /// Health probe: verify the foreground service is actually running and
+  /// restart it when it is not. The service is what keeps the radio link
+  /// alive in the background, and its death is silent (OEM killers, denied
+  /// notification, task teardown), so every connect/reconnect checks it.
+  Future<void> ensureRunning() async {
     if (!PlatformInfo.isAndroid) return;
     if (!_initialized) {
       await initialize();
     }
     final running = await FlutterForegroundTask.isRunningService;
     if (running) return;
+    if (_canNotifyProvider != null && !await _canNotifyProvider!()) {
+      _appDebugLogService?.log(
+        'Background service not started: notifications are disabled, '
+        'so the foreground notification the service must post is blocked',
+        tag: 'Background',
+        level: AppDebugLogLevel.warning,
+      );
+      return;
+    }
     final l10n = await _loadLocalizations();
-    await FlutterForegroundTask.startService(
-      notificationTitle: l10n.background_serviceTitle,
-      notificationText: l10n.background_serviceText,
-      notificationIcon: const NotificationIcon(
-        metaDataName: 'org.meshcore.open.NOTIFICATION_ICON',
-      ),
-      callback: startCallback,
-    );
+    try {
+      await FlutterForegroundTask.startService(
+        notificationTitle: l10n.background_serviceTitle,
+        notificationText: l10n.background_serviceText,
+        notificationIcon: const NotificationIcon(
+          metaDataName: 'org.meshcore.open.NOTIFICATION_ICON',
+        ),
+        callback: startCallback,
+      );
+      _appDebugLogService?.log(
+        'Foreground service had stopped before this connect; restarting it',
+        tag: 'Background',
+        level: AppDebugLogLevel.warning,
+      );
+    } catch (e) {
+      _appDebugLogService?.log(
+        'Foreground service failed to start: $e',
+        tag: 'Background',
+        level: AppDebugLogLevel.error,
+      );
+    }
   }
 
   Future<AppLocalizations> _loadLocalizations() async {
