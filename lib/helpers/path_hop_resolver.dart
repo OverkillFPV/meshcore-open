@@ -45,6 +45,11 @@ class PathHopResolver {
   /// multi-hundred/multi-thousand-km prefix collisions.
   static const double maxSingleHopDistanceMeters = 250000.0;
 
+  /// Hard cap on chain-search states kept per hop. Without it, every located
+  /// candidate per hop multiplies the frontier, so a path through prefix
+  /// collisions freezes the UI during resolution.
+  static const int maxChainStatesPerHop = 256;
+
   const PathHopResolver._();
 
   static List<Contact?> resolve({
@@ -320,7 +325,7 @@ class PathHopResolver {
       }
 
       if (next.isEmpty) return null;
-      frontier = next;
+      frontier = _pruneFrontier(next, pick, from);
       chosen.add(pick);
       carry.add(from);
     }
@@ -338,6 +343,28 @@ class PathHopResolver {
       state = carry[i][state] ?? state;
     }
     return result;
+  }
+
+  /// Keeps the best [maxChainStatesPerHop] states of a step's frontier so the
+  /// chain search stays linear in the path length even with heavy prefix
+  /// collisions, and drops the map entries of pruned states.
+  static Map<_ChainState, _ChainState> _pruneFrontier(
+    Map<_ChainState, _ChainState> next,
+    Map<_ChainState, _Option> pick,
+    Map<_ChainState, _ChainState> from,
+  ) {
+    if (next.length <= maxChainStatesPerHop) return next;
+    final states = next.keys.toList()
+      ..sort((a, b) => _betterState(a, b) ? -1 : 1);
+    final kept = states.take(maxChainStatesPerHop).toList();
+    final pruned = states.skip(maxChainStatesPerHop);
+    for (final state in pruned) {
+      pick.remove(state);
+      from.remove(state);
+    }
+    return <_ChainState, _ChainState>{
+      for (final state in kept) state: next[state]!,
+    };
   }
 
   static _ChainState? _transition(
