@@ -448,13 +448,7 @@ class _TelemetryScreenState extends State<TelemetryScreen> {
                 : null,
           ),
           IconButton(
-            icon: _isLoading
-                ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.refresh),
+            icon: const Icon(Icons.refresh),
             onPressed: (_isLoading || _isAutoRefreshEnabled)
                 ? null
                 : () => _loadTelemetry(),

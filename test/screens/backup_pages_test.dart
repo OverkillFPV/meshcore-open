@@ -5,6 +5,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:file_selector_platform_interface/file_selector_platform_interface.dart'
+    show FileSelectorPlatform, XFile, XTypeGroup;
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -34,6 +36,32 @@ import 'package:meshcore_open/widgets/mesh_nav_tile.dart';
 import 'package:meshcore_open/widgets/radio_disconnected_banner.dart';
 
 final _l10n = AppLocalizationsEn();
+
+final _originalFileSelectorPlatform = FileSelectorPlatform.instance;
+
+class _MethodChannelFileSelector extends FileSelectorPlatform {
+  static const MethodChannel _channel = MethodChannel(
+    'plugins.flutter.io/file_selector',
+  );
+
+  @override
+  Future<XFile?> openFile({
+    List<XTypeGroup>? acceptedTypeGroups,
+    String? initialDirectory,
+    String? confirmButtonText,
+  }) async {
+    final paths = await _channel
+        .invokeListMethod<String>('openFile', <String, dynamic>{
+          'acceptedTypeGroups': acceptedTypeGroups
+              ?.map((group) => group.toJSON())
+              .toList(),
+          'initialDirectory': initialDirectory,
+          'confirmButtonText': confirmButtonText,
+          'multiple': false,
+        });
+    return paths == null ? null : XFile(paths.first);
+  }
+}
 
 /// The radio is offline: both pages stay reachable without it.
 Widget _app(Widget home, {Locale locale = const Locale('en')}) {
@@ -463,6 +491,7 @@ void main() {
     String? pickedPath;
     setUp(() {
       pickedPath = null;
+      FileSelectorPlatform.instance = _MethodChannelFileSelector();
       messenger.setMockMethodCallHandler(
         const MethodChannel('plugins.flutter.io/file_selector'),
         (call) async => call.method == 'openFile' && pickedPath != null
@@ -470,15 +499,16 @@ void main() {
             : null,
       );
     });
-    tearDown(
-      () => messenger.setMockMethodCallHandler(
+    tearDown(() {
+      FileSelectorPlatform.instance = _originalFileSelectorPlatform;
+      messenger.setMockMethodCallHandler(
         const MethodChannel('plugins.flutter.io/file_selector'),
         null,
-      ),
-    );
+      );
+    });
 
     Future<String> writeFile(String name, String contents) async {
-      final file = File('${tempDir.path}/$name');
+      final file = File('${tempDir.path}\\$name');
       await file.writeAsString(contents);
       return file.path;
     }
