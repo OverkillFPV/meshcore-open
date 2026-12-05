@@ -164,11 +164,6 @@ class AppLocalizationsHu extends AppLocalizations {
   String get common_notAvailable => '—';
 
   @override
-  String common_voltageValue(String volts) {
-    return '$volts V';
-  }
-
-  @override
   String common_percentValue(int percent) {
     return '$percent%';
   }
@@ -333,11 +328,12 @@ class AppLocalizationsHu extends AppLocalizations {
       'Kérjük, kapcsolja be a Bluetooth-t az eszközök kereséséhez';
 
   @override
-  String get scanner_chromeRequired => 'Chrome böngésző szükséges';
+  String get scanner_browserCannotConnect =>
+      'Ez a böngésző nem tud rádióhoz csatlakozni';
 
   @override
-  String get scanner_chromeRequiredMessage =>
-      'Ehhez a webes alkalmazáshoz Google Chrome vagy Chromium-alapú böngésző szükséges a Bluetooth támogatásához.';
+  String get scanner_browserCannotConnectMessage =>
+      'Nyissa meg ezt az oldalt HTTPS-en keresztül Chrome vagy Edge böngészőben számítógépen, vagy Chrome böngészőben Androidon. Vagy használja a MeshCore Open alkalmazást.';
 
   @override
   String get scanner_enableBluetooth => 'Bluetooth engedélyezése';
@@ -361,7 +357,19 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get scanner_bluetoothWebUnsupported =>
-      'A Bluetooth nem érhető el a böngészőben. Inkább csatlakoztasson USB-n keresztül.';
+      'A Bluetooth nem érhető el ebben a böngészőben vagy ezen az eszközön. Csatlakozzon inkább USB-n keresztül.';
+
+  @override
+  String get scanner_webNoAnswer =>
+      'Nincs válasz a rádiótól. Ellenőrizze, hogy be van-e kapcsolva, hatótávolságon belül van-e, és nincs-e más eszközhöz csatlakoztatva. Ha korábban párosítva volt ezzel az eszközzel, távolítsa el a rendszer Bluetooth-beállításaiból, majd próbálja újra.';
+
+  @override
+  String get scanner_webPairingFailed =>
+      'A párosítás nem fejeződött be. Próbálja újra, és adja meg a rádió PIN-kódját, amikor a rendszer kéri.';
+
+  @override
+  String get scanner_webPickAgain =>
+      'A böngésző már nem találja a rádiót. Koppintson a Keresés elemre, és válassza ki újra.';
 
   @override
   String get device_quickSwitch => 'Gyors váltás';
@@ -383,9 +391,6 @@ class AppLocalizationsHu extends AppLocalizations {
       'Értesítések, üzenetküldés és térképbeállítások';
 
   @override
-  String get settings_export => 'Exportálás';
-
-  @override
   String get settings_exportData => 'Adatok exportálása';
 
   @override
@@ -395,35 +400,44 @@ class AppLocalizationsHu extends AppLocalizations {
   String get backupRestore_title => 'Mentés és visszaállítás';
 
   @override
-  String get backupRestore_subtitle =>
-      'Alkalmazásadatok és rádióbeállítások mentése vagy visszaállítása';
+  String get backupRestore_backupSubtitle =>
+      'Alkalmazásadatok és rádióbeállítások mentése fájlba';
 
   @override
-  String get backupRestore_import => 'Importálás';
+  String get backupRestore_restoreTitle => 'Mentés visszaállítása';
 
   @override
-  String get backupRestore_selectImportFile => 'Fájl importálása';
+  String get backupRestore_restoreSubtitle =>
+      'Alkalmazásadatok és rádióbeállítások betöltése fájlból';
 
   @override
-  String get backupRestore_password => 'Jelszó (opcionális)';
+  String get backupRestore_backupWarning =>
+      'A mentések tartalmazhatják a rádió privát kulcsát, a csatornakulcsokat, az üzenetelőzményeket, a mentett jelszavakat és az API-kulcsokat. Tárolja a fájlt biztonságos helyen.';
 
   @override
-  String get backupRestore_passwordHelp =>
-      'A jelszó titkosítja a fájlt. Üresen titkosítatlan szöveg mentődik, amely privát/csatornakulcsokat, előzményeket és hitelesítő adatokat tartalmazhat.';
+  String get backupRestore_passwordOptional =>
+      'Opcionális: a jelszó titkosítja a fájlt. Jelszó nélkül a fájl titkosítatlanul lesz mentve.';
 
   @override
   String get backupRestore_importUnavailable =>
       'Ellenőrizze a jelszót, vagy válasszon támogatott mentési fájlt.';
 
   @override
-  String get backupRestore_items => 'Mentési és visszaállítási elemek';
+  String get backupRestore_unsupportedFile => 'A fájl nem támogatott mentés.';
 
   @override
-  String get backupRestore_nodeSettings => 'Csomópont beállításai';
+  String get backupRestore_restoreInfo =>
+      'A visszaállított elemek lecserélik az alkalmazásban és a rádión lévő adatokat. A legtöbb elemhez csatlakoztatott rádió szükséges.';
 
   @override
-  String get backupRestore_nodeSettingsDescription =>
-      'Eszköznév, privát és nyilvános kulcs, rádióbeállítások és régiók';
+  String get backupRestore_fileHeader => 'Mentési fájl';
+
+  @override
+  String get backupRestore_chooseFile => 'Fájl kiválasztása';
+
+  @override
+  String get backupRestore_chooseFileHint =>
+      'Koppintson egy mentési fájl megnyitásához';
 
   @override
   String get backupRestore_deviceName => 'Eszköznév';
@@ -453,7 +467,7 @@ class AppLocalizationsHu extends AppLocalizations {
   String get backupRestore_contactsData => 'Névjegyek';
 
   @override
-  String get backupRestore_perContactSettings => 'Névjegybeállítások és szűrők';
+  String get backupRestore_perContactSettings => 'Névjegyenkénti beállítások';
 
   @override
   String get backupRestore_contactGroups => 'Névjegycsoportok';
@@ -477,18 +491,7 @@ class AppLocalizationsHu extends AppLocalizations {
   String get backupRestore_channelHistory => 'Csatornaelőzmények';
 
   @override
-  String get backupRestore_locationSettings => 'Helybeállítások';
-
-  @override
-  String get backupRestore_locationSettingsDescription =>
-      'Hely, névjegy- és adatvédelmi beállítások';
-
-  @override
   String get backupRestore_appSettings => 'Alkalmazásbeállítások';
-
-  @override
-  String get backupRestore_appSettingsDescription =>
-      'Alkalmazás-előbeállítások és megjelenés';
 
   @override
   String get backupRestore_ipfsKey => 'IPFS API-kulcs (érzékeny)';
@@ -500,25 +503,22 @@ class AppLocalizationsHu extends AppLocalizations {
   String get backupRestore_contacts => 'Névjegyek';
 
   @override
-  String get backupRestore_contactsDescription =>
-      'Névjegyek, névjegyenkénti szűrők és beállítások, csoportok és üzenetelőzmények';
-
-  @override
   String get backupRestore_discoveredContacts => 'Felfedezett névjegyek';
-
-  @override
-  String get backupRestore_discoveredContactsDescription =>
-      'Felfedezett névjegyek és mentett adataik';
 
   @override
   String get backupRestore_bookmarks => 'Könyvjelzők';
 
   @override
-  String get backupRestore_channels => 'Csatornák';
+  String get backupRestore_messages => 'Üzenetek';
 
   @override
-  String get backupRestore_channelsDescription =>
-      'Csatornák, csatornaszűrők, közösségek és üzenetelőzmények';
+  String get backupRestore_itemsHeader => 'Elemek';
+
+  @override
+  String get backupRestore_selectAll => 'Összes kijelölése';
+
+  @override
+  String get backupRestore_channels => 'Csatornák';
 
   @override
   String get backupRestore_backup => 'Mentés létrehozása';
@@ -560,16 +560,20 @@ class AppLocalizationsHu extends AppLocalizations {
       'A mentési fájl nagyobb a 100 MB-os korlátnál.';
 
   @override
-  String get backupRestore_selectAtLeastOne =>
-      'Válasszon ki legalább egy elemet.';
-
-  @override
   String get backupRestore_replaceIdentityTitle =>
       'Lecseréli a rádió azonosítóját?';
 
   @override
   String get backupRestore_replaceIdentityMessage =>
-      'A csomópont-beállítások visszaállítása lecseréli a csatlakoztatott rádió privát kulcsát és megváltoztatja az azonosítóját. Csak szándékosan folytassa.';
+      'Ez lecseréli a csatlakoztatott rádió privát kulcsát és megváltoztatja az azonosítóját. Csak szándékosan folytassa.';
+
+  @override
+  String get backupRestore_confirmRestoreTitle =>
+      'Visszaállítja a kijelölt elemeket?';
+
+  @override
+  String get backupRestore_confirmRestoreMessage =>
+      'A kijelölt elemek lecserélik a jelenlegieket az alkalmazásban és a rádión. Ezt nem lehet visszavonni.';
 
   @override
   String get settings_nodeSettings => 'Csomópont beállításai';
@@ -884,6 +888,33 @@ class AppLocalizationsHu extends AppLocalizations {
   String get settings_allPathsDeleted => 'Elérési utak törölve';
 
   @override
+  String get settings_deleteAllContacts => 'Az összes névjegy törlése';
+
+  @override
+  String get settings_deleteAllContactsSubtitle =>
+      'A rádión tárolt összes névjegy eltávolítása';
+
+  @override
+  String get settings_deleteAllContactsConfirm =>
+      'Minden névjegy törlődik a rádióról, a csevegési előzmények törlődnek, és ezt nem lehet visszavonni.';
+
+  @override
+  String settings_deleteAllContactsProgress(int done, int total) {
+    return 'Törlés: $done / $total';
+  }
+
+  @override
+  String settings_allContactsDeleted(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count névjegy törölve',
+      one: '1 névjegy törölve',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get settings_contactsRefreshed => 'Névjegyek frissítve';
 
   @override
@@ -987,9 +1018,6 @@ class AppLocalizationsHu extends AppLocalizations {
   String get settings_infoName => 'Név';
 
   @override
-  String get settings_infoId => 'ID';
-
-  @override
   String get settings_infoStatus => 'Állapot';
 
   @override
@@ -1000,15 +1028,6 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get settings_publicKeyCopied => 'Nyilvános kulcs másolva';
-
-  @override
-  String get settings_infoContactsCount => 'Névjegyek száma';
-
-  @override
-  String get settings_infoChannelCount => 'Csatornaszám';
-
-  @override
-  String get settings_infoHardware => 'Hardverő';
 
   @override
   String get settings_infoFirmware => 'Firmver';
@@ -1534,6 +1553,20 @@ class AppLocalizationsHu extends AppLocalizations {
   @override
   String get appSettings_notificationPermissionDenied =>
       'Értesítési engedély megtagadva';
+
+  @override
+  String get appSettings_notificationsBlockedBrowser =>
+      'Letiltva ebben a böngészőben. Engedélyezze az értesítéseket ehhez a webhelyhez a böngésző beállításaiban';
+
+  @override
+  String get notificationHint_title => 'Kapjon értesítést az új üzenetekről';
+
+  @override
+  String get notificationHint_body =>
+      'A böngésző engedélyt kér az értesítésekhez';
+
+  @override
+  String get notificationHint_turnOn => 'Bekapcsolás';
 
   @override
   String get appSettings_notificationsEnabled => 'Értesítések engedélyezve';
@@ -2252,6 +2285,19 @@ class AppLocalizationsHu extends AppLocalizations {
   String get channels_unmuteChannel => 'Csatorna némításának feloldása';
 
   @override
+  String get channels_markRead => 'Megjelölés olvasottként';
+
+  @override
+  String get channels_markedRead => 'A csatorna olvasottként megjelölve';
+
+  @override
+  String get channels_markAllRead => 'Összes megjelölése olvasottként';
+
+  @override
+  String get channels_markAllReadConfirm =>
+      'Megjelöli az összes csatornát olvasottként? Ezt nem lehet visszavonni.';
+
+  @override
   String get channels_deleteChannel => 'Csatorna törlése';
 
   @override
@@ -2427,6 +2473,10 @@ class AppLocalizationsHu extends AppLocalizations {
   @override
   String get channels_invalidQrCode =>
       'Nem MeshCore csatorna vagy közösség QR-kódja';
+
+  @override
+  String get channels_qrAddFailed =>
+      'Nem sikerült hozzáadni a csatornát vagy csatlakozni a közösséghez';
 
   @override
   String get channels_joinChannelTitle => 'Csatlakozás csatornához';
@@ -3253,6 +3303,11 @@ class AppLocalizationsHu extends AppLocalizations {
   String get map_details => 'Részletek';
 
   @override
+  String map_contactRemoved(String name) {
+    return '$name eltávolítva a névjegyek közül';
+  }
+
+  @override
   String get map_noGps => 'Nincs GPS';
 
   @override
@@ -3841,6 +3896,9 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get common_clear => 'Világos';
+
+  @override
+  String get common_reset => 'Visszaállítás';
 
   @override
   String get common_clearSearch => 'Keresés törlése';
@@ -6903,7 +6961,7 @@ class AppLocalizationsHu extends AppLocalizations {
   String get background_serviceTitle => 'MeshCore fut';
 
   @override
-  String get background_serviceText => 'A BLE-kapcsolat fenntartása';
+  String get background_serviceText => 'A rádiókapcsolat fenntartása';
 
   @override
   String appSettings_translationModelDeleted(String name) {
@@ -6943,10 +7001,6 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get map_centerMap => 'Középső térkép';
-
-  @override
-  String get chrome_bluetoothRequiresChromium =>
-      'A Web Bluetooth használatához Chromium böngésző szükséges';
 
   @override
   String channels_communityShortId(String id) {
@@ -7800,13 +7854,6 @@ class AppLocalizationsHu extends AppLocalizations {
   String get settings_contactSettingsSaved => 'Kapcsolatbeállítások mentve';
 
   @override
-  String get settings_batteryToggleHint =>
-      'Koppintson a százalék és a feszültség közötti váltáshoz';
-
-  @override
-  String get settings_publicKeyCopyHint => 'Nyilvános kulcs másolása';
-
-  @override
   String get settings_locationClearHelper =>
       'A helyzet törléséhez hagyja üresen mindkét mezőt.';
 
@@ -8166,27 +8213,47 @@ class AppLocalizationsHu extends AppLocalizations {
   String get messageFilter_enabled => 'Üzenetek szűrése';
 
   @override
-  String get messageFilter_enabledSubtitle => 'A csatornaüzenetekre vonatkozik';
+  String get messageFilter_filteringSection => 'Szűrés';
+
+  @override
+  String get messageFilter_enabledSubtitle =>
+      'Minden csatornára vonatkozik, hacsak nincs kikapcsolva a csatorna menüjében';
+
+  @override
+  String get messageFilter_info =>
+      'Elrejti a spamet és az ismétlődő üzeneteket a csatornákon. Csak az alkalmazásban működik, és nem érinti a companion rádióját.';
 
   @override
   String get messageFilter_displayTitle => 'Szűrt üzenetek';
 
   @override
-  String get messageFilter_displayPlaceholder => 'Kis helyőrző megjelenítése';
-
-  @override
   String get messageFilter_displayHide => 'Teljes elrejtés';
 
   @override
-  String get messageFilter_displayHideHelp =>
-      'Az elrejtett üzenetek a Szűrt üzenetek listában megmaradnak.';
+  String get messageFilter_displayHideSubtitle =>
+      'A szűrt üzenetek elrejtése helyőrző megjelenítése helyett';
 
   @override
   String get messageFilter_rulesSection => 'Az Ön szabályai';
 
   @override
+  String messageFilter_rulesCount(int count) {
+    return 'Szabályok ($count)';
+  }
+
+  @override
+  String get messageFilter_rulesTitle => 'Szabályok';
+
+  @override
+  String get messageFilter_rulesHint =>
+      'Üzenetek elrejtése szó, kifejezés vagy feladónév alapján';
+
+  @override
+  String get messageFilter_rulesEmptyTitle => 'Még nincs szabály';
+
+  @override
   String get messageFilter_rulesEmpty =>
-      'Még nincs szabály. Adjon hozzá egy szót, kifejezést vagy feladónevet, hogy elrejtse a rá illő üzeneteket.';
+      'Adjon hozzá egy szót, kifejezést vagy feladónevet, hogy elrejtse a rá illő üzeneteket';
 
   @override
   String get messageFilter_addRule => 'Szabály hozzáadása';
@@ -8231,6 +8298,68 @@ class AppLocalizationsHu extends AppLocalizations {
   String get messageFilter_ruleSaved => 'Szabály mentve';
 
   @override
+  String messageFilter_rulesDeleted(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count szabály törölve',
+      one: '1 szabály törölve',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get messageFilter_deleteRulesTitle => 'Törli a szabályokat?';
+
+  @override
+  String messageFilter_deleteRulesConfirm(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Törli a(z) $count szabályt az üzenetszűrőből?',
+      one: 'Törli az 1 szabályt az üzenetszűrőből?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String messageFilter_rulesTurnedOn(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count szabály bekapcsolva',
+      one: '1 szabály bekapcsolva',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String messageFilter_rulesTurnedOff(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count szabály kikapcsolva',
+      one: '1 szabály kikapcsolva',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get messageFilter_searchRules => 'Szabályok keresése';
+
+  @override
+  String get messageFilter_rulesNoResults => 'Nincs egyező szabály';
+
+  @override
+  String get messageFilter_selectRules => 'Szabályok kijelölése';
+
+  @override
+  String get messageFilter_turnOn => 'Bekapcsolás';
+
+  @override
+  String get messageFilter_turnOff => 'Kikapcsolás';
+
+  @override
   String get messageFilter_automaticSection => 'Automatikus';
 
   @override
@@ -8238,15 +8367,16 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get messageFilter_duplicatesSubtitle =>
-      'Ugyanaz az üzenet újra elküldve, vagy több feladótól';
+      'Egy személy újra elküldi, vagy legalább 3 személy küldi el';
 
   @override
-  String get messageFilter_repeatSends => 'Ismétlésnek számító küldések';
-
-  @override
-  String messageFilter_repeatSendsSubtitle(int count) {
-    return 'Üzenet elrejtése, ha ugyanaz a feladó $count× elküldi 10 percen belül';
+  String messageFilter_repeatSendsCount(int count) {
+    return 'Ismétlésnek számító küldések: $count';
   }
+
+  @override
+  String get messageFilter_repeatSendsHint =>
+      'Egy személy, minden küldés az előzőt követő 10 percen belül';
 
   @override
   String get messageFilter_repeatedCharacters => 'Ismétlődő karakterek';
@@ -8256,19 +8386,26 @@ class AppLocalizationsHu extends AppLocalizations {
       'Ugyanazon karakter hosszú sorozata, például „aaaaaaaaaaaaaaaaaaaa”';
 
   @override
-  String get messageFilter_learning => 'Tanulás a Spam gombokból';
+  String get messageFilter_learning => 'Tanulás a spambejelentésekből';
 
   @override
   String messageFilter_learningSubtitle(int spam, int notSpam) {
-    return '$spam spam és $notSpam nem spam példa';
+    return '$spam spamként, $notSpam nem spamként megjelölve';
   }
 
   @override
   String get messageFilter_resetLearning => 'Tanulás visszaállítása';
 
   @override
+  String get messageFilter_resetLearningSubtitle =>
+      'Mindent elfelejt, amit a spamként jelölt és a legutóbbi üzenetekből tanult';
+
+  @override
+  String get messageFilter_resetLearningNothing => 'Még nincs tanult adat';
+
+  @override
   String get messageFilter_resetLearningConfirm =>
-      'Elfelejtse mindazt, amit a Spam és Nem spam gombokból tanult? A szabályai megmaradnak.';
+      'Törli mindazt, amit a szűrő megtanult? A szabályai megmaradnak.';
 
   @override
   String messageFilter_filteredMessages(int count) {
@@ -8276,7 +8413,11 @@ class AppLocalizationsHu extends AppLocalizations {
   }
 
   @override
-  String get messageFilter_filteredMessagesEmpty => 'Semmi sincs kiszűrve.';
+  String get messageFilter_filteredMessagesSubtitle =>
+      'Legfeljebb 200 nemrég szűrt üzenet listája az összes csatornáról';
+
+  @override
+  String get messageFilter_filteredMessagesEmpty => 'Nincs szűrt üzenet';
 
   @override
   String get messageFilter_ghostSingle =>
@@ -9005,4 +9146,284 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get messageUrlImageLoadFailed => 'Unable to load image';
+
+  @override
+  String deviceInfo_lastConnectedAgo(String time) {
+    return 'Utoljára csatlakozva $time';
+  }
+
+  @override
+  String get deviceInfo_lastConnectedJustNow => 'Utoljára csatlakozva az imént';
+
+  @override
+  String get deviceInfo_storage => 'Tárhely';
+
+  @override
+  String deviceInfo_storageOf(String total) {
+    return '/ ${total}KB';
+  }
+
+  @override
+  String deviceInfo_ofMax(String max) {
+    return '/ $max';
+  }
+
+  @override
+  String deviceInfo_volts(String volts) {
+    return '${volts}V';
+  }
+
+  @override
+  String get deviceInfo_device => 'Eszköz';
+
+  @override
+  String get deviceInfo_model => 'Modell';
+
+  @override
+  String get deviceInfo_buildDate => 'Build dátuma';
+
+  @override
+  String get deviceInfo_runningSince => 'Indítás ideje';
+
+  @override
+  String get deviceInfo_radioClock => 'Rádió órája';
+
+  @override
+  String deviceInfo_clockBehind(String duration) {
+    return 'Késik $duration';
+  }
+
+  @override
+  String deviceInfo_clockAhead(String duration) {
+    return 'Siet $duration';
+  }
+
+  @override
+  String get deviceInfo_clockInSync => 'Szinkronban';
+
+  @override
+  String get deviceInfo_connection => 'Kapcsolat';
+
+  @override
+  String get deviceInfo_link => 'Típus';
+
+  @override
+  String get deviceInfo_connectedSince => 'Csatlakozás ideje';
+
+  @override
+  String get deviceInfo_lastConnected => 'Utolsó csatlakozás';
+
+  @override
+  String get deviceInfo_signal => 'Jel';
+
+  @override
+  String get deviceInfo_signalUpdated => '10mp-enként frissül';
+
+  @override
+  String deviceInfo_dbm(int dbm) {
+    return '$dbm dBm';
+  }
+
+  @override
+  String get deviceInfo_blePin => 'Bluetooth PIN';
+
+  @override
+  String get deviceInfo_pinFixed => 'Rögzített';
+
+  @override
+  String get deviceInfo_pinNotFixed => 'Nem rögzített';
+
+  @override
+  String get deviceInfo_pinNotFixedHint => 'Véletlenszerű vagy 123456';
+
+  @override
+  String get deviceInfo_reportPinNotFixed =>
+      'Nem rögzített (véletlenszerű vagy alapértelmezett)';
+
+  @override
+  String get deviceInfo_locationSet => 'Beállítva';
+
+  @override
+  String get deviceInfo_locationNotSet => 'Nincs beállítva';
+
+  @override
+  String get deviceInfo_showPin => 'PIN megjelenítése';
+
+  @override
+  String get deviceInfo_hidePin => 'PIN elrejtése';
+
+  @override
+  String get deviceInfo_frequency => 'Frekvencia';
+
+  @override
+  String deviceInfo_khz(String khz) {
+    return '$khz kHz';
+  }
+
+  @override
+  String get deviceInfo_txPower => 'TX teljesítmény';
+
+  @override
+  String get deviceInfo_hashSize => 'Hash mérete';
+
+  @override
+  String get deviceInfo_repeat => 'Ismétlés';
+
+  @override
+  String get deviceInfo_on => 'Be';
+
+  @override
+  String get deviceInfo_off => 'Ki';
+
+  @override
+  String get deviceInfo_airtimeDescription => 'Összesen a rádió indítása óta';
+
+  @override
+  String get deviceInfo_privacy => 'Adatvédelem';
+
+  @override
+  String get deviceInfo_transmit => 'Adás';
+
+  @override
+  String get deviceInfo_receive => 'Vétel';
+
+  @override
+  String get deviceInfo_telemetryDescription =>
+      'A saját rádióból, az oldal megnyitásakor vagy frissítésekor frissül';
+
+  @override
+  String get deviceInfo_asText => 'Szövegként';
+
+  @override
+  String get deviceInfo_viewAsText => 'Megtekintés szövegként';
+
+  @override
+  String get deviceInfo_copied => 'Eszközadatok másolva';
+
+  @override
+  String get deviceInfo_saved => 'Eszközadatok mentve';
+
+  @override
+  String get deviceInfo_reportGenerated => 'Létrehozva';
+
+  @override
+  String get deviceInfo_protocolVersion => 'Protokollverzió';
+
+  @override
+  String get deviceInfo_customVars => 'Egyéni változók';
+
+  @override
+  String get deviceInfo_maxTxPower => 'Max. TX teljesítmény';
+
+  @override
+  String get deviceInfo_noiseFloor => 'Zajszint';
+
+  @override
+  String get deviceInfo_lastRssi => 'Utolsó RSSI';
+
+  @override
+  String get deviceInfo_lastSnr => 'Utolsó SNR';
+
+  @override
+  String deviceInfo_db(String db) {
+    return '$db dB';
+  }
+
+  @override
+  String deviceInfo_durationDays(int days, int hours) {
+    return '${days}n $hoursó';
+  }
+
+  @override
+  String deviceInfo_durationHours(int hours, int minutes) {
+    return '$hoursó ${minutes}p';
+  }
+
+  @override
+  String deviceInfo_durationMinutes(int minutes, int seconds) {
+    return '${minutes}p ${seconds}s';
+  }
+
+  @override
+  String deviceInfo_durationSeconds(int seconds) {
+    return '${seconds}s';
+  }
+
+  @override
+  String deviceInfo_forDays(int days, int hours) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days nap',
+      one: '$days nap',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: '$hours óra',
+      one: '$hours óra',
+    );
+    return '$_temp0 $_temp1';
+  }
+
+  @override
+  String deviceInfo_forDaysOnly(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days nap',
+      one: '$days nap',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String deviceInfo_forHours(int hours) {
+    String _temp0 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: '$hours óra',
+      one: '$hours óra',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String deviceInfo_forMinutes(int minutes) {
+    return '$minutes perc';
+  }
+
+  @override
+  String deviceInfo_forSeconds(int seconds) {
+    return '$seconds mp';
+  }
+
+  @override
+  String deviceInfo_dayTime(String day, String time) {
+    return '$day, $time';
+  }
+
+  @override
+  String deviceInfo_valueWithDetail(String value, String detail) {
+    return '$value ($detail)';
+  }
+
+  @override
+  String get deviceInfo_app => 'Alkalmazás';
+
+  @override
+  String get shareContact_title => 'Névjegy megosztása';
+
+  @override
+  String get shareContact_scanHint => 'Beolvasással hozzáadható ez a névjegy';
+
+  @override
+  String get shareContact_copyKey => 'Kulcs másolása';
+
+  @override
+  String get shareContact_shareFailed => 'Nem sikerült megosztani a névjegyet';
+
+  @override
+  String get shareContact_info =>
+      'A közvetlen csevegéshez mindkét félnek szerepelnie kell a másik kapcsolatai között.';
 }

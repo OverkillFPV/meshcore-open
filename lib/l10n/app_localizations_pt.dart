@@ -164,11 +164,6 @@ class AppLocalizationsPt extends AppLocalizations {
   String get common_notAvailable => '—';
 
   @override
-  String common_voltageValue(String volts) {
-    return '$volts V';
-  }
-
-  @override
   String common_percentValue(int percent) {
     return '$percent%';
   }
@@ -336,11 +331,12 @@ class AppLocalizationsPt extends AppLocalizations {
       'Por favor, ative o Bluetooth para escanear por dispositivos.';
 
   @override
-  String get scanner_chromeRequired => 'Navegador Chrome necessário';
+  String get scanner_browserCannotConnect =>
+      'Este navegador não consegue se conectar a um rádio';
 
   @override
-  String get scanner_chromeRequiredMessage =>
-      'Esta aplicação web requer o Google Chrome ou um navegador baseado no Chromium para suporte de Bluetooth.';
+  String get scanner_browserCannotConnectMessage =>
+      'Abra esta página via HTTPS no Chrome ou no Edge em um computador, ou no Chrome no Android. Ou use o aplicativo MeshCore Open.';
 
   @override
   String get scanner_enableBluetooth => 'Ative o Bluetooth';
@@ -364,7 +360,19 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get scanner_bluetoothWebUnsupported =>
-      'A funcionalidade Bluetooth não está disponível no navegador. Conecte-se via USB em vez disso.';
+      'O Bluetooth não está disponível neste navegador nem neste dispositivo. Conecte-se via USB.';
+
+  @override
+  String get scanner_webNoAnswer =>
+      'Sem resposta do rádio. Verifique se ele está ligado, dentro do alcance e não conectado a outro dispositivo. Se ele já foi emparelhado com este dispositivo, remova-o das configurações de Bluetooth do sistema e tente novamente.';
+
+  @override
+  String get scanner_webPairingFailed =>
+      'O emparelhamento não foi concluído. Tente novamente e insira o PIN do rádio quando o sistema pedir.';
+
+  @override
+  String get scanner_webPickAgain =>
+      'O navegador não encontra mais o rádio. Toque em \"Escanear\" e selecione-o novamente.';
 
   @override
   String get device_quickSwitch => 'Mudar rapidamente';
@@ -386,9 +394,6 @@ class AppLocalizationsPt extends AppLocalizations {
       'Notificações, mensagens e preferências de mapa';
 
   @override
-  String get settings_export => 'Exportar';
-
-  @override
   String get settings_exportData => 'Exportar dados';
 
   @override
@@ -398,35 +403,44 @@ class AppLocalizationsPt extends AppLocalizations {
   String get backupRestore_title => 'Backup e restauração';
 
   @override
-  String get backupRestore_subtitle =>
-      'Salve ou restaure dados do app e configurações do rádio';
+  String get backupRestore_backupSubtitle =>
+      'Salvar dados do app e configurações do rádio em um arquivo';
 
   @override
-  String get backupRestore_import => 'Importar';
+  String get backupRestore_restoreTitle => 'Restaurar backup';
 
   @override
-  String get backupRestore_selectImportFile => 'Importar arquivo';
+  String get backupRestore_restoreSubtitle =>
+      'Carregar dados do app e configurações do rádio de um arquivo';
 
   @override
-  String get backupRestore_password => 'Senha (opcional)';
+  String get backupRestore_backupWarning =>
+      'Os backups podem incluir a chave privada do rádio, chaves dos canais, histórico de mensagens, senhas salvas e chaves API. Guarde o arquivo em um local seguro.';
 
   @override
-  String get backupRestore_passwordHelp =>
-      'Uma senha criptografa o arquivo. Em branco, salva em texto simples, que pode incluir chaves privadas/de canal, histórico e credenciais.';
+  String get backupRestore_passwordOptional =>
+      'Opcional: uma senha criptografa o arquivo. Sem senha, o arquivo é salvo sem criptografia.';
 
   @override
   String get backupRestore_importUnavailable =>
       'Verifique a senha ou escolha um arquivo de backup compatível.';
 
   @override
-  String get backupRestore_items => 'Itens de backup e restauração';
+  String get backupRestore_unsupportedFile =>
+      'O arquivo não é um backup compatível.';
 
   @override
-  String get backupRestore_nodeSettings => 'Configurações do nó';
+  String get backupRestore_restoreInfo =>
+      'Os itens restaurados substituem o que está no app e no rádio. A maioria dos itens precisam de um rádio conectado.';
 
   @override
-  String get backupRestore_nodeSettingsDescription =>
-      'Nome do dispositivo, chaves privada e pública, configurações de rádio e regiões';
+  String get backupRestore_fileHeader => 'Arquivo de backup';
+
+  @override
+  String get backupRestore_chooseFile => 'Escolher arquivo';
+
+  @override
+  String get backupRestore_chooseFileHint => 'Toque para abrir um backup';
 
   @override
   String get backupRestore_deviceName => 'Nome do dispositivo';
@@ -457,7 +471,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get backupRestore_perContactSettings =>
-      'Configurações e filtros por contato';
+      'Opções individuais de contatos';
 
   @override
   String get backupRestore_contactGroups => 'Grupos de contatos';
@@ -482,18 +496,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get backupRestore_channelHistory => 'Histórico de canais';
 
   @override
-  String get backupRestore_locationSettings => 'Configurações de localização';
-
-  @override
-  String get backupRestore_locationSettingsDescription =>
-      'Localização, configurações de contatos e de privacidade';
-
-  @override
   String get backupRestore_appSettings => 'Configurações do app';
-
-  @override
-  String get backupRestore_appSettingsDescription =>
-      'Preferências do app e configurações de aparência';
 
   @override
   String get backupRestore_ipfsKey => 'Chave de API do IPFS (sensível)';
@@ -506,25 +509,22 @@ class AppLocalizationsPt extends AppLocalizations {
   String get backupRestore_contacts => 'Contatos';
 
   @override
-  String get backupRestore_contactsDescription =>
-      'Contatos, filtros e configurações por contato, grupos e histórico de mensagens';
-
-  @override
   String get backupRestore_discoveredContacts => 'Contatos descobertos';
-
-  @override
-  String get backupRestore_discoveredContactsDescription =>
-      'Contatos descobertos e seus detalhes salvos';
 
   @override
   String get backupRestore_bookmarks => 'Marcadores';
 
   @override
-  String get backupRestore_channels => 'Canais';
+  String get backupRestore_messages => 'Mensagens';
 
   @override
-  String get backupRestore_channelsDescription =>
-      'Canais, filtros de canal, comunidades e histórico de mensagens';
+  String get backupRestore_itemsHeader => 'Itens';
+
+  @override
+  String get backupRestore_selectAll => 'Selecionar todos';
+
+  @override
+  String get backupRestore_channels => 'Canais';
 
   @override
   String get backupRestore_backup => 'Criar backup';
@@ -565,15 +565,20 @@ class AppLocalizationsPt extends AppLocalizations {
       'O arquivo de backup é maior que o limite de 100 MB.';
 
   @override
-  String get backupRestore_selectAtLeastOne => 'Selecione pelo menos um item.';
-
-  @override
   String get backupRestore_replaceIdentityTitle =>
       'Substituir a identidade do rádio?';
 
   @override
   String get backupRestore_replaceIdentityMessage =>
-      'Restaurar as configurações do nó substitui a chave privada do rádio conectado e muda sua identidade. Continue apenas se for essa a intenção.';
+      'Isso substitui a chave privada do rádio conectado e altera sua identidade. Continue apenas se for essa a intenção.';
+
+  @override
+  String get backupRestore_confirmRestoreTitle =>
+      'Restaurar os itens selecionados?';
+
+  @override
+  String get backupRestore_confirmRestoreMessage =>
+      'Os itens selecionados substituem os atuais no app e no rádio. Esta ação não pode ser desfeita.';
 
   @override
   String get settings_nodeSettings => 'Configurações do Nó';
@@ -889,6 +894,33 @@ class AppLocalizationsPt extends AppLocalizations {
   String get settings_allPathsDeleted => 'Caminhos excluídos';
 
   @override
+  String get settings_deleteAllContacts => 'Excluir todos os contatos';
+
+  @override
+  String get settings_deleteAllContactsSubtitle =>
+      'Remover todos os contatos armazenados no rádio';
+
+  @override
+  String get settings_deleteAllContactsConfirm =>
+      'Todos os contatos serão removidos do rádio, o histórico do chat será excluído e isso não pode ser desfeito.';
+
+  @override
+  String settings_deleteAllContactsProgress(int done, int total) {
+    return 'Removendo $done de $total';
+  }
+
+  @override
+  String settings_allContactsDeleted(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count contatos removidos',
+      one: '1 contato removido',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get settings_contactsRefreshed => 'Contatos atualizados';
 
   @override
@@ -994,9 +1026,6 @@ class AppLocalizationsPt extends AppLocalizations {
   String get settings_infoName => 'Nome';
 
   @override
-  String get settings_infoId => 'ID';
-
-  @override
   String get settings_infoStatus => 'Estado';
 
   @override
@@ -1007,15 +1036,6 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get settings_publicKeyCopied => 'Chave pública copiada';
-
-  @override
-  String get settings_infoContactsCount => 'Número de Contatos';
-
-  @override
-  String get settings_infoChannelCount => 'Número do Canal';
-
-  @override
-  String get settings_infoHardware => 'Hardware';
 
   @override
   String get settings_infoFirmware => 'Firmware';
@@ -1538,6 +1558,20 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get appSettings_notificationPermissionDenied =>
       'Permissão de notificação negada';
+
+  @override
+  String get appSettings_notificationsBlockedBrowser =>
+      'Bloqueadas neste navegador. Permita notificações para este site nas configurações do navegador';
+
+  @override
+  String get notificationHint_title => 'Receba notificações de novas mensagens';
+
+  @override
+  String get notificationHint_body =>
+      'Seu navegador vai pedir permissão para mostrar notificações';
+
+  @override
+  String get notificationHint_turnOn => 'Ativar';
 
   @override
   String get appSettings_notificationsEnabled => 'Notificações ativadas';
@@ -2254,6 +2288,19 @@ class AppLocalizationsPt extends AppLocalizations {
   String get channels_unmuteChannel => 'Ativar canal';
 
   @override
+  String get channels_markRead => 'Marcar como lido';
+
+  @override
+  String get channels_markedRead => 'Canal marcado como lido';
+
+  @override
+  String get channels_markAllRead => 'Marcar todos como lidos';
+
+  @override
+  String get channels_markAllReadConfirm =>
+      'Marcar todos os canais como lidos? Não pode ser desfeito.';
+
+  @override
   String get channels_deleteChannel => 'Excluir canal';
 
   @override
@@ -2428,6 +2475,10 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get channels_invalidQrCode =>
       'Não é um código QR de canal ou comunidade do MeshCore';
+
+  @override
+  String get channels_qrAddFailed =>
+      'Falha ao adicionar o canal ou entrar na comunidade';
 
   @override
   String get channels_joinChannelTitle => 'Entrar no canal';
@@ -3254,6 +3305,11 @@ class AppLocalizationsPt extends AppLocalizations {
   String get map_details => 'Detalhes';
 
   @override
+  String map_contactRemoved(String name) {
+    return '$name removido dos contatos';
+  }
+
+  @override
   String get map_noGps => 'Sem GPS';
 
   @override
@@ -3839,6 +3895,9 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get common_clear => 'Limpar';
+
+  @override
+  String get common_reset => 'Redefinir';
 
   @override
   String get common_clearSearch => 'Limpar pesquisa';
@@ -6903,7 +6962,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get background_serviceTitle => 'MeshCore em execução';
 
   @override
-  String get background_serviceText => 'Mantendo o BLE conectado';
+  String get background_serviceText => 'Mantendo o rádio conectado';
 
   @override
   String appSettings_translationModelDeleted(String name) {
@@ -6943,10 +7002,6 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get map_centerMap => 'Mapa do centro';
-
-  @override
-  String get chrome_bluetoothRequiresChromium =>
-      'O Web Bluetooth requer um navegador Chromium.';
 
   @override
   String channels_communityShortId(String id) {
@@ -7799,13 +7854,6 @@ class AppLocalizationsPt extends AppLocalizations {
   String get settings_contactSettingsSaved => 'Configurações do contato salvas';
 
   @override
-  String get settings_batteryToggleHint =>
-      'Toque para alternar entre porcentagem e tensão';
-
-  @override
-  String get settings_publicKeyCopyHint => 'Copiar chave pública';
-
-  @override
   String get settings_locationClearHelper =>
       'Deixe ambos os campos vazios para remover sua localização.';
 
@@ -8165,27 +8213,47 @@ class AppLocalizationsPt extends AppLocalizations {
   String get messageFilter_enabled => 'Filtrar mensagens';
 
   @override
-  String get messageFilter_enabledSubtitle => 'Aplica-se às mensagens de canal';
+  String get messageFilter_filteringSection => 'Filtragem';
+
+  @override
+  String get messageFilter_enabledSubtitle =>
+      'Aplica-se a todos os canais, a menos que seja desativado no menu do canal';
+
+  @override
+  String get messageFilter_info =>
+      'Oculta spam e mensagens repetidas nos canais. Funciona só no app e não afeta seu rádio companheiro.';
 
   @override
   String get messageFilter_displayTitle => 'Mensagens filtradas';
 
   @override
-  String get messageFilter_displayPlaceholder => 'Mostrar um aviso pequeno';
-
-  @override
   String get messageFilter_displayHide => 'Ocultar completamente';
 
   @override
-  String get messageFilter_displayHideHelp =>
-      'As mensagens ocultas continuam na lista de Mensagens filtradas.';
+  String get messageFilter_displayHideSubtitle =>
+      'Ocultar mensagens filtradas em vez de mostrar um aviso';
 
   @override
   String get messageFilter_rulesSection => 'Suas regras';
 
   @override
+  String messageFilter_rulesCount(int count) {
+    return 'Regras ($count)';
+  }
+
+  @override
+  String get messageFilter_rulesTitle => 'Regras';
+
+  @override
+  String get messageFilter_rulesHint =>
+      'Ocultar mensagens por palavra, frase ou nome do remetente';
+
+  @override
+  String get messageFilter_rulesEmptyTitle => 'Ainda não há regras';
+
+  @override
   String get messageFilter_rulesEmpty =>
-      'Ainda não há regras. Adicione uma palavra, frase ou nome de remetente para ocultar as mensagens que correspondam.';
+      'Adicione uma palavra, frase ou nome de remetente para ocultar as mensagens que correspondam';
 
   @override
   String get messageFilter_addRule => 'Adicionar regra';
@@ -8230,6 +8298,68 @@ class AppLocalizationsPt extends AppLocalizations {
   String get messageFilter_ruleSaved => 'Regra salva';
 
   @override
+  String messageFilter_rulesDeleted(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count regras excluídas',
+      one: '1 regra excluída',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get messageFilter_deleteRulesTitle => 'Excluir regras?';
+
+  @override
+  String messageFilter_deleteRulesConfirm(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Excluir $count regras do filtro de mensagens?',
+      one: 'Excluir 1 regra do filtro de mensagens?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String messageFilter_rulesTurnedOn(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count regras ativadas',
+      one: '1 regra ativada',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String messageFilter_rulesTurnedOff(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count regras desativadas',
+      one: '1 regra desativada',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get messageFilter_searchRules => 'Pesquisar regras';
+
+  @override
+  String get messageFilter_rulesNoResults => 'Nenhuma regra correspondente';
+
+  @override
+  String get messageFilter_selectRules => 'Selecionar regras';
+
+  @override
+  String get messageFilter_turnOn => 'Ativar';
+
+  @override
+  String get messageFilter_turnOff => 'Desativar';
+
+  @override
   String get messageFilter_automaticSection => 'Automático';
 
   @override
@@ -8237,15 +8367,16 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get messageFilter_duplicatesSubtitle =>
-      'A mesma mensagem enviada de novo, ou por vários remetentes';
+      'Enviada de novo por uma pessoa ou por 3 ou mais pessoas';
 
   @override
-  String get messageFilter_repeatSends => 'Envios que contam como repetição';
-
-  @override
-  String messageFilter_repeatSendsSubtitle(int count) {
-    return 'Ocultar uma mensagem quando o mesmo remetente a envia $count vezes em 10 minutos';
+  String messageFilter_repeatSendsCount(int count) {
+    return 'Envios que contam como repetição: $count';
   }
+
+  @override
+  String get messageFilter_repeatSendsHint =>
+      'Uma pessoa, cada envio até 10 minutos após o anterior';
 
   @override
   String get messageFilter_repeatedCharacters => 'Caracteres repetidos';
@@ -8255,19 +8386,26 @@ class AppLocalizationsPt extends AppLocalizations {
       'Sequências longas de um mesmo caractere, como \"aaaaaaaaaaaaaaaaaaaa\"';
 
   @override
-  String get messageFilter_learning => 'Aprender com os toques em Spam';
+  String get messageFilter_learning => 'Aprender com as denúncias de spam';
 
   @override
   String messageFilter_learningSubtitle(int spam, int notSpam) {
-    return '$spam exemplos de spam e $notSpam de não spam';
+    return 'Marcadas como spam: $spam, como não spam: $notSpam';
   }
 
   @override
   String get messageFilter_resetLearning => 'Redefinir aprendizado';
 
   @override
+  String get messageFilter_resetLearningSubtitle =>
+      'Esquecer tudo o que foi aprendido com mensagens marcadas como spam e mensagens recentes';
+
+  @override
+  String get messageFilter_resetLearningNothing => 'Nada aprendido ainda';
+
+  @override
   String get messageFilter_resetLearningConfirm =>
-      'Esquecer tudo o que foi aprendido com seus toques em Spam e Não é spam? Suas regras são mantidas.';
+      'Esquecer tudo o que o filtro aprendeu? Suas regras são mantidas.';
 
   @override
   String messageFilter_filteredMessages(int count) {
@@ -8275,7 +8413,11 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String get messageFilter_filteredMessagesEmpty => 'Nada foi filtrado.';
+  String get messageFilter_filteredMessagesSubtitle =>
+      'Lista de até 200 mensagens filtradas recentes de todos os canais';
+
+  @override
+  String get messageFilter_filteredMessagesEmpty => 'Nenhuma mensagem filtrada';
 
   @override
   String get messageFilter_ghostSingle => 'Mensagem oculta · Toque para ver';
@@ -9005,6 +9147,289 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get messageUrlImageLoadFailed => 'Unable to load image';
+
+  @override
+  String deviceInfo_lastConnectedAgo(String time) {
+    return 'Última conexão $time';
+  }
+
+  @override
+  String get deviceInfo_lastConnectedJustNow => 'Última conexão agora mesmo';
+
+  @override
+  String get deviceInfo_storage => 'Armazenamento';
+
+  @override
+  String deviceInfo_storageOf(String total) {
+    return '/ ${total}KB';
+  }
+
+  @override
+  String deviceInfo_ofMax(String max) {
+    return '/ $max';
+  }
+
+  @override
+  String deviceInfo_volts(String volts) {
+    return '${volts}V';
+  }
+
+  @override
+  String get deviceInfo_device => 'Dispositivo';
+
+  @override
+  String get deviceInfo_model => 'Modelo';
+
+  @override
+  String get deviceInfo_buildDate => 'Data de compilação';
+
+  @override
+  String get deviceInfo_runningSince => 'Ligado desde';
+
+  @override
+  String get deviceInfo_radioClock => 'Relógio do rádio';
+
+  @override
+  String deviceInfo_clockBehind(String duration) {
+    return '$duration atrasado';
+  }
+
+  @override
+  String deviceInfo_clockAhead(String duration) {
+    return '$duration adiantado';
+  }
+
+  @override
+  String get deviceInfo_clockInSync => 'Sincronizado';
+
+  @override
+  String get deviceInfo_connection => 'Conexão';
+
+  @override
+  String get deviceInfo_link => 'Tipo';
+
+  @override
+  String get deviceInfo_connectedSince => 'Conectado desde';
+
+  @override
+  String get deviceInfo_lastConnected => 'Última conexão';
+
+  @override
+  String get deviceInfo_signal => 'Sinal';
+
+  @override
+  String get deviceInfo_signalUpdated => 'Atualizado a cada 10s';
+
+  @override
+  String deviceInfo_dbm(int dbm) {
+    return '$dbm dBm';
+  }
+
+  @override
+  String get deviceInfo_blePin => 'PIN Bluetooth';
+
+  @override
+  String get deviceInfo_pinFixed => 'Fixo';
+
+  @override
+  String get deviceInfo_pinNotFixed => 'Não fixo';
+
+  @override
+  String get deviceInfo_pinNotFixedHint => 'Aleatório ou 123456';
+
+  @override
+  String get deviceInfo_reportPinNotFixed => 'Não fixo (aleatório ou padrão)';
+
+  @override
+  String get deviceInfo_locationSet => 'Definida';
+
+  @override
+  String get deviceInfo_locationNotSet => 'Não definida';
+
+  @override
+  String get deviceInfo_showPin => 'Mostrar PIN';
+
+  @override
+  String get deviceInfo_hidePin => 'Ocultar PIN';
+
+  @override
+  String get deviceInfo_frequency => 'Frequência';
+
+  @override
+  String deviceInfo_khz(String khz) {
+    return '$khz kHz';
+  }
+
+  @override
+  String get deviceInfo_txPower => 'Potência TX';
+
+  @override
+  String get deviceInfo_hashSize => 'Tamanho do hash';
+
+  @override
+  String get deviceInfo_repeat => 'Repetição';
+
+  @override
+  String get deviceInfo_on => 'Ligado';
+
+  @override
+  String get deviceInfo_off => 'Desligado';
+
+  @override
+  String get deviceInfo_airtimeDescription =>
+      'Total desde que o rádio foi ligado';
+
+  @override
+  String get deviceInfo_privacy => 'Privacidade';
+
+  @override
+  String get deviceInfo_transmit => 'Transmissão';
+
+  @override
+  String get deviceInfo_receive => 'Recepção';
+
+  @override
+  String get deviceInfo_telemetryDescription =>
+      'Do seu rádio, atualizada ao abrir ou atualizar a página';
+
+  @override
+  String get deviceInfo_asText => 'Como texto';
+
+  @override
+  String get deviceInfo_viewAsText => 'Ver como texto';
+
+  @override
+  String get deviceInfo_copied => 'Informações do dispositivo copiadas';
+
+  @override
+  String get deviceInfo_saved => 'Informações do dispositivo salvas';
+
+  @override
+  String get deviceInfo_reportGenerated => 'Gerado';
+
+  @override
+  String get deviceInfo_protocolVersion => 'Versão do protocolo';
+
+  @override
+  String get deviceInfo_customVars => 'Variáveis personalizadas';
+
+  @override
+  String get deviceInfo_maxTxPower => 'Potência TX máx.';
+
+  @override
+  String get deviceInfo_noiseFloor => 'Nível de ruído';
+
+  @override
+  String get deviceInfo_lastRssi => 'Último RSSI';
+
+  @override
+  String get deviceInfo_lastSnr => 'Último SNR';
+
+  @override
+  String deviceInfo_db(String db) {
+    return '$db dB';
+  }
+
+  @override
+  String deviceInfo_durationDays(int days, int hours) {
+    return '${days}d ${hours}h';
+  }
+
+  @override
+  String deviceInfo_durationHours(int hours, int minutes) {
+    return '${hours}h ${minutes}m';
+  }
+
+  @override
+  String deviceInfo_durationMinutes(int minutes, int seconds) {
+    return '${minutes}m ${seconds}s';
+  }
+
+  @override
+  String deviceInfo_durationSeconds(int seconds) {
+    return '${seconds}s';
+  }
+
+  @override
+  String deviceInfo_forDays(int days, int hours) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days dias',
+      one: '1 dia',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: '$hours horas',
+      one: '1 hora',
+      zero: '0 horas',
+    );
+    return '$_temp0 $_temp1';
+  }
+
+  @override
+  String deviceInfo_forDaysOnly(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days dias',
+      one: '1 dia',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String deviceInfo_forHours(int hours) {
+    String _temp0 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: '$hours horas',
+      one: '1 hora',
+      zero: '0 horas',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String deviceInfo_forMinutes(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String deviceInfo_forSeconds(int seconds) {
+    return '$seconds s';
+  }
+
+  @override
+  String deviceInfo_dayTime(String day, String time) {
+    return '$day, $time';
+  }
+
+  @override
+  String deviceInfo_valueWithDetail(String value, String detail) {
+    return '$value ($detail)';
+  }
+
+  @override
+  String get deviceInfo_app => 'App';
+
+  @override
+  String get shareContact_title => 'Compartilhar contato';
+
+  @override
+  String get shareContact_scanHint => 'Escaneie para adicionar este contato';
+
+  @override
+  String get shareContact_copyKey => 'Copiar chave';
+
+  @override
+  String get shareContact_shareFailed =>
+      'Não foi possível compartilhar o contato';
+
+  @override
+  String get shareContact_info =>
+      'Para conversar diretamente com alguém, vocês precisam ter um ao outro nos contatos.';
 }
 
 /// The translations for Portuguese, as used in Portugal (`pt_PT`).
@@ -9084,7 +9509,7 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
   String get common_retry => 'Repetir';
 
   @override
-  String get common_hide => 'Ocultar';
+  String get common_hide => 'Esconder';
 
   @override
   String get common_remove => 'Remover';
@@ -9166,11 +9591,6 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
 
   @override
   String get common_notAvailable => '—';
-
-  @override
-  String common_voltageValue(String volts) {
-    return '$volts V';
-  }
 
   @override
   String common_percentValue(int percent) {
@@ -9337,11 +9757,12 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
       'Ative o Bluetooth para procurar dispositivos';
 
   @override
-  String get scanner_chromeRequired => 'Browser Chrome necessário';
+  String get scanner_browserCannotConnect =>
+      'Este browser não consegue ligar-se a um rádio';
 
   @override
-  String get scanner_chromeRequiredMessage =>
-      'Esta aplicação web requer o Google Chrome ou um browser baseado em Chromium para suporte Bluetooth.';
+  String get scanner_browserCannotConnectMessage =>
+      'Abra esta página por HTTPS no Chrome ou no Edge num computador, ou no Chrome no Android. Ou utilize a app MeshCore Open.';
 
   @override
   String get scanner_enableBluetooth => 'Ativar Bluetooth';
@@ -9365,7 +9786,19 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
 
   @override
   String get scanner_bluetoothWebUnsupported =>
-      'O Bluetooth não está disponível no browser. Ligue por USB.';
+      'O Bluetooth não está disponível neste browser nem neste dispositivo. Ligue por USB.';
+
+  @override
+  String get scanner_webNoAnswer =>
+      'Sem resposta do rádio. Verifique se está ligado, ao alcance e sem ligação a outro dispositivo. Se já foi emparelhado com este dispositivo, remova-o das definições de Bluetooth do sistema e tente novamente.';
+
+  @override
+  String get scanner_webPairingFailed =>
+      'O emparelhamento não terminou. Tente novamente e introduza o PIN do rádio quando o sistema o pedir.';
+
+  @override
+  String get scanner_webPickAgain =>
+      'O browser já não encontra o rádio. Toque em Procurar e selecione-o novamente.';
 
   @override
   String get device_quickSwitch => 'Troca rápida';
@@ -9387,9 +9820,6 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
       'Notificações, mensagens e preferências do mapa';
 
   @override
-  String get settings_export => 'Exportar';
-
-  @override
   String get settings_exportData => 'Exportar dados';
 
   @override
@@ -9400,35 +9830,44 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
   String get backupRestore_title => 'Cópia e restauro';
 
   @override
-  String get backupRestore_subtitle =>
-      'Guardar ou restaurar dados da app e definições do rádio';
+  String get backupRestore_backupSubtitle =>
+      'Guardar dados da app e definições do rádio num ficheiro';
 
   @override
-  String get backupRestore_import => 'Importar';
+  String get backupRestore_restoreTitle => 'Restaurar cópia';
 
   @override
-  String get backupRestore_selectImportFile => 'Importar ficheiro';
+  String get backupRestore_restoreSubtitle =>
+      'Carregar dados da app e definições do rádio de um ficheiro';
 
   @override
-  String get backupRestore_password => 'Palavra-passe (opcional)';
+  String get backupRestore_backupWarning =>
+      'As cópias podem incluir a chave privada do rádio, chaves dos canais, histórico de mensagens, palavras-passe guardadas e chaves API. Guarde o ficheiro num local seguro.';
 
   @override
-  String get backupRestore_passwordHelp =>
-      'Uma palavra-passe cifra o ficheiro. Em branco, guarda texto simples que pode incluir chaves privadas/de canais, histórico e credenciais.';
+  String get backupRestore_passwordOptional =>
+      'Opcional: uma palavra-passe encripta o ficheiro. Sem palavra-passe, o ficheiro é guardado sem encriptação.';
 
   @override
   String get backupRestore_importUnavailable =>
       'Verifique a palavra-passe ou escolha um ficheiro de cópia compatível.';
 
   @override
-  String get backupRestore_items => 'Itens da cópia e do restauro';
+  String get backupRestore_unsupportedFile =>
+      'O ficheiro não é um backup compatível.';
 
   @override
-  String get backupRestore_nodeSettings => 'Definições do nó';
+  String get backupRestore_restoreInfo =>
+      'Os itens restaurados substituem o que está na app e no rádio. A maioria dos itens precisam de um rádio ligado.';
 
   @override
-  String get backupRestore_nodeSettingsDescription =>
-      'Nome do dispositivo, chaves privada e pública, definições de rádio e regiões';
+  String get backupRestore_fileHeader => 'Ficheiro de backup';
+
+  @override
+  String get backupRestore_chooseFile => 'Escolher ficheiro';
+
+  @override
+  String get backupRestore_chooseFileHint => 'Toque para abrir um backup';
 
   @override
   String get backupRestore_deviceName => 'Nome do dispositivo';
@@ -9459,7 +9898,7 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
 
   @override
   String get backupRestore_perContactSettings =>
-      'Definições e filtros de contactos';
+      'Opções individuais de contactos';
 
   @override
   String get backupRestore_contactGroups => 'Grupos de contactos';
@@ -9484,18 +9923,7 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
   String get backupRestore_channelHistory => 'Histórico de canais';
 
   @override
-  String get backupRestore_locationSettings => 'Definições de localização';
-
-  @override
-  String get backupRestore_locationSettingsDescription =>
-      'Localização, definições de contactos e de privacidade';
-
-  @override
   String get backupRestore_appSettings => 'Definições da app';
-
-  @override
-  String get backupRestore_appSettingsDescription =>
-      'Preferências e definições de aparência da app';
 
   @override
   String get backupRestore_ipfsKey => 'Chave API IPFS (sensível)';
@@ -9507,25 +9935,22 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
   String get backupRestore_contacts => 'Contactos';
 
   @override
-  String get backupRestore_contactsDescription =>
-      'Contactos, filtros e definições por contacto, grupos e histórico de mensagens';
-
-  @override
   String get backupRestore_discoveredContacts => 'Contactos descobertos';
-
-  @override
-  String get backupRestore_discoveredContactsDescription =>
-      'Contactos descobertos e os seus detalhes guardados';
 
   @override
   String get backupRestore_bookmarks => 'Marcadores';
 
   @override
-  String get backupRestore_channels => 'Canais';
+  String get backupRestore_messages => 'Mensagens';
 
   @override
-  String get backupRestore_channelsDescription =>
-      'Canais, filtros de canais, comunidades e histórico de mensagens';
+  String get backupRestore_itemsHeader => 'Itens';
+
+  @override
+  String get backupRestore_selectAll => 'Selecionar todos';
+
+  @override
+  String get backupRestore_channels => 'Canais';
 
   @override
   String get backupRestore_backup => 'Criar cópia';
@@ -9566,15 +9991,20 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
       'O ficheiro de cópia excede o limite de 100 MB.';
 
   @override
-  String get backupRestore_selectAtLeastOne => 'Selecione pelo menos um item.';
-
-  @override
   String get backupRestore_replaceIdentityTitle =>
       'Substituir a identidade do rádio?';
 
   @override
   String get backupRestore_replaceIdentityMessage =>
-      'Restaurar as Definições do nó substitui a chave privada do rádio ligado e altera a sua identidade. Continue apenas se for essa a intenção.';
+      'Isto substitui a chave privada do rádio ligado e altera a sua identidade. Continue apenas se for essa a intenção.';
+
+  @override
+  String get backupRestore_confirmRestoreTitle =>
+      'Restaurar os itens selecionados?';
+
+  @override
+  String get backupRestore_confirmRestoreMessage =>
+      'Os itens selecionados substituem os atuais na app e no rádio. Esta ação não pode ser anulada.';
 
   @override
   String get settings_nodeSettings => 'Definições do nó';
@@ -9804,11 +10234,11 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
 
   @override
   String get settings_privacyModeSubtitle =>
-      'Ocultar nome/localização nos anúncios';
+      'Esconder nome/localização nos anúncios';
 
   @override
   String get settings_privacyModeToggle =>
-      'Alterne o modo de privacidade para ocultar o seu nome e localização nos anúncios.';
+      'Alterne o modo de privacidade para esconder o seu nome e localização nos anúncios.';
 
   @override
   String get settings_privacyModeEnabled => 'Modo de privacidade ativado';
@@ -9888,6 +10318,33 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
 
   @override
   String get settings_allPathsDeleted => 'Caminhos eliminados';
+
+  @override
+  String get settings_deleteAllContacts => 'Eliminar todos os contactos';
+
+  @override
+  String get settings_deleteAllContactsSubtitle =>
+      'Remover todos os contactos guardados no rádio';
+
+  @override
+  String get settings_deleteAllContactsConfirm =>
+      'Todos os contactos serão removidos do rádio, o histórico de conversa será eliminado e isto não pode ser anulado.';
+
+  @override
+  String settings_deleteAllContactsProgress(int done, int total) {
+    return 'A remover $done de $total';
+  }
+
+  @override
+  String settings_allContactsDeleted(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count contactos removidos',
+      one: '1 contacto removido',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get settings_contactsRefreshed => 'Contactos atualizados';
@@ -9994,9 +10451,6 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
   String get settings_infoName => 'Nome';
 
   @override
-  String get settings_infoId => 'ID';
-
-  @override
   String get settings_infoStatus => 'Estado';
 
   @override
@@ -10007,15 +10461,6 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
 
   @override
   String get settings_publicKeyCopied => 'Chave pública copiada';
-
-  @override
-  String get settings_infoContactsCount => 'N.º de contactos';
-
-  @override
-  String get settings_infoChannelCount => 'N.º de canais';
-
-  @override
-  String get settings_infoHardware => 'Hardware';
 
   @override
   String get settings_infoFirmware => 'Firmware';
@@ -10488,6 +10933,20 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
   @override
   String get appSettings_notificationPermissionDenied =>
       'Permissão de notificações recusada';
+
+  @override
+  String get appSettings_notificationsBlockedBrowser =>
+      'Bloqueadas neste browser. Permita as notificações deste site nas definições do browser';
+
+  @override
+  String get notificationHint_title => 'Receba notificações de novas mensagens';
+
+  @override
+  String get notificationHint_body =>
+      'O browser vai pedir permissão para mostrar notificações';
+
+  @override
+  String get notificationHint_turnOn => 'Ativar';
 
   @override
   String get appSettings_notificationsEnabled => 'Notificações ativadas';
@@ -11141,6 +11600,19 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
   String get channels_unmuteChannel => 'Reativar som do canal';
 
   @override
+  String get channels_markRead => 'Marcar como lido';
+
+  @override
+  String get channels_markedRead => 'Canal marcado como lido';
+
+  @override
+  String get channels_markAllRead => 'Marcar todos como lidos';
+
+  @override
+  String get channels_markAllReadConfirm =>
+      'Marcar todos os canais como lidos? Esta ação não pode ser anulada.';
+
+  @override
   String get channels_deleteChannel => 'Eliminar canal';
 
   @override
@@ -11315,6 +11787,10 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
   @override
   String get channels_invalidQrCode =>
       'Não é um código QR de canal ou comunidade MeshCore';
+
+  @override
+  String get channels_qrAddFailed =>
+      'Falha ao adicionar o canal ou entrar na comunidade';
 
   @override
   String get channels_joinChannelTitle => 'Aderir ao canal';
@@ -12046,7 +12522,7 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
   String get map_visible => 'Visível';
 
   @override
-  String get map_hidden => 'Oculto';
+  String get map_hidden => 'Escondido';
 
   @override
   String get map_centerOnNode => 'Centrar no nó';
@@ -12056,6 +12532,11 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
 
   @override
   String get map_details => 'Detalhes';
+
+  @override
+  String map_contactRemoved(String name) {
+    return '$name removido dos contactos';
+  }
 
   @override
   String get map_noGps => 'Sem GPS';
@@ -12537,7 +13018,7 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
   String get login_showPassword => 'Mostrar palavra-passe';
 
   @override
-  String get login_hidePassword => 'Ocultar palavra-passe';
+  String get login_hidePassword => 'Esconder palavra-passe';
 
   @override
   String get login_savePassword => 'Guardar palavra-passe';
@@ -12594,6 +13075,9 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
 
   @override
   String get common_clear => 'Limpar';
+
+  @override
+  String get common_reset => 'Repor';
 
   @override
   String get common_clearSearch => 'Limpar pesquisa';
@@ -12866,7 +13350,7 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
 
   @override
   String get repeater_privacyModeSubtitle =>
-      'Ocultar nome/localização nos anúncios';
+      'Esconder nome/localização nos anúncios';
 
   @override
   String get repeater_advertisementSettings => 'Definições de anúncios';
@@ -14465,7 +14949,7 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
   String get losShowPanelTooltip => 'Mostrar painel LOS';
 
   @override
-  String get losHidePanelTooltip => 'Ocultar painel LOS';
+  String get losHidePanelTooltip => 'Esconder painel LOS';
 
   @override
   String get losElevationAttribution =>
@@ -15217,7 +15701,7 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
   String get scanner_linuxPairingShowPin => 'Mostrar PIN';
 
   @override
-  String get scanner_linuxPairingHidePin => 'Ocultar PIN';
+  String get scanner_linuxPairingHidePin => 'Esconder PIN';
 
   @override
   String get scanner_linuxPairingPinTitle => 'PIN de emparelhamento Bluetooth';
@@ -15256,7 +15740,7 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
   String get background_serviceTitle => 'MeshCore em execução';
 
   @override
-  String get background_serviceText => 'A manter o BLE ligado';
+  String get background_serviceText => 'A manter a ligação ao rádio';
 
   @override
   String appSettings_translationModelDeleted(String name) {
@@ -15298,10 +15782,6 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
   String get map_centerMap => 'Centrar mapa';
 
   @override
-  String get chrome_bluetoothRequiresChromium =>
-      'O Web Bluetooth requer um navegador Chromium';
-
-  @override
   String channels_communityShortId(String id) {
     return 'ID: $id...';
   }
@@ -15337,7 +15817,7 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
   String get pathMap_animationOn => 'Mostrar animação do pacote';
 
   @override
-  String get pathMap_animationOff => 'Ocultar animação do pacote';
+  String get pathMap_animationOff => 'Esconder animação do pacote';
 
   @override
   String pathMap_hopOf(int current, int total) {
@@ -15399,7 +15879,7 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
   String get pathMap_showAllPaths => 'Mostrar todos';
 
   @override
-  String get pathMap_hidePath => 'Ocultar caminho';
+  String get pathMap_hidePath => 'Esconder caminho';
 
   @override
   String get pathMap_showPath => 'Mostrar caminho';
@@ -15909,11 +16389,11 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
   String get map_nodeId => 'ID';
 
   @override
-  String get map_markerHideHint => 'Ocultar: oculto até sair do mapa.';
+  String get map_markerHideHint => 'Esconder: escondido até sair do mapa.';
 
   @override
   String get map_markerRemoveHint =>
-      'Remover: fica oculto até o restaurar no menu de filtros.';
+      'Remover: fica escondido até o restaurar no menu de filtros.';
 
   @override
   String get map_markerRemoved => 'Marcador removido';
@@ -16150,13 +16630,6 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
       'Definições do contacto guardadas';
 
   @override
-  String get settings_batteryToggleHint =>
-      'Toque para alternar entre percentagem e tensão';
-
-  @override
-  String get settings_publicKeyCopyHint => 'Copiar chave pública';
-
-  @override
   String get settings_locationClearHelper =>
       'Deixe ambos os campos vazios para remover a sua localização.';
 
@@ -16207,7 +16680,7 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
   String get appSettings_showApiKey => 'Mostrar chave API';
 
   @override
-  String get appSettings_hideApiKey => 'Ocultar chave API';
+  String get appSettings_hideApiKey => 'Esconder chave API';
 
   @override
   String get translation_defaultModelName => 'Modelo';
@@ -16480,34 +16953,53 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
 
   @override
   String get messageFilter_settingsSubtitle =>
-      'Ocultar spam e mensagens repetidas';
+      'Esconder spam e mensagens repetidas';
 
   @override
   String get messageFilter_enabled => 'Filtrar mensagens';
 
   @override
+  String get messageFilter_filteringSection => 'Filtragem';
+
+  @override
   String get messageFilter_enabledSubtitle =>
-      'Aplica-se às mensagens dos canais';
+      'Aplica-se a todos os canais, exceto se o desativar no menu do canal';
+
+  @override
+  String get messageFilter_info =>
+      'Esconde spam e mensagens repetidas nos canais. Funciona apenas na app e não afeta o seu rádio companion.';
 
   @override
   String get messageFilter_displayTitle => 'Mensagens filtradas';
 
   @override
-  String get messageFilter_displayPlaceholder => 'Mostrar um marcador pequeno';
+  String get messageFilter_displayHide => 'Esconder totalmente';
 
   @override
-  String get messageFilter_displayHide => 'Ocultar totalmente';
-
-  @override
-  String get messageFilter_displayHideHelp =>
-      'As mensagens ocultas permanecem na lista de mensagens filtradas.';
+  String get messageFilter_displayHideSubtitle =>
+      'Esconde as mensagens filtradas em vez de mostrar um aviso';
 
   @override
   String get messageFilter_rulesSection => 'As suas regras';
 
   @override
+  String messageFilter_rulesCount(int count) {
+    return 'Regras ($count)';
+  }
+
+  @override
+  String get messageFilter_rulesTitle => 'Regras';
+
+  @override
+  String get messageFilter_rulesHint =>
+      'Esconde mensagens por palavra, frase ou nome do remetente';
+
+  @override
+  String get messageFilter_rulesEmptyTitle => 'Ainda sem regras';
+
+  @override
   String get messageFilter_rulesEmpty =>
-      'Ainda sem regras. Adicione uma palavra, frase ou nome de remetente para ocultar as mensagens correspondentes.';
+      'Adicione uma palavra, frase ou nome de remetente para esconder as mensagens correspondentes';
 
   @override
   String get messageFilter_addRule => 'Adicionar regra';
@@ -16552,6 +17044,68 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
   String get messageFilter_ruleSaved => 'Regra guardada';
 
   @override
+  String messageFilter_rulesDeleted(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count regras eliminadas',
+      one: '1 regra eliminada',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get messageFilter_deleteRulesTitle => 'Eliminar regras?';
+
+  @override
+  String messageFilter_deleteRulesConfirm(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Eliminar $count regras do filtro de mensagens?',
+      one: 'Eliminar 1 regra do filtro de mensagens?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String messageFilter_rulesTurnedOn(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count regras ativadas',
+      one: '1 regra ativada',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String messageFilter_rulesTurnedOff(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count regras desativadas',
+      one: '1 regra desativada',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get messageFilter_searchRules => 'Pesquisar regras';
+
+  @override
+  String get messageFilter_rulesNoResults => 'Nenhuma regra encontrada';
+
+  @override
+  String get messageFilter_selectRules => 'Selecionar regras';
+
+  @override
+  String get messageFilter_turnOn => 'Ativar';
+
+  @override
+  String get messageFilter_turnOff => 'Desativar';
+
+  @override
   String get messageFilter_automaticSection => 'Automático';
 
   @override
@@ -16559,15 +17113,16 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
 
   @override
   String get messageFilter_duplicatesSubtitle =>
-      'A mesma mensagem enviada novamente, ou por vários remetentes';
+      'Enviada de novo pela mesma pessoa, ou por 3 ou mais pessoas';
 
   @override
-  String get messageFilter_repeatSends => 'Envios para contar como repetição';
-
-  @override
-  String messageFilter_repeatSendsSubtitle(int count) {
-    return 'Oculta uma mensagem quando o mesmo remetente a envia $count vezes em 10 minutos';
+  String messageFilter_repeatSendsCount(int count) {
+    return 'Envios para contar como repetição: $count';
   }
+
+  @override
+  String get messageFilter_repeatSendsHint =>
+      'A mesma pessoa, com até 10 minutos entre cada envio';
 
   @override
   String get messageFilter_repeatedCharacters => 'Carateres repetidos';
@@ -16577,19 +17132,26 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
       'Sequências longas do mesmo caráter, como \"aaaaaaaaaaaaaaaaaaaa\"';
 
   @override
-  String get messageFilter_learning => 'Aprender com os toques em Spam';
+  String get messageFilter_learning => 'Aprender com as denúncias de spam';
 
   @override
   String messageFilter_learningSubtitle(int spam, int notSpam) {
-    return '$spam exemplos de spam e $notSpam de não spam';
+    return 'Marcadas como spam: $spam, como não spam: $notSpam';
   }
 
   @override
   String get messageFilter_resetLearning => 'Repor aprendizagem';
 
   @override
+  String get messageFilter_resetLearningSubtitle =>
+      'Esquece tudo o que foi aprendido com as mensagens marcadas como spam e as mensagens recentes';
+
+  @override
+  String get messageFilter_resetLearningNothing => 'Sem aprendizagem até agora';
+
+  @override
   String get messageFilter_resetLearningConfirm =>
-      'Esquecer tudo o que foi aprendido com os seus toques em Spam e Não é spam? As suas regras são mantidas.';
+      'Esquecer tudo o que o filtro aprendeu? As suas regras são mantidas.';
 
   @override
   String messageFilter_filteredMessages(int count) {
@@ -16597,33 +17159,37 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
   }
 
   @override
-  String get messageFilter_filteredMessagesEmpty => 'Nada foi filtrado.';
+  String get messageFilter_filteredMessagesSubtitle =>
+      'Lista de até 200 mensagens recentemente filtradas em todos os canais';
 
   @override
-  String get messageFilter_ghostSingle => 'Mensagem oculta · Toque para ver';
+  String get messageFilter_filteredMessagesEmpty => 'Nenhuma mensagem filtrada';
+
+  @override
+  String get messageFilter_ghostSingle => 'Mensagem escondida · Toque para ver';
 
   @override
   String messageFilter_ghostMany(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count mensagens ocultas · Toque para ver',
-      one: '$count mensagem oculta · Toque para ver',
+      other: '$count mensagens escondidas · Toque para ver',
+      one: '$count mensagem escondida · Toque para ver',
     );
     return '$_temp0';
   }
 
   @override
   String get messageFilter_ghostSingleExpanded =>
-      'A mostrar mensagem oculta · Toque para ocultar';
+      'A mostrar mensagem escondida · Toque para esconder';
 
   @override
   String messageFilter_ghostManyExpanded(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'A mostrar $count mensagens ocultas · Toque para ocultar',
-      one: 'A mostrar 1 mensagem oculta · Toque para ocultar',
+      other: 'A mostrar $count mensagens escondidas · Toque para esconder',
+      one: 'A mostrar 1 mensagem escondida · Toque para esconder',
     );
     return '$_temp0';
   }
@@ -16660,7 +17226,7 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
   String get messageFilter_notSpam => 'Não é spam';
 
   @override
-  String get messageFilter_hideAgain => 'Ocultar';
+  String get messageFilter_hideAgain => 'Esconder';
 
   @override
   String get messageFilter_markSpam => 'Marcar como spam';
@@ -16676,7 +17242,7 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
 
   @override
   String messageFilter_filterSenderConfirm(String name) {
-    return 'Ocultar todas as mensagens de \"$name\"?';
+    return 'Esconder todas as mensagens de \"$name\"?';
   }
 
   @override
@@ -16687,7 +17253,7 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
 
   @override
   String get messageFilter_ghostIconTooltip =>
-      'Oculta pelo seu filtro de mensagens';
+      'Escondida pelo seu filtro de mensagens';
 
   @override
   String appBar_offlineSubtitle(String name) {
@@ -17324,4 +17890,285 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
   String chess_notifyTimeout(String name) {
     return '$name reclamou vitória por tempo';
   }
+
+  @override
+  String deviceInfo_lastConnectedAgo(String time) {
+    return 'Última ligação $time';
+  }
+
+  @override
+  String get deviceInfo_lastConnectedJustNow => 'Última ligação agora mesmo';
+
+  @override
+  String get deviceInfo_storage => 'Armazenamento';
+
+  @override
+  String deviceInfo_storageOf(String total) {
+    return '/ ${total}KB';
+  }
+
+  @override
+  String deviceInfo_ofMax(String max) {
+    return '/ $max';
+  }
+
+  @override
+  String deviceInfo_volts(String volts) {
+    return '${volts}V';
+  }
+
+  @override
+  String get deviceInfo_device => 'Dispositivo';
+
+  @override
+  String get deviceInfo_model => 'Modelo';
+
+  @override
+  String get deviceInfo_buildDate => 'Data de compilação';
+
+  @override
+  String get deviceInfo_runningSince => 'Ativo desde';
+
+  @override
+  String get deviceInfo_radioClock => 'Relógio do rádio';
+
+  @override
+  String deviceInfo_clockBehind(String duration) {
+    return '$duration atrasado';
+  }
+
+  @override
+  String deviceInfo_clockAhead(String duration) {
+    return '$duration adiantado';
+  }
+
+  @override
+  String get deviceInfo_clockInSync => 'Sincronizado';
+
+  @override
+  String get deviceInfo_connection => 'Ligação';
+
+  @override
+  String get deviceInfo_link => 'Tipo';
+
+  @override
+  String get deviceInfo_connectedSince => 'Ligado desde';
+
+  @override
+  String get deviceInfo_lastConnected => 'Última ligação';
+
+  @override
+  String get deviceInfo_signal => 'Sinal';
+
+  @override
+  String get deviceInfo_signalUpdated => 'Atualizado a cada 10s';
+
+  @override
+  String deviceInfo_dbm(int dbm) {
+    return '$dbm dBm';
+  }
+
+  @override
+  String get deviceInfo_blePin => 'PIN Bluetooth';
+
+  @override
+  String get deviceInfo_pinFixed => 'Fixo';
+
+  @override
+  String get deviceInfo_pinNotFixed => 'Não fixo';
+
+  @override
+  String get deviceInfo_pinNotFixedHint => 'Aleatório ou 123456';
+
+  @override
+  String get deviceInfo_reportPinNotFixed =>
+      'Não fixo (aleatório ou predefinido)';
+
+  @override
+  String get deviceInfo_locationSet => 'Definida';
+
+  @override
+  String get deviceInfo_locationNotSet => 'Não definida';
+
+  @override
+  String get deviceInfo_showPin => 'Mostrar PIN';
+
+  @override
+  String get deviceInfo_hidePin => 'Ocultar PIN';
+
+  @override
+  String get deviceInfo_frequency => 'Frequência';
+
+  @override
+  String deviceInfo_khz(String khz) {
+    return '$khz kHz';
+  }
+
+  @override
+  String get deviceInfo_txPower => 'Potência TX';
+
+  @override
+  String get deviceInfo_hashSize => 'Tamanho do hash';
+
+  @override
+  String get deviceInfo_repeat => 'Repetição';
+
+  @override
+  String get deviceInfo_on => 'Ativado';
+
+  @override
+  String get deviceInfo_off => 'Desativado';
+
+  @override
+  String get deviceInfo_airtimeDescription => 'Total desde o arranque do rádio';
+
+  @override
+  String get deviceInfo_privacy => 'Privacidade';
+
+  @override
+  String get deviceInfo_transmit => 'Transmissão';
+
+  @override
+  String get deviceInfo_receive => 'Receção';
+
+  @override
+  String get deviceInfo_telemetryDescription =>
+      'Do seu rádio, atualizada ao abrir ou atualizar a página';
+
+  @override
+  String get deviceInfo_asText => 'Como texto';
+
+  @override
+  String get deviceInfo_viewAsText => 'Ver como texto';
+
+  @override
+  String get deviceInfo_copied => 'Info do dispositivo copiada';
+
+  @override
+  String get deviceInfo_saved => 'Info do dispositivo guardada';
+
+  @override
+  String get deviceInfo_reportGenerated => 'Gerado';
+
+  @override
+  String get deviceInfo_protocolVersion => 'Versão do protocolo';
+
+  @override
+  String get deviceInfo_customVars => 'Variáveis personalizadas';
+
+  @override
+  String get deviceInfo_maxTxPower => 'Potência TX máx.';
+
+  @override
+  String get deviceInfo_noiseFloor => 'Ruído de fundo';
+
+  @override
+  String get deviceInfo_lastRssi => 'Último RSSI';
+
+  @override
+  String get deviceInfo_lastSnr => 'Último SNR';
+
+  @override
+  String deviceInfo_db(String db) {
+    return '$db dB';
+  }
+
+  @override
+  String deviceInfo_durationDays(int days, int hours) {
+    return '${days}d ${hours}h';
+  }
+
+  @override
+  String deviceInfo_durationHours(int hours, int minutes) {
+    return '${hours}h ${minutes}m';
+  }
+
+  @override
+  String deviceInfo_durationMinutes(int minutes, int seconds) {
+    return '${minutes}m ${seconds}s';
+  }
+
+  @override
+  String deviceInfo_durationSeconds(int seconds) {
+    return '${seconds}s';
+  }
+
+  @override
+  String deviceInfo_forDays(int days, int hours) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days dias',
+      one: '1 dia',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: '$hours horas',
+      one: '1 hora',
+    );
+    return '$_temp0 $_temp1';
+  }
+
+  @override
+  String deviceInfo_forDaysOnly(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days dias',
+      one: '1 dia',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String deviceInfo_forHours(int hours) {
+    String _temp0 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: '$hours horas',
+      one: '1 hora',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String deviceInfo_forMinutes(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String deviceInfo_forSeconds(int seconds) {
+    return '$seconds s';
+  }
+
+  @override
+  String deviceInfo_dayTime(String day, String time) {
+    return '$day, $time';
+  }
+
+  @override
+  String deviceInfo_valueWithDetail(String value, String detail) {
+    return '$value ($detail)';
+  }
+
+  @override
+  String get deviceInfo_app => 'App';
+
+  @override
+  String get shareContact_title => 'Partilhar contacto';
+
+  @override
+  String get shareContact_scanHint => 'Leia para adicionar este contacto';
+
+  @override
+  String get shareContact_copyKey => 'Copiar chave';
+
+  @override
+  String get shareContact_shareFailed =>
+      'Não foi possível partilhar o contacto';
+
+  @override
+  String get shareContact_info =>
+      'Para conversar diretamente com alguém, ambos têm de ter o contacto um do outro.';
 }

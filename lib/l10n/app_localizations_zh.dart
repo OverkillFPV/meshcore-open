@@ -159,11 +159,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get common_notAvailable => '—';
 
   @override
-  String common_voltageValue(String volts) {
-    return '$volts V';
-  }
-
-  @override
   String common_percentValue(int percent) {
     return '$percent%';
   }
@@ -315,11 +310,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get scanner_bluetoothOffMessage => '请开启蓝牙以搜索设备';
 
   @override
-  String get scanner_chromeRequired => '需要 Chrome 浏览器';
+  String get scanner_browserCannotConnect => '此浏览器无法连接无线电';
 
   @override
-  String get scanner_chromeRequiredMessage =>
-      '此 Web 应用程序需要 Google Chrome 或基于 Chromium 的浏览器以支持蓝牙。';
+  String get scanner_browserCannotConnectMessage =>
+      '请在电脑上的 Chrome 或 Edge，或 Android 上的 Chrome 中通过 HTTPS 打开此页面。也可以使用 MeshCore Open 应用。';
 
   @override
   String get scanner_enableBluetooth => '启用蓝牙';
@@ -340,7 +335,17 @@ class AppLocalizationsZh extends AppLocalizations {
   String get scanner_getNodeDismiss => '隐藏一周';
 
   @override
-  String get scanner_bluetoothWebUnsupported => '浏览器不支持蓝牙，请改用 USB 连接。';
+  String get scanner_bluetoothWebUnsupported => '此浏览器或此设备上无法使用蓝牙，请改用 USB 连接。';
+
+  @override
+  String get scanner_webNoAnswer =>
+      '无线电无响应。请确保其已开机、在通信范围内，且未连接到其他设备。如果它之前曾与此设备配对，请在系统的蓝牙设置中将其移除，然后重试。';
+
+  @override
+  String get scanner_webPairingFailed => '配对未完成。请重试，并在系统要求时输入无线电的 PIN 码。';
+
+  @override
+  String get scanner_webPickAgain => '浏览器已找不到该无线电。请点击“扫描”并重新选择。';
 
   @override
   String get device_quickSwitch => '快速切换';
@@ -361,9 +366,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settings_appSettingsSubtitle => '通知、消息和地图偏好';
 
   @override
-  String get settings_export => '导出';
-
-  @override
   String get settings_exportData => '导出数据';
 
   @override
@@ -373,32 +375,38 @@ class AppLocalizationsZh extends AppLocalizations {
   String get backupRestore_title => '备份与恢复';
 
   @override
-  String get backupRestore_subtitle => '保存或恢复应用数据和无线电设置';
+  String get backupRestore_backupSubtitle => '将应用数据和无线电设置保存到文件';
 
   @override
-  String get backupRestore_import => '导入';
+  String get backupRestore_restoreTitle => '恢复备份';
 
   @override
-  String get backupRestore_selectImportFile => '导入文件';
+  String get backupRestore_restoreSubtitle => '从文件加载应用数据和无线电设置';
 
   @override
-  String get backupRestore_password => '密码（可选）';
+  String get backupRestore_backupWarning =>
+      '备份可能包含无线电的私钥、频道密钥、消息历史记录、已保存的密码和 API 密钥。请将文件存放在安全的位置。';
 
   @override
-  String get backupRestore_passwordHelp =>
-      '设置密码会加密文件。留空则以明文保存，可能包含私钥/频道密钥、历史记录和凭据。';
+  String get backupRestore_passwordOptional => '可选：设置密码会加密文件。不设置密码时，文件以明文保存。';
 
   @override
   String get backupRestore_importUnavailable => '请检查密码，或选择受支持的备份文件。';
 
   @override
-  String get backupRestore_items => '备份和恢复项目';
+  String get backupRestore_unsupportedFile => '该文件不是受支持的备份。';
 
   @override
-  String get backupRestore_nodeSettings => '节点设置';
+  String get backupRestore_restoreInfo => '恢复的项目会替换应用和无线电中的现有内容。大多数项目需要连接无线电。';
 
   @override
-  String get backupRestore_nodeSettingsDescription => '设备名称、私钥和公钥、无线电设置以及区域';
+  String get backupRestore_fileHeader => '备份文件';
+
+  @override
+  String get backupRestore_chooseFile => '打开文件';
+
+  @override
+  String get backupRestore_chooseFileHint => '点按以打开备份文件';
 
   @override
   String get backupRestore_deviceName => '设备名称';
@@ -428,7 +436,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get backupRestore_contactsData => '联系人';
 
   @override
-  String get backupRestore_perContactSettings => '联系人设置和过滤器';
+  String get backupRestore_perContactSettings => '每个联系人的设置';
 
   @override
   String get backupRestore_contactGroups => '联系人分组';
@@ -452,16 +460,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get backupRestore_channelHistory => '频道历史记录';
 
   @override
-  String get backupRestore_locationSettings => '位置设置';
-
-  @override
-  String get backupRestore_locationSettingsDescription => '位置、联系人设置和隐私设置';
-
-  @override
   String get backupRestore_appSettings => '应用设置';
-
-  @override
-  String get backupRestore_appSettingsDescription => '应用偏好和外观设置';
 
   @override
   String get backupRestore_ipfsKey => 'IPFS API 密钥（敏感）';
@@ -473,22 +472,22 @@ class AppLocalizationsZh extends AppLocalizations {
   String get backupRestore_contacts => '联系人';
 
   @override
-  String get backupRestore_contactsDescription => '联系人、每个联系人的过滤器和设置、分组以及消息历史记录';
-
-  @override
   String get backupRestore_discoveredContacts => '已发现的联系人';
-
-  @override
-  String get backupRestore_discoveredContactsDescription => '已发现的联系人及其保存的详细信息';
 
   @override
   String get backupRestore_bookmarks => '书签';
 
   @override
-  String get backupRestore_channels => '频道';
+  String get backupRestore_messages => '消息';
 
   @override
-  String get backupRestore_channelsDescription => '频道、频道过滤器、社区和消息历史记录';
+  String get backupRestore_itemsHeader => '项目';
+
+  @override
+  String get backupRestore_selectAll => '全选';
+
+  @override
+  String get backupRestore_channels => '频道';
 
   @override
   String get backupRestore_backup => '创建备份';
@@ -526,14 +525,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get backupRestore_fileTooLarge => '备份文件超过 100 MB 的限制。';
 
   @override
-  String get backupRestore_selectAtLeastOne => '请至少选择一项。';
-
-  @override
   String get backupRestore_replaceIdentityTitle => '替换无线电身份？';
 
   @override
   String get backupRestore_replaceIdentityMessage =>
-      '恢复节点设置会替换已连接无线电的私钥并更改其身份。仅在确有此意时继续。';
+      '这会替换已连接无线电的私钥并更改其身份。仅在确有此意时继续。';
+
+  @override
+  String get backupRestore_confirmRestoreTitle => '恢复所选项目？';
+
+  @override
+  String get backupRestore_confirmRestoreMessage =>
+      '所选项目会替换应用和无线电中的当前内容。此操作无法撤销。';
 
   @override
   String get settings_nodeSettings => '节点设置';
@@ -821,6 +824,31 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settings_allPathsDeleted => '路径已删除';
 
   @override
+  String get settings_deleteAllContacts => '删除所有联系人';
+
+  @override
+  String get settings_deleteAllContactsSubtitle => '移除无线电上保存的每个联系人';
+
+  @override
+  String get settings_deleteAllContactsConfirm =>
+      '无线电上的所有联系人及其聊天记录都会被移除，且无法撤销。';
+
+  @override
+  String settings_deleteAllContactsProgress(int done, int total) {
+    return '正在移除 $done/$total';
+  }
+
+  @override
+  String settings_allContactsDeleted(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '已移除 $count 个联系人',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get settings_contactsRefreshed => '联系人已刷新';
 
   @override
@@ -918,9 +946,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settings_infoName => '名称';
 
   @override
-  String get settings_infoId => 'MAC ID';
-
-  @override
   String get settings_infoStatus => '状态';
 
   @override
@@ -931,15 +956,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settings_publicKeyCopied => '公钥已复制';
-
-  @override
-  String get settings_infoContactsCount => '联系人数量';
-
-  @override
-  String get settings_infoChannelCount => '频道数量';
-
-  @override
-  String get settings_infoHardware => '硬件';
 
   @override
   String get settings_infoFirmware => '固件';
@@ -1447,6 +1463,19 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get appSettings_notificationPermissionDenied => '权限被拒绝';
+
+  @override
+  String get appSettings_notificationsBlockedBrowser =>
+      '已在此浏览器中屏蔽。请在浏览器设置中允许此网站发送通知';
+
+  @override
+  String get notificationHint_title => '接收新消息通知';
+
+  @override
+  String get notificationHint_body => '浏览器会请求通知权限';
+
+  @override
+  String get notificationHint_turnOn => '开启';
 
   @override
   String get appSettings_notificationsEnabled => '通知已启用';
@@ -2126,6 +2155,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get channels_unmuteChannel => '取消静音频道';
 
   @override
+  String get channels_markRead => '标为已读';
+
+  @override
+  String get channels_markedRead => '已将频道标为已读';
+
+  @override
+  String get channels_markAllRead => '全部标为已读';
+
+  @override
+  String get channels_markAllReadConfirm => '将所有频道标为已读？此操作不可撤销。';
+
+  @override
   String get channels_deleteChannel => '删除频道';
 
   @override
@@ -2290,6 +2331,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get channels_invalidQrCode => '不是 MeshCore 频道或社区二维码';
+
+  @override
+  String get channels_qrAddFailed => '无法添加频道或加入社区';
 
   @override
   String get channels_joinChannelTitle => '加入频道';
@@ -3084,6 +3128,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get map_details => '详细信息';
 
   @override
+  String map_contactRemoved(String name) {
+    return '已从联系人中移除 $name';
+  }
+
+  @override
   String get map_noGps => '无 GPS';
 
   @override
@@ -3647,6 +3696,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get common_clear => '清除';
+
+  @override
+  String get common_reset => '重置';
 
   @override
   String get common_clearSearch => '清除搜索';
@@ -6471,7 +6523,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get background_serviceTitle => 'MeshCore 运行中';
 
   @override
-  String get background_serviceText => '保持蓝牙连接';
+  String get background_serviceText => '保持无线电连接';
 
   @override
   String appSettings_translationModelDeleted(String name) {
@@ -6511,10 +6563,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get map_centerMap => '中心地图';
-
-  @override
-  String get chrome_bluetoothRequiresChromium =>
-      'Web Bluetooth 需要 Chromium 浏览器';
 
   @override
   String channels_communityShortId(String id) {
@@ -7338,12 +7386,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settings_contactSettingsSaved => '联系人设置已保存';
 
   @override
-  String get settings_batteryToggleHint => '点按可在百分比和电压之间切换';
-
-  @override
-  String get settings_publicKeyCopyHint => '复制公钥';
-
-  @override
   String get settings_locationClearHelper => '将两个字段都留空即可移除你的位置。';
 
   @override
@@ -7682,25 +7724,42 @@ class AppLocalizationsZh extends AppLocalizations {
   String get messageFilter_enabled => '过滤消息';
 
   @override
-  String get messageFilter_enabledSubtitle => '适用于频道消息';
+  String get messageFilter_filteringSection => '过滤';
+
+  @override
+  String get messageFilter_enabledSubtitle => '适用于所有频道，除非在频道菜单中关闭';
+
+  @override
+  String get messageFilter_info => '隐藏频道中的垃圾消息和重复消息。仅在应用内运行，不会影响你的伴侣设备。';
 
   @override
   String get messageFilter_displayTitle => '已过滤的消息';
 
   @override
-  String get messageFilter_displayPlaceholder => '显示一个小占位提示';
-
-  @override
   String get messageFilter_displayHide => '完全隐藏';
 
   @override
-  String get messageFilter_displayHideHelp => '被隐藏的消息仍会保留在“已过滤的消息”列表中。';
+  String get messageFilter_displayHideSubtitle => '隐藏已过滤的消息，不显示占位提示';
 
   @override
   String get messageFilter_rulesSection => '你的规则';
 
   @override
-  String get messageFilter_rulesEmpty => '还没有规则。添加一个词语、短语或发送者名称，即可隐藏匹配的消息。';
+  String messageFilter_rulesCount(int count) {
+    return '规则（$count）';
+  }
+
+  @override
+  String get messageFilter_rulesTitle => '规则';
+
+  @override
+  String get messageFilter_rulesHint => '按词语、短语或发送者名称隐藏消息';
+
+  @override
+  String get messageFilter_rulesEmptyTitle => '还没有规则';
+
+  @override
+  String get messageFilter_rulesEmpty => '添加一个词语、短语或发送者名称，即可隐藏匹配的消息';
 
   @override
   String get messageFilter_addRule => '添加规则';
@@ -7745,21 +7804,79 @@ class AppLocalizationsZh extends AppLocalizations {
   String get messageFilter_ruleSaved => '规则已保存';
 
   @override
+  String messageFilter_rulesDeleted(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '已删除 $count 条规则',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get messageFilter_deleteRulesTitle => '删除规则？';
+
+  @override
+  String messageFilter_deleteRulesConfirm(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '要从消息过滤中删除 $count 条规则吗？',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String messageFilter_rulesTurnedOn(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '已开启 $count 条规则',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String messageFilter_rulesTurnedOff(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '已关闭 $count 条规则',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get messageFilter_searchRules => '搜索规则';
+
+  @override
+  String get messageFilter_rulesNoResults => '没有匹配的规则';
+
+  @override
+  String get messageFilter_selectRules => '选择规则';
+
+  @override
+  String get messageFilter_turnOn => '开启';
+
+  @override
+  String get messageFilter_turnOff => '关闭';
+
+  @override
   String get messageFilter_automaticSection => '自动';
 
   @override
   String get messageFilter_duplicates => '重复消息';
 
   @override
-  String get messageFilter_duplicatesSubtitle => '重复发送的相同消息，或多个发送者发送的相同消息';
+  String get messageFilter_duplicatesSubtitle => '同一人再次发送，或 3 人及以上发送相同内容';
 
   @override
-  String get messageFilter_repeatSends => '视为重复的发送次数';
-
-  @override
-  String messageFilter_repeatSendsSubtitle(int count) {
-    return '同一发送者在 10 分钟内发送同一消息 $count 次时隐藏该消息';
+  String messageFilter_repeatSendsCount(int count) {
+    return '视为重复的发送次数：$count';
   }
+
+  @override
+  String get messageFilter_repeatSendsHint => '同一人，每次发送都在上一次后 10 分钟内';
 
   @override
   String get messageFilter_repeatedCharacters => '重复字符';
@@ -7769,19 +7886,25 @@ class AppLocalizationsZh extends AppLocalizations {
       '同一字符的长串重复，例如“aaaaaaaaaaaaaaaaaaaa”';
 
   @override
-  String get messageFilter_learning => '从“垃圾消息”点击中学习';
+  String get messageFilter_learning => '从垃圾消息举报中学习';
 
   @override
   String messageFilter_learningSubtitle(int spam, int notSpam) {
-    return '$spam 个垃圾消息示例和 $notSpam 个非垃圾消息示例';
+    return '已标记垃圾消息 $spam 条，非垃圾消息 $notSpam 条';
   }
 
   @override
   String get messageFilter_resetLearning => '重置学习';
 
   @override
-  String get messageFilter_resetLearningConfirm =>
-      '要清除从你点击“垃圾消息”和“非垃圾消息”中学到的所有内容吗？你的规则会保留。';
+  String get messageFilter_resetLearningSubtitle =>
+      '清除从你标记为垃圾消息的内容和最近消息中学到的所有内容';
+
+  @override
+  String get messageFilter_resetLearningNothing => '尚未学习任何内容';
+
+  @override
+  String get messageFilter_resetLearningConfirm => '要忘记过滤器学到的所有内容吗？你的规则会保留。';
 
   @override
   String messageFilter_filteredMessages(int count) {
@@ -7789,7 +7912,11 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get messageFilter_filteredMessagesEmpty => '没有被过滤的消息。';
+  String get messageFilter_filteredMessagesSubtitle =>
+      '所有频道中最近已过滤消息的列表（最多 200 条）';
+
+  @override
+  String get messageFilter_filteredMessagesEmpty => '没有已过滤的消息';
 
   @override
   String get messageFilter_ghostSingle => '已隐藏的消息 · 点击查看';
@@ -8492,4 +8619,277 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get messageUrlImageLoadFailed => 'Unable to load image';
+
+  @override
+  String deviceInfo_lastConnectedAgo(String time) {
+    return '上次连接：$time';
+  }
+
+  @override
+  String get deviceInfo_lastConnectedJustNow => '上次连接：刚才';
+
+  @override
+  String get deviceInfo_storage => '存储';
+
+  @override
+  String deviceInfo_storageOf(String total) {
+    return '/ ${total}KB';
+  }
+
+  @override
+  String deviceInfo_ofMax(String max) {
+    return '/ $max';
+  }
+
+  @override
+  String deviceInfo_volts(String volts) {
+    return '${volts}V';
+  }
+
+  @override
+  String get deviceInfo_device => '设备';
+
+  @override
+  String get deviceInfo_model => '型号';
+
+  @override
+  String get deviceInfo_buildDate => '构建日期';
+
+  @override
+  String get deviceInfo_runningSince => '启动时间';
+
+  @override
+  String get deviceInfo_radioClock => '无线电时钟';
+
+  @override
+  String deviceInfo_clockBehind(String duration) {
+    return '慢 $duration';
+  }
+
+  @override
+  String deviceInfo_clockAhead(String duration) {
+    return '快 $duration';
+  }
+
+  @override
+  String get deviceInfo_clockInSync => '已同步';
+
+  @override
+  String get deviceInfo_connection => '连接';
+
+  @override
+  String get deviceInfo_link => '连接方式';
+
+  @override
+  String get deviceInfo_connectedSince => '连接时间';
+
+  @override
+  String get deviceInfo_lastConnected => '上次连接';
+
+  @override
+  String get deviceInfo_signal => '信号';
+
+  @override
+  String get deviceInfo_signalUpdated => '每10秒更新一次';
+
+  @override
+  String deviceInfo_dbm(int dbm) {
+    return '$dbm dBm';
+  }
+
+  @override
+  String get deviceInfo_blePin => '蓝牙 PIN';
+
+  @override
+  String get deviceInfo_pinFixed => '固定';
+
+  @override
+  String get deviceInfo_pinNotFixed => '未固定';
+
+  @override
+  String get deviceInfo_pinNotFixedHint => '随机或 123456';
+
+  @override
+  String get deviceInfo_reportPinNotFixed => '未固定（随机或默认）';
+
+  @override
+  String get deviceInfo_locationSet => '已设置';
+
+  @override
+  String get deviceInfo_locationNotSet => '未设置';
+
+  @override
+  String get deviceInfo_showPin => '显示 PIN';
+
+  @override
+  String get deviceInfo_hidePin => '隐藏 PIN';
+
+  @override
+  String get deviceInfo_frequency => '频率';
+
+  @override
+  String deviceInfo_khz(String khz) {
+    return '$khz kHz';
+  }
+
+  @override
+  String get deviceInfo_txPower => 'TX 功率';
+
+  @override
+  String get deviceInfo_hashSize => '哈希大小';
+
+  @override
+  String get deviceInfo_repeat => '中继';
+
+  @override
+  String get deviceInfo_on => '开启';
+
+  @override
+  String get deviceInfo_off => '关闭';
+
+  @override
+  String get deviceInfo_airtimeDescription => '无线电启动以来的总计';
+
+  @override
+  String get deviceInfo_privacy => '隐私';
+
+  @override
+  String get deviceInfo_transmit => '发射';
+
+  @override
+  String get deviceInfo_receive => '接收';
+
+  @override
+  String get deviceInfo_telemetryDescription => '来自你的无线电，打开或刷新页面时更新';
+
+  @override
+  String get deviceInfo_asText => '纯文本';
+
+  @override
+  String get deviceInfo_viewAsText => '以纯文本查看';
+
+  @override
+  String get deviceInfo_copied => '设备信息已复制';
+
+  @override
+  String get deviceInfo_saved => '设备信息已保存';
+
+  @override
+  String get deviceInfo_reportGenerated => '生成时间';
+
+  @override
+  String get deviceInfo_protocolVersion => '协议版本';
+
+  @override
+  String get deviceInfo_customVars => '自定义变量';
+
+  @override
+  String get deviceInfo_maxTxPower => '最大 TX 功率';
+
+  @override
+  String get deviceInfo_noiseFloor => '底噪';
+
+  @override
+  String get deviceInfo_lastRssi => '上次 RSSI';
+
+  @override
+  String get deviceInfo_lastSnr => '上次 SNR';
+
+  @override
+  String deviceInfo_db(String db) {
+    return '$db dB';
+  }
+
+  @override
+  String deviceInfo_durationDays(int days, int hours) {
+    return '$days天$hours小时';
+  }
+
+  @override
+  String deviceInfo_durationHours(int hours, int minutes) {
+    return '$hours小时$minutes分';
+  }
+
+  @override
+  String deviceInfo_durationMinutes(int minutes, int seconds) {
+    return '$minutes分$seconds秒';
+  }
+
+  @override
+  String deviceInfo_durationSeconds(int seconds) {
+    return '$seconds秒';
+  }
+
+  @override
+  String deviceInfo_forDays(int days, int hours) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days 天',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: '$hours 小时',
+    );
+    return '$_temp0 $_temp1';
+  }
+
+  @override
+  String deviceInfo_forDaysOnly(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days 天',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String deviceInfo_forHours(int hours) {
+    String _temp0 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: '$hours 小时',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String deviceInfo_forMinutes(int minutes) {
+    return '$minutes 分钟';
+  }
+
+  @override
+  String deviceInfo_forSeconds(int seconds) {
+    return '$seconds 秒';
+  }
+
+  @override
+  String deviceInfo_dayTime(String day, String time) {
+    return '$day $time';
+  }
+
+  @override
+  String deviceInfo_valueWithDetail(String value, String detail) {
+    return '$value ($detail)';
+  }
+
+  @override
+  String get deviceInfo_app => '应用';
+
+  @override
+  String get shareContact_title => '分享联系人';
+
+  @override
+  String get shareContact_scanHint => '扫描以添加此联系人';
+
+  @override
+  String get shareContact_copyKey => '复制公钥';
+
+  @override
+  String get shareContact_shareFailed => '无法分享联系人';
+
+  @override
+  String get shareContact_info => '要与某人直接聊天，双方的联系人中都必须有对方。';
 }

@@ -32,11 +32,14 @@ class _UsbScreenState extends State<UsbScreen> with WidgetsBindingObserver {
   late final MeshCoreConnector _connector;
   late final VoidCallback _connectionListener;
 
+  /// Desktop and web re-list ports by themselves; Android has Refresh.
   bool get _supportsHotPlug =>
-      PlatformInfo.isWindows || PlatformInfo.isLinux || PlatformInfo.isMacOS;
+      PlatformInfo.isWindows ||
+      PlatformInfo.isLinux ||
+      PlatformInfo.isMacOS ||
+      PlatformInfo.isWeb;
 
-  /// Desktop hot-plugs automatically; web uses the port-picker button.
-  bool get _showRefreshButton => !_supportsHotPlug && !PlatformInfo.isWeb;
+  bool get _showRefreshButton => !_supportsHotPlug;
 
   /// Web Serial lists a synthetic "request a port" entry plus ports the user
   /// already authorised; the request entry opens the browser's port picker.
@@ -341,9 +344,9 @@ class _UsbScreenState extends State<UsbScreen> with WidgetsBindingObserver {
         error.message.contains('No USB serial device selected')) {
       return true;
     }
-    final text = error.toString();
-    return text.contains('No port selected by the user') ||
-        text.contains("Failed to execute 'requestPort'");
+    // Chrome says "No port selected by the user.", Firefox "No port selected".
+    // Other requestPort errors, such as SecurityError, must be shown.
+    return PlatformInfo.isWeb && error.toString().contains('No port selected');
   }
 
   String _friendlyErrorMessage(Object error) {
@@ -389,6 +392,17 @@ class _UsbScreenState extends State<UsbScreen> with WidgetsBindingObserver {
 
     if (error is TimeoutException) {
       return l10n.usbErrorConnectTimedOut;
+    }
+
+    // Web Serial rejects with a DOMException named in its text. Chrome uses
+    // NetworkError both for a failed open and for a port another tab or app
+    // holds, so both get one message.
+    if (PlatformInfo.isWeb) {
+      final text = error.toString();
+      if (text.contains('SecurityError')) return l10n.usbErrorPermissionDenied;
+      if (text.contains('NetworkError') || text.contains('InvalidStateError')) {
+        return l10n.usbErrorOpenFailed;
+      }
     }
 
     return error.toString();

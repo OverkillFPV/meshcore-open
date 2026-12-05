@@ -166,11 +166,6 @@ class AppLocalizationsCs extends AppLocalizations {
   String get common_notAvailable => '—';
 
   @override
-  String common_voltageValue(String volts) {
-    return '$volts V';
-  }
-
-  @override
   String common_percentValue(int percent) {
     return '$percent %';
   }
@@ -333,11 +328,12 @@ class AppLocalizationsCs extends AppLocalizations {
       'Pro hledání zařízení zapněte Bluetooth';
 
   @override
-  String get scanner_chromeRequired => 'Vyžadován prohlížeč Chrome';
+  String get scanner_browserCannotConnect =>
+      'Tento prohlížeč se nemůže připojit k rádiu';
 
   @override
-  String get scanner_chromeRequiredMessage =>
-      'Tato webová aplikace vyžaduje pro podporu Bluetooth Google Chrome nebo prohlížeč založený na Chromiu.';
+  String get scanner_browserCannotConnectMessage =>
+      'Otevřete tuto stránku přes HTTPS v prohlížeči Chrome nebo Edge na počítači, případně v prohlížeči Chrome na Androidu. Nebo použijte aplikaci MeshCore Open.';
 
   @override
   String get scanner_enableBluetooth => 'Zapnout Bluetooth';
@@ -361,7 +357,19 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get scanner_bluetoothWebUnsupported =>
-      'Bluetooth není v prohlížeči dostupný. Připojte se místo toho přes USB.';
+      'Bluetooth není v tomto prohlížeči ani na tomto zařízení dostupný. Připojte se místo toho přes USB.';
+
+  @override
+  String get scanner_webNoAnswer =>
+      'Rádio neodpovídá. Ujistěte se, že je zapnuté, v dosahu a není připojené k jinému zařízení. Pokud bylo dříve spárováno s tímto zařízením, odeberte ho v systémovém nastavení Bluetooth a zkuste to znovu.';
+
+  @override
+  String get scanner_webPairingFailed =>
+      'Párování nebylo dokončeno. Zkuste to znovu a až o to systém požádá, zadejte PIN rádia.';
+
+  @override
+  String get scanner_webPickAgain =>
+      'Prohlížeč už rádio nevidí. Klepněte na Skenovat a vyberte ho znovu.';
 
   @override
   String get device_quickSwitch => 'Rychlé přepnutí';
@@ -383,9 +391,6 @@ class AppLocalizationsCs extends AppLocalizations {
       'Oznámení, zprávy a předvolby mapy';
 
   @override
-  String get settings_export => 'Exportovat';
-
-  @override
   String get settings_exportData => 'Exportovat data';
 
   @override
@@ -395,35 +400,43 @@ class AppLocalizationsCs extends AppLocalizations {
   String get backupRestore_title => 'Záloha a obnovení';
 
   @override
-  String get backupRestore_subtitle =>
-      'Uložte nebo obnovte data aplikace a nastavení rádia';
+  String get backupRestore_backupSubtitle =>
+      'Uložit data aplikace a nastavení rádia do souboru';
 
   @override
-  String get backupRestore_import => 'Importovat';
+  String get backupRestore_restoreTitle => 'Obnovit zálohu';
 
   @override
-  String get backupRestore_selectImportFile => 'Importovat soubor';
+  String get backupRestore_restoreSubtitle =>
+      'Načíst data aplikace a nastavení rádia ze souboru';
 
   @override
-  String get backupRestore_password => 'Heslo (volitelné)';
+  String get backupRestore_backupWarning =>
+      'Zálohy mohou obsahovat soukromý klíč rádia, klíče kanálů, historii zpráv, uložená hesla a klíče API. Soubor uložte na bezpečné místo.';
 
   @override
-  String get backupRestore_passwordHelp =>
-      'Heslo soubor zašifruje. Prázdné heslo uloží prostý text, který může obsahovat soukromé klíče a klíče kanálů, historii a přihlašovací údaje.';
+  String get backupRestore_passwordOptional =>
+      'Volitelné: heslo soubor zašifruje. Bez hesla se soubor uloží nešifrovaný.';
 
   @override
   String get backupRestore_importUnavailable =>
       'Zkontrolujte heslo nebo vyberte podporovaný soubor zálohy.';
 
   @override
-  String get backupRestore_items => 'Položky zálohy a obnovení';
+  String get backupRestore_unsupportedFile => 'Soubor není podporovaná záloha.';
 
   @override
-  String get backupRestore_nodeSettings => 'Nastavení uzlu';
+  String get backupRestore_restoreInfo =>
+      'Obnovené položky nahradí to, co je v aplikaci a v rádiu. Většina položek vyžaduje připojené rádio.';
 
   @override
-  String get backupRestore_nodeSettingsDescription =>
-      'Název zařízení, soukromý a veřejný klíč, nastavení rádia a regiony';
+  String get backupRestore_fileHeader => 'Soubor zálohy';
+
+  @override
+  String get backupRestore_chooseFile => 'Zvolit soubor';
+
+  @override
+  String get backupRestore_chooseFileHint => 'Klepnutím otevřete soubor zálohy';
 
   @override
   String get backupRestore_deviceName => 'Název zařízení';
@@ -453,7 +466,8 @@ class AppLocalizationsCs extends AppLocalizations {
   String get backupRestore_contactsData => 'Kontakty';
 
   @override
-  String get backupRestore_perContactSettings => 'Nastavení a filtry kontaktů';
+  String get backupRestore_perContactSettings =>
+      'Nastavení jednotlivých kontaktů';
 
   @override
   String get backupRestore_contactGroups => 'Skupiny kontaktů';
@@ -477,18 +491,7 @@ class AppLocalizationsCs extends AppLocalizations {
   String get backupRestore_channelHistory => 'Historie kanálů';
 
   @override
-  String get backupRestore_locationSettings => 'Nastavení polohy';
-
-  @override
-  String get backupRestore_locationSettingsDescription =>
-      'Poloha, nastavení kontaktů a soukromí';
-
-  @override
   String get backupRestore_appSettings => 'Nastavení aplikace';
-
-  @override
-  String get backupRestore_appSettingsDescription =>
-      'Předvolby aplikace a nastavení vzhledu';
 
   @override
   String get backupRestore_ipfsKey => 'Klíč API IPFS (citlivé)';
@@ -500,25 +503,22 @@ class AppLocalizationsCs extends AppLocalizations {
   String get backupRestore_contacts => 'Kontakty';
 
   @override
-  String get backupRestore_contactsDescription =>
-      'Kontakty, filtry a nastavení jednotlivých kontaktů, skupiny a historie zpráv';
-
-  @override
   String get backupRestore_discoveredContacts => 'Objevené kontakty';
-
-  @override
-  String get backupRestore_discoveredContactsDescription =>
-      'Objevené kontakty a jejich uložené údaje';
 
   @override
   String get backupRestore_bookmarks => 'Záložky';
 
   @override
-  String get backupRestore_channels => 'Kanály';
+  String get backupRestore_messages => 'Zprávy';
 
   @override
-  String get backupRestore_channelsDescription =>
-      'Kanály, filtry kanálů, komunity a historie zpráv';
+  String get backupRestore_itemsHeader => 'Položky';
+
+  @override
+  String get backupRestore_selectAll => 'Vybrat vše';
+
+  @override
+  String get backupRestore_channels => 'Kanály';
 
   @override
   String get backupRestore_backup => 'Vytvořit zálohu';
@@ -559,14 +559,18 @@ class AppLocalizationsCs extends AppLocalizations {
       'Soubor zálohy je větší než limit 100 MB.';
 
   @override
-  String get backupRestore_selectAtLeastOne => 'Vyberte alespoň jednu položku.';
-
-  @override
   String get backupRestore_replaceIdentityTitle => 'Nahradit identitu rádia?';
 
   @override
   String get backupRestore_replaceIdentityMessage =>
-      'Obnovení nastavení uzlu nahradí soukromý klíč připojeného rádia a změní jeho identitu. Pokračujte, jen pokud je to záměr.';
+      'Toto nahradí soukromý klíč připojeného rádia a změní jeho identitu. Pokračujte, jen pokud je to záměr.';
+
+  @override
+  String get backupRestore_confirmRestoreTitle => 'Obnovit vybrané položky?';
+
+  @override
+  String get backupRestore_confirmRestoreMessage =>
+      'Vybrané položky nahradí současné položky v aplikaci a v rádiu. Tuto akci nelze vrátit zpět.';
 
   @override
   String get settings_nodeSettings => 'Nastavení uzlu';
@@ -879,6 +883,35 @@ class AppLocalizationsCs extends AppLocalizations {
   String get settings_allPathsDeleted => 'Cesty smazány';
 
   @override
+  String get settings_deleteAllContacts => 'Smazat všechny kontakty';
+
+  @override
+  String get settings_deleteAllContactsSubtitle =>
+      'Odebrat všechny kontakty uložené v rádiu';
+
+  @override
+  String get settings_deleteAllContactsConfirm =>
+      'Všechny kontakty budou odebrány z rádia, historie chatu bude smazána a tuto akci nelze vrátit.';
+
+  @override
+  String settings_deleteAllContactsProgress(int done, int total) {
+    return 'Odebírání $done z $total';
+  }
+
+  @override
+  String settings_allContactsDeleted(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Odebráno $count kontaktů',
+      many: 'Odebráno $count kontaktu',
+      few: 'Odebrány $count kontakty',
+      one: 'Odebrán 1 kontakt',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get settings_contactsRefreshed => 'Kontakty obnoveny';
 
   @override
@@ -981,9 +1014,6 @@ class AppLocalizationsCs extends AppLocalizations {
   String get settings_infoName => 'Název';
 
   @override
-  String get settings_infoId => 'ID';
-
-  @override
   String get settings_infoStatus => 'Stav';
 
   @override
@@ -994,15 +1024,6 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get settings_publicKeyCopied => 'Veřejný klíč zkopírován';
-
-  @override
-  String get settings_infoContactsCount => 'Počet kontaktů';
-
-  @override
-  String get settings_infoChannelCount => 'Počet kanálů';
-
-  @override
-  String get settings_infoHardware => 'Hardware';
 
   @override
   String get settings_infoFirmware => 'Firmware';
@@ -1536,6 +1557,20 @@ class AppLocalizationsCs extends AppLocalizations {
   @override
   String get appSettings_notificationPermissionDenied =>
       'Oprávnění k oznámením bylo odepřeno';
+
+  @override
+  String get appSettings_notificationsBlockedBrowser =>
+      'Blokováno v tomto prohlížeči. Povolte oznámení pro tento web v nastavení prohlížeče';
+
+  @override
+  String get notificationHint_title => 'Dostávejte oznámení o nových zprávách';
+
+  @override
+  String get notificationHint_body =>
+      'Prohlížeč vás požádá o povolení oznámení';
+
+  @override
+  String get notificationHint_turnOn => 'Zapnout';
 
   @override
   String get appSettings_notificationsEnabled => 'Oznámení povolena';
@@ -2249,6 +2284,19 @@ class AppLocalizationsCs extends AppLocalizations {
   String get channels_unmuteChannel => 'Zrušit ztlumení kanálu';
 
   @override
+  String get channels_markRead => 'Označit jako přečtené';
+
+  @override
+  String get channels_markedRead => 'Kanál byl označen jako přečtený';
+
+  @override
+  String get channels_markAllRead => 'Označit vše jako přečtené';
+
+  @override
+  String get channels_markAllReadConfirm =>
+      'Označit všechny kanály jako přečtené? Tuto akci nelze vrátit zpět.';
+
+  @override
   String get channels_deleteChannel => 'Smazat kanál';
 
   @override
@@ -2420,6 +2468,10 @@ class AppLocalizationsCs extends AppLocalizations {
   @override
   String get channels_invalidQrCode =>
       'Toto není QR kód kanálu ani komunity MeshCore';
+
+  @override
+  String get channels_qrAddFailed =>
+      'Nepodařilo se přidat kanál nebo se připojit ke komunitě';
 
   @override
   String get channels_joinChannelTitle => 'Připojit se ke kanálu';
@@ -3256,6 +3308,11 @@ class AppLocalizationsCs extends AppLocalizations {
   String get map_details => 'Podrobnosti';
 
   @override
+  String map_contactRemoved(String name) {
+    return '$name odebrán z kontaktů';
+  }
+
+  @override
   String get map_noGps => 'Bez GPS';
 
   @override
@@ -3838,6 +3895,9 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get common_clear => 'Vymazat';
+
+  @override
+  String get common_reset => 'Resetovat';
 
   @override
   String get common_clearSearch => 'Vymazat hledání';
@@ -6883,7 +6943,7 @@ class AppLocalizationsCs extends AppLocalizations {
   String get background_serviceTitle => 'MeshCore běží';
 
   @override
-  String get background_serviceText => 'Udržuje připojení BLE';
+  String get background_serviceText => 'Udržuje připojení k rádiu';
 
   @override
   String appSettings_translationModelDeleted(String name) {
@@ -6923,10 +6983,6 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get map_centerMap => 'Vycentrovat mapu';
-
-  @override
-  String get chrome_bluetoothRequiresChromium =>
-      'Web Bluetooth vyžaduje prohlížeč Chromium';
 
   @override
   String channels_communityShortId(String id) {
@@ -7795,13 +7851,6 @@ class AppLocalizationsCs extends AppLocalizations {
   String get settings_contactSettingsSaved => 'Nastavení kontaktu uloženo';
 
   @override
-  String get settings_batteryToggleHint =>
-      'Klepnutím přepnete mezi procenty a napětím';
-
-  @override
-  String get settings_publicKeyCopyHint => 'Zkopírovat veřejný klíč';
-
-  @override
   String get settings_locationClearHelper =>
       'Chcete-li polohu odstranit, nechte obě pole prázdná.';
 
@@ -8155,27 +8204,47 @@ class AppLocalizationsCs extends AppLocalizations {
   String get messageFilter_enabled => 'Filtrovat zprávy';
 
   @override
-  String get messageFilter_enabledSubtitle => 'Platí pro zprávy v kanálech';
+  String get messageFilter_filteringSection => 'Filtrování';
+
+  @override
+  String get messageFilter_enabledSubtitle =>
+      'Platí pro všechny kanály, pokud ho v nabídce kanálu nevypnete';
+
+  @override
+  String get messageFilter_info =>
+      'Skrývá spam a opakované zprávy v kanálech. Běží jen v aplikaci a nemá vliv na vaši companion vysílačku.';
 
   @override
   String get messageFilter_displayTitle => 'Filtrované zprávy';
 
   @override
-  String get messageFilter_displayPlaceholder => 'Zobrazit malého zástupce';
-
-  @override
   String get messageFilter_displayHide => 'Skrýt úplně';
 
   @override
-  String get messageFilter_displayHideHelp =>
-      'Skryté zprávy zůstanou v seznamu Filtrované zprávy.';
+  String get messageFilter_displayHideSubtitle =>
+      'Skrýt filtrované zprávy místo zobrazení zástupného řádku';
 
   @override
   String get messageFilter_rulesSection => 'Vaše pravidla';
 
   @override
+  String messageFilter_rulesCount(int count) {
+    return 'Pravidla ($count)';
+  }
+
+  @override
+  String get messageFilter_rulesTitle => 'Pravidla';
+
+  @override
+  String get messageFilter_rulesHint =>
+      'Skrýt zprávy podle slova, fráze nebo jména odesílatele';
+
+  @override
+  String get messageFilter_rulesEmptyTitle => 'Zatím žádná pravidla';
+
+  @override
   String get messageFilter_rulesEmpty =>
-      'Zatím žádná pravidla. Přidejte slovo, frázi nebo jméno odesílatele a odpovídající zprávy budou skryty.';
+      'Přidejte slovo, frázi nebo jméno odesílatele a odpovídající zprávy budou skryty';
 
   @override
   String get messageFilter_addRule => 'Přidat pravidlo';
@@ -8220,6 +8289,76 @@ class AppLocalizationsCs extends AppLocalizations {
   String get messageFilter_ruleSaved => 'Pravidlo uloženo';
 
   @override
+  String messageFilter_rulesDeleted(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pravidel smazáno',
+      many: '$count pravidla smazáno',
+      few: '$count pravidla smazána',
+      one: '1 pravidlo smazáno',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get messageFilter_deleteRulesTitle => 'Smazat pravidla?';
+
+  @override
+  String messageFilter_deleteRulesConfirm(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Smazat $count pravidel z filtru zpráv?',
+      many: 'Smazat $count pravidla z filtru zpráv?',
+      few: 'Smazat $count pravidla z filtru zpráv?',
+      one: 'Smazat 1 pravidlo z filtru zpráv?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String messageFilter_rulesTurnedOn(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pravidel zapnuto',
+      many: '$count pravidla zapnuto',
+      few: '$count pravidla zapnuta',
+      one: '1 pravidlo zapnuto',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String messageFilter_rulesTurnedOff(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pravidel vypnuto',
+      many: '$count pravidla vypnuto',
+      few: '$count pravidla vypnuta',
+      one: '1 pravidlo vypnuto',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get messageFilter_searchRules => 'Hledat pravidla';
+
+  @override
+  String get messageFilter_rulesNoResults => 'Žádná odpovídající pravidla';
+
+  @override
+  String get messageFilter_selectRules => 'Vybrat pravidla';
+
+  @override
+  String get messageFilter_turnOn => 'Zapnout';
+
+  @override
+  String get messageFilter_turnOff => 'Vypnout';
+
+  @override
   String get messageFilter_automaticSection => 'Automatické';
 
   @override
@@ -8227,15 +8366,16 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get messageFilter_duplicatesSubtitle =>
-      'Stejná zpráva odeslaná znovu nebo více odesílateli';
+      'Odeslaná znovu jedním člověkem nebo 3 a více lidmi';
 
   @override
-  String get messageFilter_repeatSends => 'Počet odeslání pro opakování';
-
-  @override
-  String messageFilter_repeatSendsSubtitle(int count) {
-    return 'Skrýt zprávu, když ji stejný odesílatel odešle $count× během 10 minut';
+  String messageFilter_repeatSendsCount(int count) {
+    return 'Počet odeslání pro opakování: $count';
   }
+
+  @override
+  String get messageFilter_repeatSendsHint =>
+      'Jeden člověk, každé odeslání do 10 minut od předchozího';
 
   @override
   String get messageFilter_repeatedCharacters => 'Opakované znaky';
@@ -8245,19 +8385,26 @@ class AppLocalizationsCs extends AppLocalizations {
       'Dlouhé řady jednoho znaku, například \"aaaaaaaaaaaaaaaaaaaa\"';
 
   @override
-  String get messageFilter_learning => 'Učit se z klepnutí na Spam';
+  String get messageFilter_learning => 'Učit se z nahlášení spamu';
 
   @override
   String messageFilter_learningSubtitle(int spam, int notSpam) {
-    return 'Příkladů spamu: $spam, příkladů ne-spamu: $notSpam';
+    return 'Označeno jako spam: $spam, jako ne-spam: $notSpam';
   }
 
   @override
   String get messageFilter_resetLearning => 'Obnovit učení';
 
   @override
+  String get messageFilter_resetLearningSubtitle =>
+      'Zapomenout vše naučené ze zpráv označených jako spam a z nedávných zpráv';
+
+  @override
+  String get messageFilter_resetLearningNothing => 'Zatím nic nenaučeno';
+
+  @override
   String get messageFilter_resetLearningConfirm =>
-      'Zapomenout vše, co se naučilo z vašich klepnutí na Spam a Není spam? Vaše pravidla zůstanou zachována.';
+      'Zapomenout vše, co se filtr naučil? Vaše pravidla zůstanou zachována.';
 
   @override
   String messageFilter_filteredMessages(int count) {
@@ -8265,7 +8412,11 @@ class AppLocalizationsCs extends AppLocalizations {
   }
 
   @override
-  String get messageFilter_filteredMessagesEmpty => 'Nic nebylo odfiltrováno.';
+  String get messageFilter_filteredMessagesSubtitle =>
+      'Seznam až 200 nedávno filtrovaných zpráv ze všech kanálů';
+
+  @override
+  String get messageFilter_filteredMessagesEmpty => 'Žádné filtrované zprávy';
 
   @override
   String get messageFilter_ghostSingle => 'Skrytá zpráva · Klepnutím zobrazit';
@@ -8997,4 +9148,292 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get messageUrlImageLoadFailed => 'Unable to load image';
+
+  @override
+  String deviceInfo_lastConnectedAgo(String time) {
+    return 'Naposledy připojeno $time';
+  }
+
+  @override
+  String get deviceInfo_lastConnectedJustNow => 'Naposledy připojeno právě teď';
+
+  @override
+  String get deviceInfo_storage => 'Úložiště';
+
+  @override
+  String deviceInfo_storageOf(String total) {
+    return '/ ${total}KB';
+  }
+
+  @override
+  String deviceInfo_ofMax(String max) {
+    return '/ $max';
+  }
+
+  @override
+  String deviceInfo_volts(String volts) {
+    return '${volts}V';
+  }
+
+  @override
+  String get deviceInfo_device => 'Zařízení';
+
+  @override
+  String get deviceInfo_model => 'Model';
+
+  @override
+  String get deviceInfo_buildDate => 'Datum sestavení';
+
+  @override
+  String get deviceInfo_runningSince => 'Běží od';
+
+  @override
+  String get deviceInfo_radioClock => 'Hodiny rádia';
+
+  @override
+  String deviceInfo_clockBehind(String duration) {
+    return '$duration pozadu';
+  }
+
+  @override
+  String deviceInfo_clockAhead(String duration) {
+    return '$duration napřed';
+  }
+
+  @override
+  String get deviceInfo_clockInSync => 'Synchronizováno';
+
+  @override
+  String get deviceInfo_connection => 'Připojení';
+
+  @override
+  String get deviceInfo_link => 'Rozhraní';
+
+  @override
+  String get deviceInfo_connectedSince => 'Připojeno od';
+
+  @override
+  String get deviceInfo_lastConnected => 'Poslední připojení';
+
+  @override
+  String get deviceInfo_signal => 'Signál';
+
+  @override
+  String get deviceInfo_signalUpdated => 'Aktualizace každých 10s';
+
+  @override
+  String deviceInfo_dbm(int dbm) {
+    return '$dbm dBm';
+  }
+
+  @override
+  String get deviceInfo_blePin => 'PIN Bluetooth';
+
+  @override
+  String get deviceInfo_pinFixed => 'Pevný';
+
+  @override
+  String get deviceInfo_pinNotFixed => 'Není pevný';
+
+  @override
+  String get deviceInfo_pinNotFixedHint => 'Náhodný nebo 123456';
+
+  @override
+  String get deviceInfo_reportPinNotFixed =>
+      'Není pevný (náhodný nebo výchozí)';
+
+  @override
+  String get deviceInfo_locationSet => 'Nastavena';
+
+  @override
+  String get deviceInfo_locationNotSet => 'Nenastavena';
+
+  @override
+  String get deviceInfo_showPin => 'Zobrazit PIN';
+
+  @override
+  String get deviceInfo_hidePin => 'Skrýt PIN';
+
+  @override
+  String get deviceInfo_frequency => 'Frekvence';
+
+  @override
+  String deviceInfo_khz(String khz) {
+    return '$khz kHz';
+  }
+
+  @override
+  String get deviceInfo_txPower => 'Výkon TX';
+
+  @override
+  String get deviceInfo_hashSize => 'Velikost hashe';
+
+  @override
+  String get deviceInfo_repeat => 'Opakování';
+
+  @override
+  String get deviceInfo_on => 'Zapnuto';
+
+  @override
+  String get deviceInfo_off => 'Vypnuto';
+
+  @override
+  String get deviceInfo_airtimeDescription => 'Celkem od spuštění rádia';
+
+  @override
+  String get deviceInfo_privacy => 'Soukromí';
+
+  @override
+  String get deviceInfo_transmit => 'Vysílání';
+
+  @override
+  String get deviceInfo_receive => 'Příjem';
+
+  @override
+  String get deviceInfo_telemetryDescription =>
+      'Z vašeho rádia, aktualizuje se při otevření nebo obnovení stránky';
+
+  @override
+  String get deviceInfo_asText => 'Jako text';
+
+  @override
+  String get deviceInfo_viewAsText => 'Zobrazit jako text';
+
+  @override
+  String get deviceInfo_copied => 'Informace o zařízení zkopírovány';
+
+  @override
+  String get deviceInfo_saved => 'Informace o zařízení uloženy';
+
+  @override
+  String get deviceInfo_reportGenerated => 'Vytvořeno';
+
+  @override
+  String get deviceInfo_protocolVersion => 'Verze protokolu';
+
+  @override
+  String get deviceInfo_customVars => 'Vlastní proměnné';
+
+  @override
+  String get deviceInfo_maxTxPower => 'Max. výkon TX';
+
+  @override
+  String get deviceInfo_noiseFloor => 'Úroveň šumu';
+
+  @override
+  String get deviceInfo_lastRssi => 'Poslední RSSI';
+
+  @override
+  String get deviceInfo_lastSnr => 'Poslední SNR';
+
+  @override
+  String deviceInfo_db(String db) {
+    return '$db dB';
+  }
+
+  @override
+  String deviceInfo_durationDays(int days, int hours) {
+    return '$days d $hours h';
+  }
+
+  @override
+  String deviceInfo_durationHours(int hours, int minutes) {
+    return '$hours h $minutes min';
+  }
+
+  @override
+  String deviceInfo_durationMinutes(int minutes, int seconds) {
+    return '$minutes min $seconds s';
+  }
+
+  @override
+  String deviceInfo_durationSeconds(int seconds) {
+    return '$seconds s';
+  }
+
+  @override
+  String deviceInfo_forDays(int days, int hours) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days dní',
+      many: '$days dne',
+      few: '$days dny',
+      one: '$days den',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: '$hours hodin',
+      many: '$hours hodiny',
+      few: '$hours hodiny',
+      one: '$hours hodina',
+    );
+    return '$_temp0 $_temp1';
+  }
+
+  @override
+  String deviceInfo_forDaysOnly(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days dní',
+      many: '$days dne',
+      few: '$days dny',
+      one: '$days den',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String deviceInfo_forHours(int hours) {
+    String _temp0 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: '$hours hodin',
+      many: '$hours hodiny',
+      few: '$hours hodiny',
+      one: '$hours hodina',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String deviceInfo_forMinutes(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String deviceInfo_forSeconds(int seconds) {
+    return '$seconds s';
+  }
+
+  @override
+  String deviceInfo_dayTime(String day, String time) {
+    return '$day, $time';
+  }
+
+  @override
+  String deviceInfo_valueWithDetail(String value, String detail) {
+    return '$value ($detail)';
+  }
+
+  @override
+  String get deviceInfo_app => 'Aplikace';
+
+  @override
+  String get shareContact_title => 'Sdílet kontakt';
+
+  @override
+  String get shareContact_scanHint => 'Naskenujte a přidejte tento kontakt';
+
+  @override
+  String get shareContact_copyKey => 'Kopírovat klíč';
+
+  @override
+  String get shareContact_shareFailed => 'Kontakt se nepodařilo sdílet';
+
+  @override
+  String get shareContact_info =>
+      'Abyste si s někým mohli psát přímo, musí vás mít ve svých kontaktech a vy jeho ve svých.';
 }

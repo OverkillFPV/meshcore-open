@@ -4,12 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+
 import 'l10n/app_localizations.dart';
 import 'l10n/locale_tag.dart';
+
 import 'package:provider/provider.dart';
 
 import 'review_mode/review_mode_storage.dart';
-import 'screens/chrome_required_screen.dart';
 import 'screens/channels_screen.dart';
 import 'utils/platform_info.dart';
 
@@ -30,6 +31,7 @@ import 'services/message_filter/message_filter_service.dart';
 import 'services/message_retry_service.dart';
 import 'services/path_history_service.dart';
 import 'services/packet_path_service.dart';
+import 'services/activity_reattach.dart';
 import 'services/app_settings_service.dart';
 import 'services/network_map/network_map_upload_service.dart';
 import 'services/notification_navigator.dart';
@@ -47,6 +49,7 @@ import 'storage/prefs_manager.dart';
 import 'storage/history_store.dart';
 import 'theme/mesh_theme.dart';
 import 'utils/app_logger.dart';
+import 'widgets/android_ime_inset_guard.dart';
 import 'widgets/image_send_codec_binding.dart';
 
 void main() async {
@@ -65,7 +68,7 @@ void main() async {
   // 10-14 in too so they lay out the same way under the bars. Flutter ignores
   // this mode before Android 10, where the old layout remains.
   if (PlatformInfo.isAndroid) {
-    await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    await ActivityReattach.applySystemUiMode();
     // Android's scrolling screenshot ("Capture more") for Flutter lists.
     ScrollCaptureService.initialize();
   }
@@ -438,6 +441,7 @@ const Duration _kImageSweepInterval = Duration(seconds: 5);
 
 class _MeshCoreAppState extends State<MeshCoreApp> with WidgetsBindingObserver {
   Timer? _imageSweepTimer;
+  final ActivityReattach _activityReattach = ActivityReattach();
   final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
   late final NotificationNavigator _notificationNavigator =
       NotificationNavigator(
@@ -448,9 +452,7 @@ class _MeshCoreAppState extends State<MeshCoreApp> with WidgetsBindingObserver {
 
   // Chosen once: the settings Consumer below rebuilds MaterialApp, and a new
   // home there would replace the route the user is on.
-  late final Widget _home = (PlatformInfo.isWeb && !PlatformInfo.isChrome)
-      ? const ChromeRequiredScreen()
-      : widget.connector.hasRadioData
+  late final Widget _home = widget.connector.hasRadioData
       ? const ChannelsScreen()
       : const ConnectScreen();
 
@@ -499,10 +501,12 @@ class _MeshCoreAppState extends State<MeshCoreApp> with WidgetsBindingObserver {
       unawaited(widget.connector.flushPendingWrites());
       unawaited(widget.pathHistoryService.flushPendingWrites());
       unawaited(widget.packetPathService.flushPendingWrites());
+      widget.connector.stampLastRadio();
     }
     if (state == AppLifecycleState.resumed) {
       widget.connector.syncAppBadge();
     }
+    unawaited(_activityReattach.didChangeAppLifecycleState(state));
   }
 
   @override
@@ -570,7 +574,7 @@ class _MeshCoreAppState extends State<MeshCoreApp> with WidgetsBindingObserver {
               NotificationService().setLocale(locale);
               return AnnotatedRegion<SystemUiOverlayStyle>(
                 value: _systemUiOverlayStyle(context),
-                child: child ?? const SizedBox.shrink(),
+                child: AndroidImeInsetGuard(child: child),
               );
             },
             home: _home,

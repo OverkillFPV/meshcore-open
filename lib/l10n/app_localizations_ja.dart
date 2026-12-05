@@ -160,11 +160,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get common_notAvailable => '—';
 
   @override
-  String common_voltageValue(String volts) {
-    return '$volts V';
-  }
-
-  @override
   String common_percentValue(int percent) {
     return '$percent%';
   }
@@ -318,11 +313,11 @@ class AppLocalizationsJa extends AppLocalizations {
   String get scanner_bluetoothOffMessage => 'Bluetooth を有効にしてデバイスを検索してください。';
 
   @override
-  String get scanner_chromeRequired => 'Chrome ブラウザが必須です';
+  String get scanner_browserCannotConnect => 'このブラウザでは無線機に接続できません';
 
   @override
-  String get scanner_chromeRequiredMessage =>
-      'このWebアプリケーションは、Bluetooth機能を利用するために、Google ChromeまたはChromiumベースのブラウザが必要です。';
+  String get scanner_browserCannotConnectMessage =>
+      'パソコンの Chrome または Edge、あるいは Android の Chrome で、このページを HTTPS で開いてください。または MeshCore Open アプリをご利用ください。';
 
   @override
   String get scanner_enableBluetooth => 'Bluetooth を有効にする';
@@ -346,7 +341,19 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get scanner_bluetoothWebUnsupported =>
-      'ブラウザでは Bluetooth は利用できません。代わりに USB で接続してください。';
+      'このブラウザまたはこのデバイスでは Bluetooth を利用できません。代わりに USB で接続してください。';
+
+  @override
+  String get scanner_webNoAnswer =>
+      '無線機から応答がありません。電源が入っていて、通信範囲内にあり、他のデバイスに接続されていないことを確認してください。以前にこのデバイスとペアリングしたことがある場合は、システムの Bluetooth 設定から削除してもう一度お試しください。';
+
+  @override
+  String get scanner_webPairingFailed =>
+      'ペアリングが完了しませんでした。もう一度お試しください。システムから求められたら、無線機の PIN を入力してください。';
+
+  @override
+  String get scanner_webPickAgain =>
+      'ブラウザが無線機を見失いました。「スキャン」をタップして、もう一度選択してください。';
 
   @override
   String get device_quickSwitch => 'クイックスイッチ';
@@ -367,9 +374,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settings_appSettingsSubtitle => '通知、メッセージング、および地図の表示設定';
 
   @override
-  String get settings_export => 'エクスポート';
-
-  @override
   String get settings_exportData => 'データのエクスポート';
 
   @override
@@ -379,34 +383,41 @@ class AppLocalizationsJa extends AppLocalizations {
   String get backupRestore_title => 'バックアップと復元';
 
   @override
-  String get backupRestore_subtitle => 'アプリのデータと無線機の設定を保存または復元します';
+  String get backupRestore_backupSubtitle => 'アプリのデータと無線設定をファイルに保存';
 
   @override
-  String get backupRestore_import => 'インポート';
+  String get backupRestore_restoreTitle => 'バックアップを復元';
 
   @override
-  String get backupRestore_selectImportFile => 'ファイルをインポート';
+  String get backupRestore_restoreSubtitle => 'アプリのデータと無線設定をファイルから読み込み';
 
   @override
-  String get backupRestore_password => 'パスワード（任意）';
+  String get backupRestore_backupWarning =>
+      'バックアップには、無線機の秘密鍵、チャンネルキー、メッセージ履歴、保存したパスワード、APIキーが含まれる場合があります。ファイルは安全な場所に保管してください。';
 
   @override
-  String get backupRestore_passwordHelp =>
-      'パスワードを設定するとファイルが暗号化されます。空欄の場合は平文で保存され、秘密鍵/チャンネル鍵、履歴、認証情報が含まれる可能性があります。';
+  String get backupRestore_passwordOptional =>
+      '任意：パスワードを設定するとファイルが暗号化されます。設定しない場合、ファイルは暗号化されずに保存されます。';
 
   @override
   String get backupRestore_importUnavailable =>
       'パスワードを確認するか、対応しているバックアップファイルを選択してください。';
 
   @override
-  String get backupRestore_items => 'バックアップと復元の項目';
+  String get backupRestore_unsupportedFile => 'このファイルは対応しているバックアップではありません。';
 
   @override
-  String get backupRestore_nodeSettings => 'ノード設定';
+  String get backupRestore_restoreInfo =>
+      '復元した項目で、アプリと無線機の内容が置き換えられます。ほとんどの項目は無線機の接続が必要です。';
 
   @override
-  String get backupRestore_nodeSettingsDescription =>
-      'デバイス名、秘密鍵と公開鍵、無線設定、リージョン';
+  String get backupRestore_fileHeader => 'バックアップファイル';
+
+  @override
+  String get backupRestore_chooseFile => 'ファイルを開く';
+
+  @override
+  String get backupRestore_chooseFileHint => 'タップしてバックアップファイルを開きます';
 
   @override
   String get backupRestore_deviceName => 'デバイス名';
@@ -436,7 +447,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get backupRestore_contactsData => '連絡先';
 
   @override
-  String get backupRestore_perContactSettings => '連絡先ごとの設定とフィルター';
+  String get backupRestore_perContactSettings => '連絡先ごとの設定';
 
   @override
   String get backupRestore_contactGroups => '連絡先グループ';
@@ -460,16 +471,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get backupRestore_channelHistory => 'チャンネルの履歴';
 
   @override
-  String get backupRestore_locationSettings => '位置情報設定';
-
-  @override
-  String get backupRestore_locationSettingsDescription => '位置情報、連絡先設定、プライバシー設定';
-
-  @override
   String get backupRestore_appSettings => 'アプリ設定';
-
-  @override
-  String get backupRestore_appSettingsDescription => 'アプリの設定と外観設定';
 
   @override
   String get backupRestore_ipfsKey => 'IPFS APIキー（機密）';
@@ -481,24 +483,22 @@ class AppLocalizationsJa extends AppLocalizations {
   String get backupRestore_contacts => '連絡先';
 
   @override
-  String get backupRestore_contactsDescription =>
-      '連絡先、連絡先ごとのフィルターと設定、グループ、メッセージ履歴';
-
-  @override
   String get backupRestore_discoveredContacts => '検出された連絡先';
-
-  @override
-  String get backupRestore_discoveredContactsDescription => '検出された連絡先と保存済みの詳細';
 
   @override
   String get backupRestore_bookmarks => 'ブックマーク';
 
   @override
-  String get backupRestore_channels => 'チャンネル';
+  String get backupRestore_messages => 'メッセージ';
 
   @override
-  String get backupRestore_channelsDescription =>
-      'チャンネル、チャンネルフィルター、コミュニティ、メッセージ履歴';
+  String get backupRestore_itemsHeader => '項目';
+
+  @override
+  String get backupRestore_selectAll => 'すべて選択';
+
+  @override
+  String get backupRestore_channels => 'チャンネル';
 
   @override
   String get backupRestore_backup => 'バックアップを作成';
@@ -538,14 +538,18 @@ class AppLocalizationsJa extends AppLocalizations {
   String get backupRestore_fileTooLarge => 'バックアップファイルが100 MBの上限を超えています。';
 
   @override
-  String get backupRestore_selectAtLeastOne => '項目を1つ以上選択してください。';
-
-  @override
   String get backupRestore_replaceIdentityTitle => '無線機のIDを置き換えますか？';
 
   @override
   String get backupRestore_replaceIdentityMessage =>
-      'ノード設定を復元すると、接続中の無線機の秘密鍵が置き換えられ、IDが変わります。意図している場合のみ続行してください。';
+      'これにより、接続中の無線機の秘密鍵が置き換えられ、IDが変わります。意図している場合のみ続行してください。';
+
+  @override
+  String get backupRestore_confirmRestoreTitle => '選択した項目を復元しますか？';
+
+  @override
+  String get backupRestore_confirmRestoreMessage =>
+      '選択した項目で、アプリと無線機の現在の内容が置き換えられます。この操作は元に戻せません。';
 
   @override
   String get settings_nodeSettings => 'ノード設定';
@@ -838,6 +842,31 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settings_allPathsDeleted => '経路を削除しました';
 
   @override
+  String get settings_deleteAllContacts => 'すべての連絡先を削除';
+
+  @override
+  String get settings_deleteAllContactsSubtitle => 'ラジオに保存されているすべての連絡先を削除します';
+
+  @override
+  String get settings_deleteAllContactsConfirm =>
+      'すべての連絡先がラジオから削除され、チャット履歴も削除され、元に戻せません。';
+
+  @override
+  String settings_deleteAllContactsProgress(int done, int total) {
+    return '$total 件中 $done 件を削除しています';
+  }
+
+  @override
+  String settings_allContactsDeleted(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '連絡先 $count 件を削除しました',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get settings_contactsRefreshed => '連絡先を更新しました';
 
   @override
@@ -937,9 +966,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settings_infoName => '名前';
 
   @override
-  String get settings_infoId => 'ID';
-
-  @override
   String get settings_infoStatus => 'ステータス';
 
   @override
@@ -950,15 +976,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get settings_publicKeyCopied => '公開鍵がコピーされました';
-
-  @override
-  String get settings_infoContactsCount => '連絡先数';
-
-  @override
-  String get settings_infoChannelCount => 'チャンネル数';
-
-  @override
-  String get settings_infoHardware => 'ハードウェア';
 
   @override
   String get settings_infoFirmware => 'ファームウェア';
@@ -1467,6 +1484,19 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get appSettings_notificationPermissionDenied => '通知の許可が拒否されました';
+
+  @override
+  String get appSettings_notificationsBlockedBrowser =>
+      'このブラウザでブロックされています。ブラウザの設定でこのサイトの通知を許可してください';
+
+  @override
+  String get notificationHint_title => '新しいメッセージの通知を受け取る';
+
+  @override
+  String get notificationHint_body => 'ブラウザが通知の許可を求めます';
+
+  @override
+  String get notificationHint_turnOn => 'オンにする';
 
   @override
   String get appSettings_notificationsEnabled => '通知機能が有効になっています';
@@ -2154,6 +2184,19 @@ class AppLocalizationsJa extends AppLocalizations {
   String get channels_unmuteChannel => 'チャンネルのミュートを解除';
 
   @override
+  String get channels_markRead => '既読にする';
+
+  @override
+  String get channels_markedRead => 'チャンネルを既読にしました';
+
+  @override
+  String get channels_markAllRead => 'すべて既読にする';
+
+  @override
+  String get channels_markAllReadConfirm =>
+      'すべてのチャンネルを既読にしますか？ これは取り消すことができません。';
+
+  @override
   String get channels_deleteChannel => 'チャンネルを削除';
 
   @override
@@ -2318,6 +2361,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get channels_invalidQrCode => 'MeshCoreのチャンネルまたはコミュニティのQRコードではありません';
+
+  @override
+  String get channels_qrAddFailed => 'チャンネルの追加またはコミュニティへの参加に失敗しました';
 
   @override
   String get channels_joinChannelTitle => 'チャンネルに参加';
@@ -3127,6 +3173,11 @@ class AppLocalizationsJa extends AppLocalizations {
   String get map_details => '詳細';
 
   @override
+  String map_contactRemoved(String name) {
+    return '$name を連絡先から削除しました';
+  }
+
+  @override
   String get map_noGps => 'GPS なし';
 
   @override
@@ -3698,6 +3749,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get common_clear => 'クリア';
+
+  @override
+  String get common_reset => 'リセット';
 
   @override
   String get common_clearSearch => '検索をクリア';
@@ -6605,7 +6659,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get background_serviceTitle => 'MeshCore 実行中';
 
   @override
-  String get background_serviceText => 'BLE 接続を維持しています';
+  String get background_serviceText => 'ラジオとの接続を維持中';
 
   @override
   String appSettings_translationModelDeleted(String name) {
@@ -6645,10 +6699,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get map_centerMap => '地図を中央に移動';
-
-  @override
-  String get chrome_bluetoothRequiresChromium =>
-      'Web Bluetooth には Chromium ベースのブラウザが必要です。';
 
   @override
   String channels_communityShortId(String id) {
@@ -7482,12 +7532,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settings_contactSettingsSaved => '連絡先設定を保存しました';
 
   @override
-  String get settings_batteryToggleHint => 'タップでパーセントと電圧を切り替え';
-
-  @override
-  String get settings_publicKeyCopyHint => '公開鍵をコピー';
-
-  @override
   String get settings_locationClearHelper => '位置情報を削除するには、両方の欄を空にしてください。';
 
   @override
@@ -7832,27 +7876,45 @@ class AppLocalizationsJa extends AppLocalizations {
   String get messageFilter_enabled => 'メッセージをフィルターする';
 
   @override
-  String get messageFilter_enabledSubtitle => 'チャンネルのメッセージに適用されます';
+  String get messageFilter_filteringSection => 'フィルタリング';
+
+  @override
+  String get messageFilter_enabledSubtitle =>
+      'チャンネルのメニューでオフにしない限り、すべてのチャンネルに適用されます';
+
+  @override
+  String get messageFilter_info =>
+      'チャンネル内のスパムや繰り返しのメッセージを隠します。アプリ内だけで動作し、コンパニオンラジオには影響しません。';
 
   @override
   String get messageFilter_displayTitle => 'フィルターされたメッセージ';
 
   @override
-  String get messageFilter_displayPlaceholder => '小さな表示を残す';
-
-  @override
   String get messageFilter_displayHide => '完全に隠す';
 
   @override
-  String get messageFilter_displayHideHelp =>
-      '隠したメッセージは「フィルターされたメッセージ」の一覧に残ります。';
+  String get messageFilter_displayHideSubtitle =>
+      '代わりの表示を出さずに、フィルターされたメッセージを隠します';
 
   @override
   String get messageFilter_rulesSection => 'あなたのルール';
 
   @override
-  String get messageFilter_rulesEmpty =>
-      'ルールはまだありません。単語、フレーズ、送信者名を追加すると、一致するメッセージを隠せます。';
+  String messageFilter_rulesCount(int count) {
+    return 'ルール ($count)';
+  }
+
+  @override
+  String get messageFilter_rulesTitle => 'ルール';
+
+  @override
+  String get messageFilter_rulesHint => '単語、フレーズ、送信者名でメッセージを隠します';
+
+  @override
+  String get messageFilter_rulesEmptyTitle => 'ルールはまだありません';
+
+  @override
+  String get messageFilter_rulesEmpty => '単語、フレーズ、送信者名を追加すると、一致するメッセージを隠せます';
 
   @override
   String get messageFilter_addRule => 'ルールを追加';
@@ -7897,22 +7959,79 @@ class AppLocalizationsJa extends AppLocalizations {
   String get messageFilter_ruleSaved => 'ルールを保存しました';
 
   @override
+  String messageFilter_rulesDeleted(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'ルール $count 件を削除しました',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get messageFilter_deleteRulesTitle => 'ルールを削除しますか？';
+
+  @override
+  String messageFilter_deleteRulesConfirm(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'メッセージフィルターからルール $count 件を削除しますか？',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String messageFilter_rulesTurnedOn(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'ルール $count 件をオンにしました',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String messageFilter_rulesTurnedOff(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'ルール $count 件をオフにしました',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get messageFilter_searchRules => 'ルールを検索';
+
+  @override
+  String get messageFilter_rulesNoResults => '一致するルールはありません';
+
+  @override
+  String get messageFilter_selectRules => 'ルールを選択';
+
+  @override
+  String get messageFilter_turnOn => 'オンにする';
+
+  @override
+  String get messageFilter_turnOff => 'オフにする';
+
+  @override
   String get messageFilter_automaticSection => '自動';
 
   @override
   String get messageFilter_duplicates => '繰り返しのメッセージ';
 
   @override
-  String get messageFilter_duplicatesSubtitle =>
-      '同じメッセージが再送されたり、複数の送信者から届いたりしたもの';
+  String get messageFilter_duplicatesSubtitle => '同じ人による再送信、または3人以上からの同じメッセージ';
 
   @override
-  String get messageFilter_repeatSends => '繰り返しと見なす送信回数';
-
-  @override
-  String messageFilter_repeatSendsSubtitle(int count) {
-    return '同じ送信者が10分以内に同じメッセージを$count回送信したら非表示にします';
+  String messageFilter_repeatSendsCount(int count) {
+    return '繰り返しと見なす送信回数：$count';
   }
+
+  @override
+  String get messageFilter_repeatSendsHint => '同じ人で、各送信が前回から10分以内';
 
   @override
   String get messageFilter_repeatedCharacters => '繰り返しの文字';
@@ -7922,19 +8041,26 @@ class AppLocalizationsJa extends AppLocalizations {
       '同じ文字の長い連続（例：「aaaaaaaaaaaaaaaaaaaa」）';
 
   @override
-  String get messageFilter_learning => 'スパムのタップから学習';
+  String get messageFilter_learning => 'スパム報告から学習';
 
   @override
   String messageFilter_learningSubtitle(int spam, int notSpam) {
-    return 'スパム $spam 件、スパムではない $notSpam 件の例';
+    return 'スパム $spam 件、スパムではない $notSpam 件をマーク済み';
   }
 
   @override
   String get messageFilter_resetLearning => '学習をリセット';
 
   @override
+  String get messageFilter_resetLearningSubtitle =>
+      'スパムにしたメッセージや最近のメッセージから学習した内容をすべて忘れます';
+
+  @override
+  String get messageFilter_resetLearningNothing => 'まだ何も学習していません';
+
+  @override
   String get messageFilter_resetLearningConfirm =>
-      '「スパム」と「スパムではない」のタップから学習した内容をすべて忘れますか？ルールはそのまま残ります。';
+      'フィルターが学習した内容をすべて忘れますか？ ルールはそのまま残ります。';
 
   @override
   String messageFilter_filteredMessages(int count) {
@@ -7942,7 +8068,11 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get messageFilter_filteredMessagesEmpty => 'フィルターされたメッセージはありません。';
+  String get messageFilter_filteredMessagesSubtitle =>
+      '全チャンネルで最近フィルターされたメッセージの一覧（最大 200 件）';
+
+  @override
+  String get messageFilter_filteredMessagesEmpty => 'フィルターされたメッセージはありません';
 
   @override
   String get messageFilter_ghostSingle => '隠したメッセージ · タップで表示';
@@ -8653,4 +8783,279 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get messageUrlImageLoadFailed => 'Unable to load image';
+
+  @override
+  String deviceInfo_lastConnectedAgo(String time) {
+    return '最終接続: $time';
+  }
+
+  @override
+  String get deviceInfo_lastConnectedJustNow => '最終接続: たった今';
+
+  @override
+  String get deviceInfo_storage => 'ストレージ';
+
+  @override
+  String deviceInfo_storageOf(String total) {
+    return '/ ${total}KB';
+  }
+
+  @override
+  String deviceInfo_ofMax(String max) {
+    return '/ $max';
+  }
+
+  @override
+  String deviceInfo_volts(String volts) {
+    return '${volts}V';
+  }
+
+  @override
+  String get deviceInfo_device => 'デバイス';
+
+  @override
+  String get deviceInfo_model => 'モデル';
+
+  @override
+  String get deviceInfo_buildDate => 'ビルド日';
+
+  @override
+  String get deviceInfo_runningSince => '起動日時';
+
+  @override
+  String get deviceInfo_radioClock => '無線機の時刻';
+
+  @override
+  String deviceInfo_clockBehind(String duration) {
+    return '$duration遅れ';
+  }
+
+  @override
+  String deviceInfo_clockAhead(String duration) {
+    return '$duration進み';
+  }
+
+  @override
+  String get deviceInfo_clockInSync => '同期済み';
+
+  @override
+  String get deviceInfo_connection => '接続';
+
+  @override
+  String get deviceInfo_link => '接続方式';
+
+  @override
+  String get deviceInfo_connectedSince => '接続開始';
+
+  @override
+  String get deviceInfo_lastConnected => '最終接続';
+
+  @override
+  String get deviceInfo_signal => '信号';
+
+  @override
+  String get deviceInfo_signalUpdated => '10秒ごとに更新';
+
+  @override
+  String deviceInfo_dbm(int dbm) {
+    return '$dbm dBm';
+  }
+
+  @override
+  String get deviceInfo_blePin => 'Bluetooth PIN';
+
+  @override
+  String get deviceInfo_pinFixed => '固定';
+
+  @override
+  String get deviceInfo_pinNotFixed => '固定なし';
+
+  @override
+  String get deviceInfo_pinNotFixedHint => 'ランダムまたは123456';
+
+  @override
+  String get deviceInfo_reportPinNotFixed => '固定なし（ランダムまたはデフォルト）';
+
+  @override
+  String get deviceInfo_locationSet => '設定済み';
+
+  @override
+  String get deviceInfo_locationNotSet => '未設定';
+
+  @override
+  String get deviceInfo_showPin => 'PINを表示';
+
+  @override
+  String get deviceInfo_hidePin => 'PINを非表示';
+
+  @override
+  String get deviceInfo_frequency => '周波数';
+
+  @override
+  String deviceInfo_khz(String khz) {
+    return '$khz kHz';
+  }
+
+  @override
+  String get deviceInfo_txPower => 'TX 信号電力';
+
+  @override
+  String get deviceInfo_hashSize => 'ハッシュサイズ';
+
+  @override
+  String get deviceInfo_repeat => '中継';
+
+  @override
+  String get deviceInfo_on => 'オン';
+
+  @override
+  String get deviceInfo_off => 'オフ';
+
+  @override
+  String get deviceInfo_airtimeDescription => '無線機の起動以降の合計';
+
+  @override
+  String get deviceInfo_privacy => 'プライバシー';
+
+  @override
+  String get deviceInfo_transmit => '送信';
+
+  @override
+  String get deviceInfo_receive => '受信';
+
+  @override
+  String get deviceInfo_telemetryDescription =>
+      '自分の無線機から取得、ページを開いたときや再読み込みしたときに更新';
+
+  @override
+  String get deviceInfo_asText => 'テキスト形式';
+
+  @override
+  String get deviceInfo_viewAsText => 'テキストで表示';
+
+  @override
+  String get deviceInfo_copied => 'デバイス情報をコピーしました';
+
+  @override
+  String get deviceInfo_saved => 'デバイス情報を保存しました';
+
+  @override
+  String get deviceInfo_reportGenerated => '作成日時';
+
+  @override
+  String get deviceInfo_protocolVersion => 'プロトコルバージョン';
+
+  @override
+  String get deviceInfo_customVars => 'カスタム変数';
+
+  @override
+  String get deviceInfo_maxTxPower => '最大 TX 信号電力';
+
+  @override
+  String get deviceInfo_noiseFloor => 'ノイズレベル';
+
+  @override
+  String get deviceInfo_lastRssi => '最後のRSSI';
+
+  @override
+  String get deviceInfo_lastSnr => '最後のSNR';
+
+  @override
+  String deviceInfo_db(String db) {
+    return '$db dB';
+  }
+
+  @override
+  String deviceInfo_durationDays(int days, int hours) {
+    return '$days日$hours時間';
+  }
+
+  @override
+  String deviceInfo_durationHours(int hours, int minutes) {
+    return '$hours時間$minutes分';
+  }
+
+  @override
+  String deviceInfo_durationMinutes(int minutes, int seconds) {
+    return '$minutes分$seconds秒';
+  }
+
+  @override
+  String deviceInfo_durationSeconds(int seconds) {
+    return '$seconds秒';
+  }
+
+  @override
+  String deviceInfo_forDays(int days, int hours) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days日',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: '$hours時間',
+    );
+    return '$_temp0$_temp1';
+  }
+
+  @override
+  String deviceInfo_forDaysOnly(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days日',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String deviceInfo_forHours(int hours) {
+    String _temp0 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: '$hours時間',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String deviceInfo_forMinutes(int minutes) {
+    return '$minutes分';
+  }
+
+  @override
+  String deviceInfo_forSeconds(int seconds) {
+    return '$seconds秒';
+  }
+
+  @override
+  String deviceInfo_dayTime(String day, String time) {
+    return '$day $time';
+  }
+
+  @override
+  String deviceInfo_valueWithDetail(String value, String detail) {
+    return '$value ($detail)';
+  }
+
+  @override
+  String get deviceInfo_app => 'アプリ';
+
+  @override
+  String get shareContact_title => '連絡先を共有';
+
+  @override
+  String get shareContact_scanHint => 'スキャンしてこの連絡先を追加';
+
+  @override
+  String get shareContact_copyKey => '鍵をコピー';
+
+  @override
+  String get shareContact_shareFailed => '連絡先を共有できませんでした';
+
+  @override
+  String get shareContact_info =>
+      '相手と直接チャットするには、相手の連絡先にあなたが、あなたの連絡先に相手が登録されている必要があります。';
 }

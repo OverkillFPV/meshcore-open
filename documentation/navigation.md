@@ -32,7 +32,7 @@ Tapping a tab replaces the current screen with a subtle fade + slight horizontal
 
 - **Theme mode** is user-configurable in App Settings (System / Light / Dark) — not locked to system
 - **Language** can be overridden to one of 18 supported languages, or follow the system locale
-- On web, if a non-Chromium browser is detected, the app shows a `ChromeRequiredScreen` instead of Connect a radio (the web client needs Chrome for Web Serial USB)
+- On web, every browser gets the same screens; Connect a radio has a tab only for what the browser offers, and none when it offers neither (see [Web browsers](scanner-and-connection.md#web-browsers))
 
 ## Full Navigation Graph
 
@@ -66,6 +66,15 @@ MapScreen (selected=2)
   └─ [long-press] → share marker sheet
 
 Settings (push from any main screen)
+  ├─ [Device Info] → push → DeviceInfoScreen
+  │     ├─ [name and chips, connected] → push → NodeNameScreen
+  │     ├─ [key row] → push → ShareContactScreen
+  │     ├─ [Battery tile, Telemetry row] → push → TelemetryScreen
+  │     ├─ [Noise Floor tile, Radio Stats row] → push → CompanionRadioStatsScreen
+  │     ├─ [Contacts / Channels tile] → replace stack → ContactsScreen / ChannelsScreen
+  │     ├─ [Radio Settings row] → push → RadioSettingsScreen
+  │     ├─ [Privacy Settings row] → push → PrivacySettingsScreen
+  │     └─ [View as Text] → push → device info text page
   └─ [App Settings] → push → AppSettingsScreen
         └─ [Offline Map Cache] → push → MapCacheScreen
 ```

@@ -54,7 +54,11 @@ void main() {
       );
     await connector.connectReview();
     final end = DateTime.now().add(const Duration(seconds: 8));
-    while ((!connector.hasLoadedContacts || connector.selfName == null) &&
+    // Self info arrives before the contact list. Under a busy test run the
+    // list is still empty when this returns, and the GPX assertions see no
+    // waypoints.
+    while ((connector.selfName == null ||
+            !connector.allContacts.any((c) => c.name == 'Hilltop Repeater')) &&
         DateTime.now().isBefore(end)) {
       await Future<void>.delayed(const Duration(milliseconds: 25));
     }

@@ -166,11 +166,6 @@ class AppLocalizationsSl extends AppLocalizations {
   String get common_notAvailable => '—';
 
   @override
-  String common_voltageValue(String volts) {
-    return '$volts V';
-  }
-
-  @override
   String common_percentValue(int percent) {
     return '$percent %';
   }
@@ -334,11 +329,12 @@ class AppLocalizationsSl extends AppLocalizations {
       'Prosimo, vklopite Bluetooth, da lahko poiščete naprave.';
 
   @override
-  String get scanner_chromeRequired => 'Zahtevan brskalnik Chrome';
+  String get scanner_browserCannotConnect =>
+      'Ta brskalnik se ne more povezati z radiem';
 
   @override
-  String get scanner_chromeRequiredMessage =>
-      'Ta spletna aplikacija za podporo Bluetooth zahteva Google Chrome ali brskalnik na osnovi Chromiuma.';
+  String get scanner_browserCannotConnectMessage =>
+      'Odprite to stran prek HTTPS v brskalniku Chrome ali Edge na računalniku ali v brskalniku Chrome v sistemu Android. Lahko pa uporabite aplikacijo MeshCore Open.';
 
   @override
   String get scanner_enableBluetooth => 'Omogočite Bluetooth';
@@ -362,7 +358,19 @@ class AppLocalizationsSl extends AppLocalizations {
 
   @override
   String get scanner_bluetoothWebUnsupported =>
-      'Funkcija Bluetooth v brskalniku ni na voljo. Povežite se preko USB-ja namesto tega.';
+      'Funkcija Bluetooth v tem brskalniku ali na tej napravi ni na voljo. Povežite se prek USB-ja.';
+
+  @override
+  String get scanner_webNoAnswer =>
+      'Ni odgovora radia. Preverite, ali je vklopljen, v dosegu in ni povezan z drugo napravo. Če je bil prej seznanjen s to napravo, ga odstranite v sistemskih nastavitvah Bluetooth in poskusite znova.';
+
+  @override
+  String get scanner_webPairingFailed =>
+      'Seznanjanje se ni dokončalo. Poskusite znova in vnesite PIN radia, ko ga sistem zahteva.';
+
+  @override
+  String get scanner_webPickAgain =>
+      'Brskalnik radia ne najde več. Tapnite Skeniraj in ga znova izberite.';
 
   @override
   String get device_quickSwitch => 'Hitro preklop';
@@ -384,9 +392,6 @@ class AppLocalizationsSl extends AppLocalizations {
       'Obveščanja, sporoščanje in zemljevidi';
 
   @override
-  String get settings_export => 'Izvozi';
-
-  @override
   String get settings_exportData => 'Izvozi podatke';
 
   @override
@@ -396,35 +401,45 @@ class AppLocalizationsSl extends AppLocalizations {
   String get backupRestore_title => 'Varnostna kopija in obnovitev';
 
   @override
-  String get backupRestore_subtitle =>
-      'Shranite ali obnovite podatke aplikacije in nastavitve radia';
+  String get backupRestore_backupSubtitle =>
+      'Shrani podatke aplikacije in nastavitve radia v datoteko';
 
   @override
-  String get backupRestore_import => 'Uvozi';
+  String get backupRestore_restoreTitle => 'Obnovi varnostno kopijo';
 
   @override
-  String get backupRestore_selectImportFile => 'Uvozi datoteko';
+  String get backupRestore_restoreSubtitle =>
+      'Naloži podatke aplikacije in nastavitve radia iz datoteke';
 
   @override
-  String get backupRestore_password => 'Geslo (neobvezno)';
+  String get backupRestore_backupWarning =>
+      'Varnostne kopije lahko vsebujejo zasebni ključ radia, ključe kanalov, zgodovino sporočil, shranjena gesla in ključe API. Datoteko shranite na varno mesto.';
 
   @override
-  String get backupRestore_passwordHelp =>
-      'Geslo datoteko šifrira. Prazno geslo shrani navadno besedilo, ki lahko vsebuje zasebne ključe in ključe kanalov, zgodovino in poverilnice.';
+  String get backupRestore_passwordOptional =>
+      'Neobvezno: geslo šifrira datoteko. Brez gesla se datoteka shrani nešifrirana.';
 
   @override
   String get backupRestore_importUnavailable =>
       'Preverite geslo ali izberite podprto datoteko varnostne kopije.';
 
   @override
-  String get backupRestore_items => 'Elementi varnostne kopije in obnovitve';
+  String get backupRestore_unsupportedFile =>
+      'Datoteka ni podprta varnostna kopija.';
 
   @override
-  String get backupRestore_nodeSettings => 'Nastavitve vozlišča';
+  String get backupRestore_restoreInfo =>
+      'Obnovljeni elementi zamenjajo vsebino v aplikaciji in na radiu. Večina elementov potrebuje povezan radio.';
 
   @override
-  String get backupRestore_nodeSettingsDescription =>
-      'Ime naprave, zasebni in javni ključ, nastavitve radia in regije';
+  String get backupRestore_fileHeader => 'Datoteka varnostne kopije';
+
+  @override
+  String get backupRestore_chooseFile => 'Odpri datoteko';
+
+  @override
+  String get backupRestore_chooseFileHint =>
+      'Tapnite, da odprete datoteko varnostne kopije';
 
   @override
   String get backupRestore_deviceName => 'Ime naprave';
@@ -455,7 +470,7 @@ class AppLocalizationsSl extends AppLocalizations {
 
   @override
   String get backupRestore_perContactSettings =>
-      'Nastavitve in filtri kontaktov';
+      'Nastavitve posameznih kontaktov';
 
   @override
   String get backupRestore_contactGroups => 'Skupine kontaktov';
@@ -479,18 +494,7 @@ class AppLocalizationsSl extends AppLocalizations {
   String get backupRestore_channelHistory => 'Zgodovina kanalov';
 
   @override
-  String get backupRestore_locationSettings => 'Nastavitve lokacije';
-
-  @override
-  String get backupRestore_locationSettingsDescription =>
-      'Lokacija, nastavitve kontaktov in zasebnosti';
-
-  @override
   String get backupRestore_appSettings => 'Nastavitve aplikacije';
-
-  @override
-  String get backupRestore_appSettingsDescription =>
-      'Nastavitve aplikacije in videza';
 
   @override
   String get backupRestore_ipfsKey => 'Ključ API IPFS (občutljivo)';
@@ -502,25 +506,22 @@ class AppLocalizationsSl extends AppLocalizations {
   String get backupRestore_contacts => 'Kontakti';
 
   @override
-  String get backupRestore_contactsDescription =>
-      'Kontakti, filtri in nastavitve posameznih kontaktov, skupine in zgodovina sporočil';
-
-  @override
   String get backupRestore_discoveredContacts => 'Odkriti kontakti';
-
-  @override
-  String get backupRestore_discoveredContactsDescription =>
-      'Odkriti kontakti in njihovi shranjeni podatki';
 
   @override
   String get backupRestore_bookmarks => 'Zaznamki';
 
   @override
-  String get backupRestore_channels => 'Kanali';
+  String get backupRestore_messages => 'Sporočila';
 
   @override
-  String get backupRestore_channelsDescription =>
-      'Kanali, filtri kanalov, skupnosti in zgodovina sporočil';
+  String get backupRestore_itemsHeader => 'Elementi';
+
+  @override
+  String get backupRestore_selectAll => 'Izberi vse';
+
+  @override
+  String get backupRestore_channels => 'Kanali';
 
   @override
   String get backupRestore_backup => 'Ustvari varnostno kopijo';
@@ -562,15 +563,19 @@ class AppLocalizationsSl extends AppLocalizations {
       'Datoteka varnostne kopije presega omejitev 100 MB.';
 
   @override
-  String get backupRestore_selectAtLeastOne => 'Izberite vsaj en element.';
-
-  @override
   String get backupRestore_replaceIdentityTitle =>
       'Zamenjati identiteto radia?';
 
   @override
   String get backupRestore_replaceIdentityMessage =>
-      'Obnovitev nastavitev vozlišča zamenja zasebni ključ povezanega radia in spremeni njegovo identiteto. Nadaljujte le, če je to namerno.';
+      'To zamenja zasebni ključ povezanega radia in spremeni njegovo identiteto. Nadaljujte le, če je to namerno.';
+
+  @override
+  String get backupRestore_confirmRestoreTitle => 'Obnoviti izbrane elemente?';
+
+  @override
+  String get backupRestore_confirmRestoreMessage =>
+      'Izbrani elementi zamenjajo trenutne v aplikaciji in na radiu. Tega ni mogoče razveljaviti.';
 
   @override
   String get settings_nodeSettings => 'Nastavitev časa';
@@ -885,6 +890,35 @@ class AppLocalizationsSl extends AppLocalizations {
   String get settings_allPathsDeleted => 'Poti izbrisane';
 
   @override
+  String get settings_deleteAllContacts => 'Izbriši vse stike';
+
+  @override
+  String get settings_deleteAllContactsSubtitle =>
+      'Odstrani vse stike, shranjene na radiu';
+
+  @override
+  String get settings_deleteAllContactsConfirm =>
+      'Vsi stiki bodo odstranjeni z radia, zgodovina klepeta bo izbrisana in tega ni mogoče razveljaviti.';
+
+  @override
+  String settings_deleteAllContactsProgress(int done, int total) {
+    return 'Odstranjevanje $done od $total';
+  }
+
+  @override
+  String settings_allContactsDeleted(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count stikov odstranjenih',
+      few: '$count stiki odstranjeni',
+      two: '$count stika odstranjena',
+      one: '$count stik odstranjen',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get settings_contactsRefreshed => 'Stiki osveženi';
 
   @override
@@ -987,9 +1021,6 @@ class AppLocalizationsSl extends AppLocalizations {
   String get settings_infoName => 'Ime';
 
   @override
-  String get settings_infoId => 'ID';
-
-  @override
   String get settings_infoStatus => 'Stanje';
 
   @override
@@ -1000,15 +1031,6 @@ class AppLocalizationsSl extends AppLocalizations {
 
   @override
   String get settings_publicKeyCopied => 'Javni ključ kopiran';
-
-  @override
-  String get settings_infoContactsCount => 'Število stikov';
-
-  @override
-  String get settings_infoChannelCount => 'Število kanalov';
-
-  @override
-  String get settings_infoHardware => 'Hardver';
 
   @override
   String get settings_infoFirmware => 'Pravilnik';
@@ -1534,6 +1556,21 @@ class AppLocalizationsSl extends AppLocalizations {
   @override
   String get appSettings_notificationPermissionDenied =>
       'Odobritev obvestila zavrnjena';
+
+  @override
+  String get appSettings_notificationsBlockedBrowser =>
+      'Blokirano v tem brskalniku. Dovolite obvestila za to spletno mesto v nastavitvah brskalnika';
+
+  @override
+  String get notificationHint_title =>
+      'Prejemajte obvestila o novih sporočilih';
+
+  @override
+  String get notificationHint_body =>
+      'Brskalnik vas bo prosil za dovoljenje za obvestila';
+
+  @override
+  String get notificationHint_turnOn => 'Vklopi';
 
   @override
   String get appSettings_notificationsEnabled => 'Obvestila omogočena';
@@ -2247,6 +2284,19 @@ class AppLocalizationsSl extends AppLocalizations {
   String get channels_unmuteChannel => 'Vklopi obvestila kanala';
 
   @override
+  String get channels_markRead => 'Označi kot prebrano';
+
+  @override
+  String get channels_markedRead => 'Kanal označen kot prebran';
+
+  @override
+  String get channels_markAllRead => 'Označi vse kot prebrano';
+
+  @override
+  String get channels_markAllReadConfirm =>
+      'Označim vse kanale kot prebrane? To se ne da povrniti.';
+
+  @override
   String get channels_deleteChannel => 'Pošlji kanal';
 
   @override
@@ -2421,6 +2471,10 @@ class AppLocalizationsSl extends AppLocalizations {
   @override
   String get channels_invalidQrCode =>
       'To ni koda QR kanala ali skupnosti MeshCore';
+
+  @override
+  String get channels_qrAddFailed =>
+      'Ni bilo mogoče dodati kanala ali se pridružiti skupnosti';
 
   @override
   String get channels_joinChannelTitle => 'Pridruži se kanalu';
@@ -3256,6 +3310,11 @@ class AppLocalizationsSl extends AppLocalizations {
   String get map_details => 'Podrobnosti';
 
   @override
+  String map_contactRemoved(String name) {
+    return '$name odstranjen iz stikov';
+  }
+
+  @override
   String get map_noGps => 'Brez GPS';
 
   @override
@@ -3843,6 +3902,9 @@ class AppLocalizationsSl extends AppLocalizations {
 
   @override
   String get common_clear => 'Ponoviti';
+
+  @override
+  String get common_reset => 'Ponastavi';
 
   @override
   String get common_clearSearch => 'Počisti iskanje';
@@ -6892,7 +6954,7 @@ class AppLocalizationsSl extends AppLocalizations {
   String get background_serviceTitle => 'MeshCore deluje';
 
   @override
-  String get background_serviceText => 'BLE povezava ostaja aktivna';
+  String get background_serviceText => 'Povezava z radiem ostaja aktivna';
 
   @override
   String appSettings_translationModelDeleted(String name) {
@@ -6932,10 +6994,6 @@ class AppLocalizationsSl extends AppLocalizations {
 
   @override
   String get map_centerMap => 'Krajšarska karta';
-
-  @override
-  String get chrome_bluetoothRequiresChromium =>
-      'Web Bluetooth zahteva brskalnik Chromium.';
 
   @override
   String channels_communityShortId(String id) {
@@ -7795,13 +7853,6 @@ class AppLocalizationsSl extends AppLocalizations {
   String get settings_contactSettingsSaved => 'Nastavitve stika shranjene';
 
   @override
-  String get settings_batteryToggleHint =>
-      'Tapnite za preklop med odstotki in napetostjo';
-
-  @override
-  String get settings_publicKeyCopyHint => 'Kopiraj javni ključ';
-
-  @override
   String get settings_locationClearHelper =>
       'Obe polji pustite prazni, če želite odstraniti svojo lokacijo.';
 
@@ -8161,27 +8212,47 @@ class AppLocalizationsSl extends AppLocalizations {
   String get messageFilter_enabled => 'Filtriraj sporočila';
 
   @override
-  String get messageFilter_enabledSubtitle => 'Velja za sporočila v kanalih';
+  String get messageFilter_filteringSection => 'Filtriranje';
+
+  @override
+  String get messageFilter_enabledSubtitle =>
+      'Velja za vse kanale, razen če ga izklopite v meniju kanala';
+
+  @override
+  String get messageFilter_info =>
+      'Skrije neželena in ponavljajoča se sporočila v kanalih. Deluje samo v aplikaciji in ne vpliva na vaš spremljevalni radio.';
 
   @override
   String get messageFilter_displayTitle => 'Filtrirana sporočila';
 
   @override
-  String get messageFilter_displayPlaceholder => 'Pokaži majhno oznako';
-
-  @override
   String get messageFilter_displayHide => 'Skrij popolnoma';
 
   @override
-  String get messageFilter_displayHideHelp =>
-      'Skrita sporočila ostanejo na seznamu Filtrirana sporočila.';
+  String get messageFilter_displayHideSubtitle =>
+      'Skrij filtrirana sporočila namesto prikaza oznake';
 
   @override
   String get messageFilter_rulesSection => 'Vaša pravila';
 
   @override
+  String messageFilter_rulesCount(int count) {
+    return 'Pravila ($count)';
+  }
+
+  @override
+  String get messageFilter_rulesTitle => 'Pravila';
+
+  @override
+  String get messageFilter_rulesHint =>
+      'Skrij sporočila glede na besedo, frazo ali ime pošiljatelja';
+
+  @override
+  String get messageFilter_rulesEmptyTitle => 'Še ni pravil';
+
+  @override
   String get messageFilter_rulesEmpty =>
-      'Še ni pravil. Dodajte besedo, frazo ali ime pošiljatelja, da skrijete ujemajoča se sporočila.';
+      'Dodajte besedo, frazo ali ime pošiljatelja, da skrijete ujemajoča se sporočila';
 
   @override
   String get messageFilter_addRule => 'Dodaj pravilo';
@@ -8226,6 +8297,76 @@ class AppLocalizationsSl extends AppLocalizations {
   String get messageFilter_ruleSaved => 'Pravilo shranjeno';
 
   @override
+  String messageFilter_rulesDeleted(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pravil izbrisanih',
+      few: '$count pravila izbrisana',
+      two: '$count pravili izbrisani',
+      one: '$count pravilo izbrisano',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get messageFilter_deleteRulesTitle => 'Izbrisati pravila?';
+
+  @override
+  String messageFilter_deleteRulesConfirm(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Želite izbrisati $count pravil iz filtra sporočil?',
+      few: 'Želite izbrisati $count pravila iz filtra sporočil?',
+      two: 'Želite izbrisati $count pravili iz filtra sporočil?',
+      one: 'Želite izbrisati $count pravilo iz filtra sporočil?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String messageFilter_rulesTurnedOn(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pravil vklopljenih',
+      few: '$count pravila vklopljena',
+      two: '$count pravili vklopljeni',
+      one: '$count pravilo vklopljeno',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String messageFilter_rulesTurnedOff(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pravil izklopljenih',
+      few: '$count pravila izklopljena',
+      two: '$count pravili izklopljeni',
+      one: '$count pravilo izklopljeno',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get messageFilter_searchRules => 'Išči pravila';
+
+  @override
+  String get messageFilter_rulesNoResults => 'Ni ustreznih pravil';
+
+  @override
+  String get messageFilter_selectRules => 'Izberi pravila';
+
+  @override
+  String get messageFilter_turnOn => 'Vklopi';
+
+  @override
+  String get messageFilter_turnOff => 'Izklopi';
+
+  @override
   String get messageFilter_automaticSection => 'Samodejno';
 
   @override
@@ -8233,15 +8374,16 @@ class AppLocalizationsSl extends AppLocalizations {
 
   @override
   String get messageFilter_duplicatesSubtitle =>
-      'Isto sporočilo, poslano znova ali od več pošiljateljev';
+      'Ponovno poslano od ene osebe ali od 3 ali več oseb';
 
   @override
-  String get messageFilter_repeatSends => 'Pošiljanje, šteto kot ponovitev';
-
-  @override
-  String messageFilter_repeatSendsSubtitle(int count) {
-    return 'Skrij sporočilo, ko ga isti pošiljatelj v 10 minutah pošlje ponovno (število pošiljanj: $count)';
+  String messageFilter_repeatSendsCount(int count) {
+    return 'Število pošiljanj za ponovitev: $count';
   }
+
+  @override
+  String get messageFilter_repeatSendsHint =>
+      'Ena oseba, vsako pošiljanje v 10 minutah od prejšnjega';
 
   @override
   String get messageFilter_repeatedCharacters => 'Ponavljajoči se znaki';
@@ -8251,19 +8393,26 @@ class AppLocalizationsSl extends AppLocalizations {
       'Dolga zaporedja istega znaka, kot je „aaaaaaaaaaaaaaaaaaaa“';
 
   @override
-  String get messageFilter_learning => 'Uči se iz dotikov Neželeno';
+  String get messageFilter_learning => 'Uči se iz prijav neželenih sporočil';
 
   @override
   String messageFilter_learningSubtitle(int spam, int notSpam) {
-    return 'Primeri: $spam neželenih in $notSpam ne neželenih';
+    return 'Označeno kot neželeno: $spam, kot ni neželeno: $notSpam';
   }
 
   @override
   String get messageFilter_resetLearning => 'Ponastavi učenje';
 
   @override
+  String get messageFilter_resetLearningSubtitle =>
+      'Pozabi vse, kar se je filter naučil iz sporočil, označenih kot neželeno, in nedavnih sporočil';
+
+  @override
+  String get messageFilter_resetLearningNothing => 'Nič še ni naučeno';
+
+  @override
   String get messageFilter_resetLearningConfirm =>
-      'Pozabim vse, kar se je filter naučil iz vaših dotikov Neželeno in Ni neželeno? Vaša pravila ostanejo.';
+      'Želite pozabiti vse, kar se je filter naučil? Vaša pravila ostanejo.';
 
   @override
   String messageFilter_filteredMessages(int count) {
@@ -8271,7 +8420,11 @@ class AppLocalizationsSl extends AppLocalizations {
   }
 
   @override
-  String get messageFilter_filteredMessagesEmpty => 'Nič ni bilo filtrirano.';
+  String get messageFilter_filteredMessagesSubtitle =>
+      'Seznam največ 200 nedavno filtriranih sporočil iz vseh kanalov';
+
+  @override
+  String get messageFilter_filteredMessagesEmpty => 'Ni filtriranih sporočil';
 
   @override
   String get messageFilter_ghostSingle =>
@@ -9007,4 +9160,292 @@ class AppLocalizationsSl extends AppLocalizations {
 
   @override
   String get messageUrlImageLoadFailed => 'Unable to load image';
+
+  @override
+  String deviceInfo_lastConnectedAgo(String time) {
+    return 'Nazadnje povezano $time';
+  }
+
+  @override
+  String get deviceInfo_lastConnectedJustNow => 'Nazadnje povezano pravkar';
+
+  @override
+  String get deviceInfo_storage => 'Pomnilnik';
+
+  @override
+  String deviceInfo_storageOf(String total) {
+    return '/ ${total}KB';
+  }
+
+  @override
+  String deviceInfo_ofMax(String max) {
+    return '/ $max';
+  }
+
+  @override
+  String deviceInfo_volts(String volts) {
+    return '${volts}V';
+  }
+
+  @override
+  String get deviceInfo_device => 'Naprava';
+
+  @override
+  String get deviceInfo_model => 'Model';
+
+  @override
+  String get deviceInfo_buildDate => 'Datum izdelave';
+
+  @override
+  String get deviceInfo_runningSince => 'Deluje od';
+
+  @override
+  String get deviceInfo_radioClock => 'Ura radia';
+
+  @override
+  String deviceInfo_clockBehind(String duration) {
+    return 'Zaostaja $duration';
+  }
+
+  @override
+  String deviceInfo_clockAhead(String duration) {
+    return 'Prehiteva $duration';
+  }
+
+  @override
+  String get deviceInfo_clockInSync => 'Usklajeno';
+
+  @override
+  String get deviceInfo_connection => 'Povezava';
+
+  @override
+  String get deviceInfo_link => 'Vrsta povezave';
+
+  @override
+  String get deviceInfo_connectedSince => 'Povezano od';
+
+  @override
+  String get deviceInfo_lastConnected => 'Nazadnje povezano';
+
+  @override
+  String get deviceInfo_signal => 'Signal';
+
+  @override
+  String get deviceInfo_signalUpdated => 'Osvežuje se vsakih 10s';
+
+  @override
+  String deviceInfo_dbm(int dbm) {
+    return '$dbm dBm';
+  }
+
+  @override
+  String get deviceInfo_blePin => 'Bluetooth PIN';
+
+  @override
+  String get deviceInfo_pinFixed => 'Fiksen';
+
+  @override
+  String get deviceInfo_pinNotFixed => 'Ni fiksen';
+
+  @override
+  String get deviceInfo_pinNotFixedHint => 'Naključen ali 123456';
+
+  @override
+  String get deviceInfo_reportPinNotFixed =>
+      'Ni fiksen (naključen ali privzet)';
+
+  @override
+  String get deviceInfo_locationSet => 'Nastavljena';
+
+  @override
+  String get deviceInfo_locationNotSet => 'Ni nastavljena';
+
+  @override
+  String get deviceInfo_showPin => 'Prikaži PIN';
+
+  @override
+  String get deviceInfo_hidePin => 'Skrij PIN';
+
+  @override
+  String get deviceInfo_frequency => 'Frekvenca';
+
+  @override
+  String deviceInfo_khz(String khz) {
+    return '$khz kHz';
+  }
+
+  @override
+  String get deviceInfo_txPower => 'Moč TX';
+
+  @override
+  String get deviceInfo_hashSize => 'Velikost zgoščene poti';
+
+  @override
+  String get deviceInfo_repeat => 'Ponavljanje';
+
+  @override
+  String get deviceInfo_on => 'Vklopljeno';
+
+  @override
+  String get deviceInfo_off => 'Izklopljeno';
+
+  @override
+  String get deviceInfo_airtimeDescription => 'Skupno od zagona radia';
+
+  @override
+  String get deviceInfo_privacy => 'Zasebnost';
+
+  @override
+  String get deviceInfo_transmit => 'Oddajanje';
+
+  @override
+  String get deviceInfo_receive => 'Sprejemanje';
+
+  @override
+  String get deviceInfo_telemetryDescription =>
+      'Z vašega radia, posodobljeno ob odprtju ali osvežitvi strani';
+
+  @override
+  String get deviceInfo_asText => 'Kot besedilo';
+
+  @override
+  String get deviceInfo_viewAsText => 'Prikaži kot besedilo';
+
+  @override
+  String get deviceInfo_copied => 'Informacije o napravi kopirane';
+
+  @override
+  String get deviceInfo_saved => 'Informacije o napravi shranjene';
+
+  @override
+  String get deviceInfo_reportGenerated => 'Ustvarjeno';
+
+  @override
+  String get deviceInfo_protocolVersion => 'Različica protokola';
+
+  @override
+  String get deviceInfo_customVars => 'Spremenljivke po meri';
+
+  @override
+  String get deviceInfo_maxTxPower => 'Največja moč TX';
+
+  @override
+  String get deviceInfo_noiseFloor => 'Raven šuma';
+
+  @override
+  String get deviceInfo_lastRssi => 'Zadnji RSSI';
+
+  @override
+  String get deviceInfo_lastSnr => 'Zadnji SNR';
+
+  @override
+  String deviceInfo_db(String db) {
+    return '$db dB';
+  }
+
+  @override
+  String deviceInfo_durationDays(int days, int hours) {
+    return '$days d $hours h';
+  }
+
+  @override
+  String deviceInfo_durationHours(int hours, int minutes) {
+    return '$hours h $minutes min';
+  }
+
+  @override
+  String deviceInfo_durationMinutes(int minutes, int seconds) {
+    return '$minutes min $seconds s';
+  }
+
+  @override
+  String deviceInfo_durationSeconds(int seconds) {
+    return '$seconds s';
+  }
+
+  @override
+  String deviceInfo_forDays(int days, int hours) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days dni',
+      few: '$days dnevi',
+      two: '$days dneva',
+      one: '$days dan',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: '$hours ur',
+      few: '$hours ure',
+      two: '$hours uri',
+      one: '$hours ura',
+    );
+    return '$_temp0 $_temp1';
+  }
+
+  @override
+  String deviceInfo_forDaysOnly(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days dni',
+      few: '$days dnevi',
+      two: '$days dneva',
+      one: '$days dan',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String deviceInfo_forHours(int hours) {
+    String _temp0 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: '$hours ur',
+      few: '$hours ure',
+      two: '$hours uri',
+      one: '$hours ura',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String deviceInfo_forMinutes(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String deviceInfo_forSeconds(int seconds) {
+    return '$seconds s';
+  }
+
+  @override
+  String deviceInfo_dayTime(String day, String time) {
+    return '$day, $time';
+  }
+
+  @override
+  String deviceInfo_valueWithDetail(String value, String detail) {
+    return '$value ($detail)';
+  }
+
+  @override
+  String get deviceInfo_app => 'Aplikacija';
+
+  @override
+  String get shareContact_title => 'Deli stik';
+
+  @override
+  String get shareContact_scanHint => 'Skenirajte za dodajanje tega stika';
+
+  @override
+  String get shareContact_copyKey => 'Kopiraj ključ';
+
+  @override
+  String get shareContact_shareFailed => 'Stika ni bilo mogoče deliti';
+
+  @override
+  String get shareContact_info =>
+      'Za neposreden klepet z nekom morata imeti drug drugega med stiki.';
 }

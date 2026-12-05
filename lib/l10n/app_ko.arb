@@ -32,14 +32,6 @@
   "common_reboot": "재부팅",
   "common_loading": "불러오는 중...",
   "common_notAvailable": "—",
-  "common_voltageValue": "{volts} V",
-  "@common_voltageValue": {
-    "placeholders": {
-      "volts": {
-        "type": "String"
-      }
-    }
-  },
   "common_percentValue": "{percent}%",
   "@common_percentValue": {
     "placeholders": {
@@ -120,8 +112,8 @@
   "scanner_scan": "스캔",
   "scanner_bluetoothOff": "블루투스가 꺼져 있습니다.",
   "scanner_bluetoothOffMessage": "기기를 검색하려면 블루투스를 켜세요.",
-  "scanner_chromeRequired": "Chrome 브라우저 필요",
-  "scanner_chromeRequiredMessage": "이 웹 앱은 블루투스 지원을 위해 Google Chrome 또는 Chromium 기반 브라우저가 필요합니다.",
+  "scanner_browserCannotConnect": "이 브라우저에서는 무전기에 연결할 수 없습니다",
+  "scanner_browserCannotConnectMessage": "컴퓨터의 Chrome 또는 Edge, 혹은 Android의 Chrome에서 이 페이지를 HTTPS로 여세요. 또는 MeshCore Open 앱을 사용하세요.",
   "scanner_enableBluetooth": "블루투스 켜기",
   "device_quickSwitch": "빠른 전환",
   "device_meshcore": "MeshCore",
@@ -176,6 +168,11 @@
   "settings_deleteAllPaths": "모든 경로 삭제",
   "settings_deleteAllPathsSubtitle": "모든 연락처에 대한 앱의 경로 기록을 지웁니다",
   "settings_allPathsDeleted": "경로를 삭제했습니다",
+  "settings_deleteAllContacts": "모든 연락처 삭제",
+  "settings_deleteAllContactsSubtitle": "라디오에 저장된 모든 연락처를 제거합니다",
+  "settings_deleteAllContactsConfirm": "모든 연락처가 라디오에서 제거되고 채팅 기록도 삭제되며 실행 취소할 수 없습니다.",
+  "settings_deleteAllContactsProgress": "{total}개 중 {done}개 제거 중",
+  "settings_allContactsDeleted": "{count, plural, other{연락처 {count}개를 제거했습니다}}",
   "settings_contactsRefreshed": "연락처를 새로고침했습니다",
   "settings_rebootSent": "재부팅을 보냈습니다. 라디오 연결이 끊어집니다.",
   "settings_sendAdvertisement": "어드버트 전송",
@@ -207,12 +204,9 @@
   "about_credits": "크레딧",
   "about_contributors": "기여자",
   "settings_infoName": "이름",
-  "settings_infoId": "ID",
   "settings_infoStatus": "상태",
   "settings_infoBattery": "배터리",
   "settings_infoPublicKey": "공개 키",
-  "settings_infoContactsCount": "연락처 수",
-  "settings_infoChannelCount": "채널 수",
   "settings_presets": "프리셋",
   "settings_radioParameters": "파라미터",
   "settings_frequency": "주파수 (MHz)",
@@ -269,6 +263,10 @@
   "appSettings_enableNotifications": "알림 활성화",
   "appSettings_enableNotificationsSubtitle": "메시지와 어드버트에 대한 알림을 받으세요.",
   "appSettings_notificationPermissionDenied": "알림 권한 거부",
+  "appSettings_notificationsBlockedBrowser": "이 브라우저에서 차단됨. 브라우저 설정에서 이 사이트의 알림을 허용하세요",
+  "notificationHint_title": "새 메시지 알림 받기",
+  "notificationHint_body": "브라우저에서 알림 권한을 요청합니다",
+  "notificationHint_turnOn": "켜기",
   "appSettings_notificationsEnabled": "알림 사용",
   "appSettings_notificationsDisabled": "알림 사용 안 함",
   "appSettings_messageNotifications": "메시지 알림",
@@ -520,6 +518,10 @@
   "channels_notifyNone": "음소거",
   "channels_muteChannel": "음소거 채널",
   "channels_unmuteChannel": "채널 음소거 해제",
+  "channels_markRead": "읽음으로 표시",
+  "channels_markedRead": "채널을 읽음으로 표시했습니다",
+  "channels_markAllRead": "모두 읽음으로 표시",
+  "channels_markAllReadConfirm": "모든 채널을 읽음으로 표시하시겠습니까? 이 작업은 취소할 수 없습니다.",
   "channels_deleteChannel": "채널 삭제",
   "channels_deleteChannelConfirm": "{name} 삭제하시겠습니까? 이 작업은 취소할 수 없습니다.",
   "@channels_deleteChannelConfirm": {
@@ -1118,6 +1120,7 @@
   "login_failedMessage": "로그인에 실패했습니다. 비밀번호가 잘못되었거나, 연결이 되지 않는 것 같습니다.",
   "common_reload": "다시 불러오기",
   "common_clear": "지우기",
+  "common_reset": "초기화",
   "path_currentPath": "현재 경로: {path}",
   "@path_currentPath": {
     "placeholders": {
@@ -2437,7 +2440,7 @@
   "repeater_cliHelpStatsCore": "(시리얼 전용) 핵심 펌웨어 통계 정보를 보여줍니다.",
   "common_done": "완료",
   "background_serviceTitle": "MeshCore 실행 중",
-  "background_serviceText": "BLE 연결 유지 중",
+  "background_serviceText": "라디오 연결 유지 중",
   "appSettings_translationModelDeleted": "{name} 삭제됨",
   "@appSettings_translationModelDeleted": {
     "placeholders": {
@@ -2612,7 +2615,6 @@
   "routing_deliveryCounts": "{successes}건 성공, {failures}건 실패",
   "map_zoomOut": "축소",
   "map_centerMap": "지도 중앙 맞추기",
-  "chrome_bluetoothRequiresChromium": "웹 블루투스는 Chromium 기반 브라우저가 필요합니다.",
   "channels_communityShortId": "ID: {id}...",
   "pathTrace_legendGpsConfirmed": "GPS로 확인됨",
   "pathTrace_legendInferred": "추정된 위치",
@@ -2674,13 +2676,17 @@
   "map_activity": "활동",
   "map_searchHint": "노드 이름 또는 ID 검색",
   "map_online": "온라인",
-  "scanner_bluetoothWebUnsupported": "브라우저에서는 블루투스를 사용할 수 없습니다. 대신 USB로 연결하세요.",
+  "scanner_bluetoothWebUnsupported": "이 브라우저 또는 이 기기에서는 블루투스를 사용할 수 없습니다. 대신 USB로 연결하세요.",
+  "scanner_webNoAnswer": "무전기에서 응답이 없습니다. 전원이 켜져 있고, 통신 범위 안에 있으며, 다른 기기에 연결되어 있지 않은지 확인하세요. 이전에 이 기기와 페어링한 적이 있다면 시스템 블루투스 설정에서 삭제한 후 다시 시도하세요.",
+  "scanner_webPairingFailed": "페어링이 완료되지 않았습니다. 다시 시도하고, 시스템에서 요청하면 무전기의 PIN을 입력하세요.",
+  "scanner_webPickAgain": "브라우저가 더 이상 무전기를 찾지 못합니다. 스캔 버튼을 누르고 무전기를 다시 선택하세요.",
   "map_recent": "최근",
   "map_stale": "오래됨",
   "map_visible": "보임",
   "map_hidden": "숨김",
   "map_centerOnNode": "노드 중심으로 보기",
   "map_details": "세부 정보",
+  "map_contactRemoved": "{name}을(를) 연락처에서 제거했습니다",
   "map_noGps": "GPS 없음",
   "map_noResults": "일치하는 노드가 없습니다.",
   "pathMap_viewSingle": "단일",
@@ -2945,7 +2951,6 @@
   "settings_regionDeleted": "지역 삭제",
   "settings_deleteRegion": "지역 삭제",
   "settings_deleteRegionConfirm": "\"{region}\"을(를) 지역 목록에서 삭제하시겠습니까?",
-  "settings_infoHardware": "하드웨어",
   "settings_infoFirmware": "펌웨어",
   "repeater_pathHashModeOption0": "1 바이트",
   "repeater_pathHashModeOption1": "2 바이트",
@@ -3388,8 +3393,6 @@
   "settings_requiresConnection": "사용하려면 무전기에 연결하세요",
   "settings_txPowerInvalidRange": "잘못된 TX 출력입니다({min}~{max} dBm)",
   "settings_contactSettingsSaved": "연락처 설정을 저장했습니다",
-  "settings_batteryToggleHint": "탭하여 퍼센트와 전압 전환",
-  "settings_publicKeyCopyHint": "공개 키 복사",
   "settings_locationClearHelper": "위치를 삭제하려면 두 입력란을 모두 비워 두세요.",
   "settings_locationCleared": "위치를 삭제했습니다",
   "settings_regionFetchDiscovering": "주변 리피터를 찾는 중…",
@@ -3515,6 +3518,7 @@
   "channels_scanQrCodeDesc": "QR 코드로 채널이나 커뮤니티에 참여합니다.",
   "channels_scanQrInstructions": "채널 또는 커뮤니티 QR 코드에 카메라를 향하세요",
   "channels_invalidQrCode": "MeshCore 채널 또는 커뮤니티 QR 코드가 아닙니다",
+  "channels_qrAddFailed": "채널을 추가하거나 커뮤니티에 참여하지 못했습니다",
   "channels_joinChannelTitle": "채널 참여",
   "channels_joinChannelConfirm": "\"{name}\" 채널을 라디오에 추가할까요?",
   "@channels_joinChannelConfirm": {
@@ -3700,35 +3704,54 @@
   },
   "messageFilter_enabled": "메시지 필터링",
   "@messageFilter_enabled": {
-    "description": "Message filter: Filter messages"
+    "description": "Message filter: Filter Messages"
   },
-  "messageFilter_enabledSubtitle": "채널 메시지에 적용됩니다",
+  "messageFilter_filteringSection": "필터링",
+  "messageFilter_enabledSubtitle": "채널 메뉴에서 끄지 않는 한 모든 채널에 적용됩니다",
   "@messageFilter_enabledSubtitle": {
-    "description": "Message filter: Applies to channel messages"
+    "description": "Message filter: subtitle of the Filter Messages switch; each channel can turn filtering off in its chat menu"
+  },
+  "messageFilter_info": "채널의 스팸과 반복된 메시지를 숨깁니다. 앱 안에서만 동작하며 컴패니언 라디오에는 영향을 주지 않습니다.",
+  "@messageFilter_info": {
+    "description": "Message filter: note at the top of the Message Filter page"
   },
   "messageFilter_displayTitle": "필터링된 메시지",
   "@messageFilter_displayTitle": {
     "description": "Message filter: Filtered messages"
   },
-  "messageFilter_displayPlaceholder": "작은 안내 표시",
-  "@messageFilter_displayPlaceholder": {
-    "description": "Message filter: Show a small placeholder"
-  },
   "messageFilter_displayHide": "완전히 숨기기",
   "@messageFilter_displayHide": {
-    "description": "Message filter: Hide completely"
+    "description": "Message filter: switch that hides filtered messages without a placeholder"
   },
-  "messageFilter_displayHideHelp": "숨겨진 메시지는 필터링된 메시지 목록에 남아 있습니다.",
-  "@messageFilter_displayHideHelp": {
-    "description": "Message filter: Hidden messages stay in the Filtered messages list."
+  "messageFilter_displayHideSubtitle": "필터링된 메시지를 안내 표시 없이 숨깁니다",
+  "@messageFilter_displayHideSubtitle": {
+    "description": "Message filter: description of the Hide Completely switch"
   },
   "messageFilter_rulesSection": "내 규칙",
   "@messageFilter_rulesSection": {
-    "description": "Message filter: Your rules"
+    "description": "Message filter: Your Rules"
   },
-  "messageFilter_rulesEmpty": "아직 규칙이 없습니다. 단어, 문구 또는 발신자 이름을 추가하면 일치하는 메시지를 숨깁니다.",
+  "messageFilter_rulesCount": "규칙 ({count})",
+  "@messageFilter_rulesCount": {
+    "description": "Message filter: title of the row that opens the Your Rules page",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "messageFilter_rulesTitle": "규칙",
+  "messageFilter_rulesHint": "단어, 문구 또는 발신자 이름으로 메시지를 숨깁니다",
+  "@messageFilter_rulesHint": {
+    "description": "Message filter: subtitle of the row that opens the Your Rules page"
+  },
+  "messageFilter_rulesEmptyTitle": "아직 규칙이 없습니다",
+  "@messageFilter_rulesEmptyTitle": {
+    "description": "Message filter: title of the empty Your Rules page"
+  },
+  "messageFilter_rulesEmpty": "단어, 문구 또는 발신자 이름을 추가하면 일치하는 메시지를 숨깁니다",
   "@messageFilter_rulesEmpty": {
-    "description": "Message filter: No rules yet. Add a word, phrase or sender name to hide messages that match it."
+    "description": "Message filter: Add a word, phrase or sender name to hide messages that match it."
   },
   "messageFilter_addRule": "규칙 추가",
   "@messageFilter_addRule": {
@@ -3786,35 +3809,84 @@
   "@messageFilter_ruleSaved": {
     "description": "Message filter: Rule saved"
   },
+  "messageFilter_rulesDeleted": "{count, plural, other{규칙 {count}개를 삭제했습니다}}",
+  "@messageFilter_rulesDeleted": {
+    "description": "Message filter: snackbar after deleting the selected rules on the Your Rules page",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "messageFilter_deleteRulesTitle": "규칙을 삭제하시겠습니까?",
+  "messageFilter_deleteRulesConfirm": "{count, plural, other{메시지 필터에서 규칙 {count}개를 삭제하시겠습니까?}}",
+  "messageFilter_rulesTurnedOn": "{count, plural, other{규칙 {count}개를 켰습니다}}",
+  "@messageFilter_rulesTurnedOn": {
+    "description": "Message filter: snackbar after turning on the selected rules on the Your Rules page",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "messageFilter_rulesTurnedOff": "{count, plural, other{규칙 {count}개를 껐습니다}}",
+  "@messageFilter_rulesTurnedOff": {
+    "description": "Message filter: snackbar after turning off the selected rules on the Your Rules page",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "messageFilter_searchRules": "규칙 검색",
+  "@messageFilter_searchRules": {
+    "description": "Message filter: tooltip of the search button on the Your Rules page and hint of its search field"
+  },
+  "messageFilter_rulesNoResults": "일치하는 규칙이 없습니다",
+  "@messageFilter_rulesNoResults": {
+    "description": "Message filter: shown on the Your Rules page when no rule matches the search"
+  },
+  "messageFilter_selectRules": "규칙 선택",
+  "@messageFilter_selectRules": {
+    "description": "Message filter: tooltip of the button that starts selecting rules on the Your Rules page"
+  },
+  "messageFilter_turnOn": "켜기",
+  "@messageFilter_turnOn": {
+    "description": "Message filter: menu item that turns on the selected rules"
+  },
+  "messageFilter_turnOff": "끄기",
+  "@messageFilter_turnOff": {
+    "description": "Message filter: menu item that turns off the selected rules"
+  },
   "messageFilter_automaticSection": "자동",
   "@messageFilter_automaticSection": {
     "description": "Message filter: Automatic"
   },
   "messageFilter_duplicates": "반복된 메시지",
   "@messageFilter_duplicates": {
-    "description": "Message filter: Repeated messages"
+    "description": "Message filter: Repeated Messages"
   },
-  "messageFilter_duplicatesSubtitle": "같은 메시지를 다시 보냈거나 여러 발신자가 보낸 경우",
+  "messageFilter_duplicatesSubtitle": "한 사람이 다시 보내거나 3명 이상이 보낸 같은 메시지",
   "@messageFilter_duplicatesSubtitle": {
     "description": "Message filter: The same message sent again, or by several senders"
   },
-  "messageFilter_repeatSends": "반복으로 간주할 전송 횟수",
-  "messageFilter_repeatSendsSubtitle": "같은 발신자가 10분 안에 같은 메시지를 {count}번 보내면 숨깁니다",
+  "messageFilter_repeatSendsCount": "반복으로 간주할 전송 횟수: {count}",
+  "messageFilter_repeatSendsHint": "한 사람, 각 전송이 이전 전송 후 10분 이내",
   "messageFilter_repeatedCharacters": "반복된 문자",
   "@messageFilter_repeatedCharacters": {
-    "description": "Message filter: Repeated characters"
+    "description": "Message filter: Repeated Characters"
   },
   "messageFilter_repeatedCharactersSubtitle": "같은 문자가 길게 반복되는 경우, 예: \"aaaaaaaaaaaaaaaaaaaa\"",
   "@messageFilter_repeatedCharactersSubtitle": {
     "description": "Message filter: Messages like \"aaaaaaaa\" or \"!!!!!!!!\""
   },
-  "messageFilter_learning": "스팸 표시에서 학습",
+  "messageFilter_learning": "스팸 신고에서 학습",
   "@messageFilter_learning": {
-    "description": "Message filter: Learn from Spam taps"
+    "description": "Message filter: Learn from Spam Taps"
   },
-  "messageFilter_learningSubtitle": "스팸 {spam}개, 스팸 아님 {notSpam}개 예시",
+  "messageFilter_learningSubtitle": "스팸 {spam}개, 스팸 아님 {notSpam}개 표시됨",
   "@messageFilter_learningSubtitle": {
-    "description": "Message filter: {spam} spam and {notSpam} not-spam examples",
+    "description": "Message filter: subtitle of Learn from Spam Taps; how many messages are currently marked as spam and as not spam",
     "placeholders": {
       "spam": {
         "type": "int"
@@ -3826,22 +3898,25 @@
   },
   "messageFilter_resetLearning": "학습 초기화",
   "@messageFilter_resetLearning": {
-    "description": "Message filter: Reset learning"
+    "description": "Message filter: Reset Learning"
   },
-  "messageFilter_resetLearningConfirm": "스팸 및 스팸 아님 표시로 학습한 내용을 모두 지울까요? 내 규칙은 그대로 유지됩니다.",
+  "messageFilter_resetLearningSubtitle": "스팸으로 표시한 메시지와 최근 메시지에서 학습한 내용을 모두 지웁니다",
+  "messageFilter_resetLearningNothing": "아직 학습한 내용이 없습니다",
+  "messageFilter_resetLearningConfirm": "필터가 학습한 내용을 모두 지우시겠습니까? 내 규칙은 그대로 유지됩니다.",
   "@messageFilter_resetLearningConfirm": {
-    "description": "Message filter: Forget everything learned from your Spam and Not spam taps? Your rules are kept."
+    "description": "Message filter: message of the Reset Learning confirmation"
   },
   "messageFilter_filteredMessages": "필터링된 메시지 ({count})",
   "@messageFilter_filteredMessages": {
-    "description": "Message filter: Filtered messages ({count})",
+    "description": "Message filter: Filtered Messages ({count})",
     "placeholders": {
       "count": {
         "type": "int"
       }
     }
   },
-  "messageFilter_filteredMessagesEmpty": "필터링된 메시지가 없습니다.",
+  "messageFilter_filteredMessagesSubtitle": "모든 채널에서 최근 필터링된 메시지 목록 (최대 200개)",
+  "messageFilter_filteredMessagesEmpty": "필터링된 메시지가 없습니다",
   "@messageFilter_filteredMessagesEmpty": {
     "description": "Message filter: Nothing has been filtered."
   },
@@ -4080,19 +4155,20 @@
   "pathMap_showMap": "지도 보기",
   "routing_modeDirect": "직접",
   "routing_modeDirectHint": "중계기를 거치지 않고 항상 이 연락처로 바로 보냅니다. 상대가 무선 범위 안에 있을 때 사용하세요.",
-  "settings_export": "내보내기",
   "settings_exportData": "데이터 내보내기",
   "settings_exportSubtitle": "북마크 및 연락처 위치",
   "backupRestore_title": "백업 및 복원",
-  "backupRestore_subtitle": "앱 데이터와 무전기 설정을 저장하거나 복원합니다",
-  "backupRestore_import": "가져오기",
-  "backupRestore_selectImportFile": "파일 가져오기",
-  "backupRestore_password": "비밀번호(선택)",
-  "backupRestore_passwordHelp": "비밀번호를 설정하면 파일이 암호화됩니다. 비워 두면 개인/채널 키, 기록, 자격 증명이 포함될 수 있는 평문으로 저장됩니다.",
+  "backupRestore_backupSubtitle": "앱 데이터와 무선 설정을 파일에 저장",
+  "backupRestore_restoreTitle": "백업 복원",
+  "backupRestore_restoreSubtitle": "파일에서 앱 데이터와 무선 설정 불러오기",
+  "backupRestore_backupWarning": "백업에는 무전기의 개인 키, 채널 키, 메시지 기록, 저장된 비밀번호, API 키가 포함될 수 있습니다. 파일을 안전한 곳에 보관하세요.",
+  "backupRestore_passwordOptional": "선택 사항: 비밀번호를 설정하면 파일이 암호화됩니다. 비밀번호가 없으면 파일이 암호화되지 않은 상태로 저장됩니다.",
   "backupRestore_importUnavailable": "비밀번호를 확인하거나 지원되는 백업 파일을 선택하세요.",
-  "backupRestore_items": "백업 및 복원 항목",
-  "backupRestore_nodeSettings": "노드 설정",
-  "backupRestore_nodeSettingsDescription": "장치 이름, 개인 키와 공개 키, 무선 설정, 지역",
+  "backupRestore_unsupportedFile": "이 파일은 지원되는 백업이 아닙니다.",
+  "backupRestore_restoreInfo": "복원한 항목이 앱과 무전기의 기존 내용을 대체합니다. 대부분의 항목은 무전기가 연결되어 있어야 합니다.",
+  "backupRestore_fileHeader": "백업 파일",
+  "backupRestore_chooseFile": "파일 열기",
+  "backupRestore_chooseFileHint": "백업 파일을 열려면 누르세요",
   "backupRestore_deviceName": "장치 이름",
   "backupRestore_privateKey": "개인 키(민감)",
   "backupRestore_publicKey": "공개 키",
@@ -4102,7 +4178,7 @@
   "backupRestore_contactSettings": "연락처 설정",
   "backupRestore_privacySettings": "개인정보 설정",
   "backupRestore_contactsData": "연락처",
-  "backupRestore_perContactSettings": "연락처별 설정 및 필터",
+  "backupRestore_perContactSettings": "연락처별 설정",
   "backupRestore_contactGroups": "연락처 그룹",
   "backupRestore_contactHistory": "연락처 기록",
   "backupRestore_channelsData": "채널",
@@ -4110,18 +4186,12 @@
   "backupRestore_channelSettings": "채널 설정",
   "backupRestore_communities": "커뮤니티",
   "backupRestore_channelHistory": "채널 기록",
-  "backupRestore_locationSettings": "위치 설정",
-  "backupRestore_locationSettingsDescription": "위치, 연락처 설정, 개인정보 설정",
   "backupRestore_appSettings": "앱 설정",
-  "backupRestore_appSettingsDescription": "앱 환경설정 및 화면 설정",
   "backupRestore_ipfsKey": "IPFS API 키(민감)",
   "backupRestore_stadiaMapKey": "Stadia Maps API 키(민감)",
   "backupRestore_contacts": "연락처",
-  "backupRestore_contactsDescription": "연락처, 연락처별 필터와 설정, 그룹, 메시지 기록",
   "backupRestore_discoveredContacts": "발견된 연락처",
-  "backupRestore_discoveredContactsDescription": "발견된 연락처와 저장된 세부 정보",
   "backupRestore_channels": "채널",
-  "backupRestore_channelsDescription": "채널, 채널 필터, 커뮤니티, 메시지 기록",
   "backupRestore_backup": "백업 만들기",
   "backupRestore_restore": "선택 항목 복원",
   "backupRestore_backupComplete": "백업 파일을 만들었습니다.",
@@ -4133,9 +4203,10 @@
   "backupRestore_cancelDownload": "다운로드 취소",
   "backupRestore_failed": "백업 작업 실패: {error}",
   "backupRestore_fileTooLarge": "백업 파일이 100 MB 제한보다 큽니다.",
-  "backupRestore_selectAtLeastOne": "항목을 하나 이상 선택하세요.",
   "backupRestore_replaceIdentityTitle": "무전기 ID를 교체할까요?",
-  "backupRestore_replaceIdentityMessage": "노드 설정을 복원하면 연결된 무전기의 개인 키가 교체되고 ID가 바뀝니다. 의도한 경우에만 계속하세요.",
+  "backupRestore_replaceIdentityMessage": "이렇게 하면 연결된 무전기의 개인 키가 교체되고 ID가 바뀝니다. 의도한 경우에만 계속하세요.",
+  "backupRestore_confirmRestoreTitle": "선택한 항목을 복원할까요?",
+  "backupRestore_confirmRestoreMessage": "선택한 항목이 앱과 무전기의 현재 항목을 대체합니다. 이 작업은 되돌릴 수 없습니다.",
   "appSettings_languagePtPt": "포르투갈어(포르투갈)",
   "receivedImage_syntheticBadge": "AI 재구성",
   "appBar_offlineSubtitle": "오프라인 · {name}",
@@ -4309,6 +4380,9 @@
   "chess_squareWhitePiece": "{square}: 백 {piece}",
   "chess_squareBlackPiece": "{square}: 흑 {piece}",
   "backupRestore_bookmarks": "북마크",
+  "backupRestore_messages": "메시지",
+  "backupRestore_itemsHeader": "항목",
+  "backupRestore_selectAll": "모두 선택",
   "appSettings_showCompressionIndicator": "압축 표시",
   "appSettings_showCompressionIndicatorSubtitle": "SMAZ로 압축된 메시지에 아이콘을 표시합니다.",
   "contacts_groupCurrentMembers": "현재 멤버({count})",
@@ -4363,5 +4437,79 @@
   "coordinateMap_title": "위치",
   "coordinate_copyLocation": "위치 복사",
   "coordinate_openInMaps": "지도에서 열기",
-  "coordinate_copied": "위치를 복사했습니다"
+  "coordinate_copied": "위치를 복사했습니다",
+  "repeater_startOta": "OTA 시작",
+  "repeater_startOtaConfirm": "리피터가 OTA 모드로 전환됩니다. 계속하시겠습니까?",
+  "repeater_startOtaSubtitle": "리피터가 OTA 모드로 전환됩니다",
+  "deviceInfo_lastConnectedAgo": "마지막 연결: {time}",
+  "deviceInfo_lastConnectedJustNow": "마지막 연결: 방금",
+  "deviceInfo_storage": "저장 공간",
+  "deviceInfo_storageOf": "/ {total}KB",
+  "deviceInfo_ofMax": "/ {max}",
+  "deviceInfo_volts": "{volts}V",
+  "deviceInfo_device": "장치",
+  "deviceInfo_model": "모델",
+  "deviceInfo_buildDate": "빌드 날짜",
+  "deviceInfo_runningSince": "가동 시작",
+  "deviceInfo_radioClock": "무전기 시계",
+  "deviceInfo_clockBehind": "{duration} 느림",
+  "deviceInfo_clockAhead": "{duration} 빠름",
+  "deviceInfo_clockInSync": "동기화됨",
+  "deviceInfo_connection": "연결",
+  "deviceInfo_link": "연결 방식",
+  "deviceInfo_connectedSince": "연결 시작",
+  "deviceInfo_lastConnected": "마지막 연결",
+  "deviceInfo_signal": "신호",
+  "deviceInfo_dbm": "{dbm} dBm",
+  "deviceInfo_blePin": "블루투스 PIN",
+  "deviceInfo_pinFixed": "고정",
+  "deviceInfo_pinNotFixed": "고정 안 됨",
+  "deviceInfo_pinNotFixedHint": "무작위 또는 123456",
+  "deviceInfo_showPin": "PIN 보기",
+  "deviceInfo_hidePin": "PIN 숨기기",
+  "deviceInfo_frequency": "주파수",
+  "deviceInfo_khz": "{khz} kHz",
+  "deviceInfo_txPower": "송신 전력",
+  "deviceInfo_hashSize": "해시 크기",
+  "deviceInfo_repeat": "반복 모드",
+  "deviceInfo_on": "켬",
+  "deviceInfo_off": "끔",
+  "deviceInfo_airtimeDescription": "무전기 시작 이후 합계",
+  "deviceInfo_transmit": "송신",
+  "deviceInfo_receive": "수신",
+  "deviceInfo_telemetryDescription": "내 무전기에서 읽음, 페이지를 열거나 새로 고칠 때 업데이트",
+  "deviceInfo_asText": "텍스트 형식",
+  "deviceInfo_viewAsText": "텍스트로 보기",
+  "deviceInfo_copied": "장치 정보가 복사되었습니다",
+  "deviceInfo_durationDays": "{days}일 {hours}시간",
+  "deviceInfo_durationHours": "{hours}시간 {minutes}분",
+  "deviceInfo_durationMinutes": "{minutes}분 {seconds}초",
+  "deviceInfo_durationSeconds": "{seconds}초",
+  "deviceInfo_dayTime": "{day} {time}",
+  "deviceInfo_valueWithDetail": "{value} ({detail})",
+  "deviceInfo_app": "앱",
+  "shareContact_title": "연락처 공유",
+  "shareContact_scanHint": "스캔하여 이 연락처 추가",
+  "shareContact_copyKey": "키 복사",
+  "shareContact_shareFailed": "연락처를 공유하지 못했습니다",
+  "shareContact_info": "누군가와 직접 채팅하려면 상대방의 연락처에 내가 있고 내 연락처에도 상대방이 있어야 합니다.",
+  "deviceInfo_signalUpdated": "10초마다 업데이트",
+  "deviceInfo_forSeconds": "{seconds}초",
+  "deviceInfo_forMinutes": "{minutes}분",
+  "deviceInfo_forHours": "{hours, plural, other{{hours}시간}}",
+  "deviceInfo_forDays": "{days, plural, other{{days}일}} {hours, plural, other{{hours}시간}}",
+  "deviceInfo_saved": "장치 정보가 저장되었습니다",
+  "deviceInfo_reportGenerated": "생성 시각",
+  "deviceInfo_protocolVersion": "프로토콜 버전",
+  "deviceInfo_customVars": "사용자 지정 변수",
+  "deviceInfo_maxTxPower": "최대 송신 전력",
+  "deviceInfo_noiseFloor": "잡음 수준",
+  "deviceInfo_lastRssi": "마지막 RSSI",
+  "deviceInfo_lastSnr": "마지막 SNR",
+  "deviceInfo_db": "{db} dB",
+  "deviceInfo_privacy": "개인 정보 보호",
+  "deviceInfo_reportPinNotFixed": "고정 안 됨(무작위 또는 기본값)",
+  "deviceInfo_locationSet": "설정됨",
+  "deviceInfo_locationNotSet": "설정 안 됨",
+  "deviceInfo_forDaysOnly": "{days, plural, other{{days}일}}"
 }

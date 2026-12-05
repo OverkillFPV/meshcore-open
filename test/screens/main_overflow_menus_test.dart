@@ -434,6 +434,7 @@ void main() {
           _l10n.bookmarks_title,
           _l10n.community_manageCommunities,
           _l10n.rxLog_title,
+          _l10n.channels_markAllRead,
           '---',
           connectionLabel,
           _l10n.settings_title,

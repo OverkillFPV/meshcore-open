@@ -103,6 +103,7 @@ A live QR scanner view with instruction text overlay.
   - Names longer than the radio's 31-byte limit are shortened
   - The optional `region_scope` parameter is not applied; set the channel's region manually afterwards
 - Invalid QR: shows an orange error snackbar
+- Valid QR but the add fails (the radio write for a channel, or saving a community): shows a red error snackbar; the scanner stays open
 
 ---
 
@@ -151,16 +152,6 @@ packet for the detail view with copy and clear actions.
 SNR and RSSI values across the app are coloured by where they sit in the LoRa
 operating range (SNR −20…+10 dB, RSSI −120…−20 dBm): green in the top third,
 amber in the middle, red near the sensitivity floor.
-
----
-
-## Chrome Required Screen
-
-### When It Appears
-Automatically shown on web platforms when a non-Chromium browser is detected.
-
-### What the User Sees
-A full-screen informational page explaining that the web client requires Chrome. On web the app connects over USB via Web Serial only; Bluetooth is not available in the browser. No interactive elements — purely informational.
 
 ---
 
@@ -259,7 +250,7 @@ URLs and `meshcore://` URIs in received messages are automatically detected and 
 ## GPX Export
 
 ### How to Access
-Settings → Export section (three options: Export Repeaters, Export Contacts, Export All).
+Settings → Export Data → Contact locations (three options: Repeaters and Rooms, Users / Companions, All contacts).
 
 ### What It Does
 Exports contacts with GPS coordinates to a `.gpx` file via the OS share sheet. Not available on web.
@@ -281,11 +272,17 @@ Users can pinch to scale all chat text up or down within a session.
 ## Background Service (Android)
 
 ### What It Does
-On Android, a foreground service (`background_service.dart`) keeps the BLE connection and message handling alive when the app is in the background. On other platforms this is a no-op.
+On Android, a foreground service (`background_service.dart`) keeps the connection to the radio and message handling alive when the app is in the background. On other platforms this is a no-op.
 
 ### User Impact
 - A persistent notification appears while the service is running
 - Messages are received and retry logic continues even when the app is not in the foreground
+- Swiping the app away from recent apps keeps the link with the radio and the notification while the service runs, so messages keep arriving
+- To stop it, open the app and disconnect. When the service is not running (for example, after you disconnect), swiping the app away closes it as before
+
+### Limits
+- Force stop, a phone restart, or the system ending the app (some phones do this on swipe or to save battery) ends the link. The app does not reconnect on its own; open it to connect again
+- A link that ends while the app is swiped away (USB unplugged, or TCP that cannot reconnect) stops the service; open the app to connect again
 
 ## URL Image Previews
 
