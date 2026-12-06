@@ -156,7 +156,7 @@ A map with a polyline showing the route from your node through repeater hops to 
 - **Red endpoint**: Target contact with known GPS
 - **Magenta endpoint**: Target with guessed position
 
-A bottom panel shows each hop pair with SNR quality icons and total path distance. With **Path byte mode** enabled in App Settings → Messaging, the panel header and the observed-paths summary also show the routing hash byte width (`1B`/`2B`/`3B`) of each path. When multiple observed paths are available, a **Single / Combined** toggle appears at the top of the map. In Combined view, all paths are overlaid; shared segments are highlighted with a white halo and a path count badge appears on shared nodes.
+A bottom panel shows each hop pair with SNR quality icons, the RSSI of the reply received on the last hop, and total path distance. With **Path byte mode** enabled in App Settings → Messaging, the panel header and the observed-paths summary also show the routing hash byte width (`1B`/`2B`/`3B`) of each path. When multiple observed paths are available, a **Single / Combined** toggle appears at the top of the map. In Combined view, all paths are overlaid; shared segments are highlighted with a white halo and a path count badge appears on shared nodes.
 
 Hops are placed outward from your known position (the radio's set/GPS position, or the phone's GPS fix with **Phone GPS path anchor** in App Settings → Messaging). A hop that would sit more than 250 km from the previous placed point is treated as an impossible match and is not drawn.
 

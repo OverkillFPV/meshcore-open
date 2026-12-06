@@ -38,10 +38,15 @@ class PathTraceData {
   final List<double> snrData;
   final Map<String, Contact> pathContacts;
 
+  /// RSSI (dBm) of the reply received on the last hop, when the firmware
+  /// reports it. Null for traces that carry no RSSI byte.
+  final int? rssiDbm;
+
   PathTraceData({
     required this.pathData,
     required this.snrData,
     required this.pathContacts,
+    this.rssiDbm,
   });
 
   /// Routing hash byte width per hop, derived from the hop byte chunks.
@@ -614,12 +619,14 @@ class _PathTraceMapScreenState extends State<PathTraceMapScreen>
       }
       final pathBytes = buffer.readBytes(pathLength);
       final pathData = PathHelper.splitPathBytes(pathBytes, width);
-      // Firmware emits (path_len >> path_sz) hop SNRs plus 1 final SNR (to this node).
+      // Firmware emits (path_len >> path_sz) hop SNRs plus 1 final SNR (to this
+      // node), then a single RSSI byte for that last hop.
       final snrCount = (pathLength ~/ width) + 1;
       List<double> snrData = buffer
           .readBytes(snrCount)
           .map((snr) => snr.toSigned(8).toDouble() / 4)
           .toList();
+      final rssiDbm = buffer.remaining >= 1 ? buffer.readInt8() : null;
 
       setState(() {
         _isLoading = false;
@@ -630,6 +637,7 @@ class _PathTraceMapScreenState extends State<PathTraceMapScreen>
           pathData: pathData,
           snrData: snrData,
           pathContacts: const {},
+          rssiDbm: rssiDbm,
         );
         _mapKey = ValueKey(
           '${context.l10n.pathTrace_you},${pathData.map(PathHelper.formatHopHex).join(',')}',
@@ -786,6 +794,7 @@ class _PathTraceMapScreenState extends State<PathTraceMapScreen>
       pathData: traceData.pathData,
       snrData: traceData.snrData,
       pathContacts: pathContacts,
+      rssiDbm: traceData.rssiDbm,
     );
 
     final (targetPos, targetGuessed) = _resolveTargetContactPosition(
@@ -2000,6 +2009,15 @@ class _PathTraceMapScreenState extends State<PathTraceMapScreen>
                   snrUi.text,
                   style: MeshTheme.mono(fontSize: 12, color: snrUi.color),
                 ),
+                if (index == pathTraceData.pathData.length &&
+                    pathTraceData.rssiDbm != null)
+                  Text(
+                    l10n.chat_rssiChip(pathTraceData.rssiDbm!),
+                    style: MeshTheme.mono(
+                      fontSize: 12,
+                      color: MeshTheme.rssiColor(pathTraceData.rssiDbm),
+                    ),
+                  ),
               ],
             ),
           );
@@ -2065,6 +2083,7 @@ class _PathTraceMapScreenState extends State<PathTraceMapScreen>
                 pathTraceData.snrData[index],
                 connector.currentSf,
               );
+              final isLastHop = index == pathTraceData.snrData.length - 1;
               trailing = Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -2073,6 +2092,14 @@ class _PathTraceMapScreenState extends State<PathTraceMapScreen>
                     snrUi.text,
                     style: MeshTheme.mono(fontSize: 12, color: snrUi.color),
                   ),
+                  if (isLastHop && pathTraceData.rssiDbm != null)
+                    Text(
+                      l10n.chat_rssiChip(pathTraceData.rssiDbm!),
+                      style: MeshTheme.mono(
+                        fontSize: 12,
+                        color: MeshTheme.rssiColor(pathTraceData.rssiDbm),
+                      ),
+                    ),
                 ],
               );
             }

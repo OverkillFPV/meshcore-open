@@ -823,4 +823,46 @@ void main() {
       expect(find.textContaining('Unknown Repeater'), findsNothing);
     },
   );
+
+  testWidgets('PathTraceMapScreen shows RSSI on the last hop of a trace', (
+    tester,
+  ) async {
+    final connector = _FakeMeshCoreConnector(
+      selfLat: 33.4484,
+      selfLon: -112.0740,
+    );
+
+    final screen = PathTraceMapScreen(
+      title: 'Trace With RSSI',
+      path: Uint8List.fromList([0x48, 0x53]),
+      pathHashByteWidth: 1,
+    );
+
+    await tester.pumpWidget(_buildTestApp(connector: connector, child: screen));
+    await tester.pump();
+
+    final tag = connector.sentFrames.first.sublist(1, 5);
+
+    // Same layout as the parsed-frame tests, with one trailing RSSI byte
+    // (-80 dBm, signed int8 = 0xB0) after the SNR array.
+    final pushTraceFrame = Uint8List(18);
+    pushTraceFrame[0] = pushCodeTraceData;
+    pushTraceFrame[1] = 0;
+    pushTraceFrame[2] = 2;
+    pushTraceFrame[3] = 0;
+    pushTraceFrame.setRange(4, 8, tag);
+    pushTraceFrame.setRange(12, 14, [0x48, 0x53]);
+    pushTraceFrame.setRange(14, 17, [12, 16, 20]);
+    pushTraceFrame[17] = 0xB0; // -80 dBm
+
+    connector.emitFrame(pushTraceFrame);
+    for (int i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+
+    await tester.tap(find.byIcon(Icons.open_in_full));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('-80dBm'), findsOneWidget);
+  });
 }
