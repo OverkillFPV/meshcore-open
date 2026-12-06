@@ -2155,7 +2155,7 @@
   "@login_resume": {
     "description": "Button that re-sends the login on the repeater's current path, skipping discovery"
   },
-  "login_resumeTooltip": "Sends the login on the current path and skips discovery — resumes an existing login on the same path.",
+  "login_resumeTooltip": "Uses the current path and takes the existing login session as live — no login is sent.",
   "common_reload": "Reload",
   "common_clear": "Clear",
   "common_reset": "Reset",

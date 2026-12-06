@@ -130,104 +130,119 @@ class _RoomLoginDialogState extends State<RoomLoginDialog> {
           ? resolvePathSelection(room)
           : await _connector.preparePathForContactSend(room);
       if (!mounted) return;
-      if (resume) {
-        // Resume keeps the room's current path: no discovery, no rotation,
-        // no re-selection — the login rides the existing session.
-        await _applyPathSelection(room, fixedSelection!);
-        if (!mounted) return;
-      }
-      final loginFrame = buildSendLoginFrame(room.publicKey, password);
-      final responseBytes = loginFrame.length > maxFrameSize
-          ? loginFrame.length
-          : maxFrameSize;
-      final directRetries = autoMode
-          ? context.read<AppSettingsService>().settings.directRetries
-          : 0;
-      final recentSelections = <PathSelection>[];
-      appLogger.info(
-        'Login routing: ${autoMode ? "auto (${firstHops.length} discovered first hops${targetHeardDirect ? ", target heard direct" : ""})" : "manual"}',
-        tag: 'RoomLogin',
-      );
+
       bool? loginResult;
       bool isAdmin = false;
-      var timeouts = 0;
-      for (int attempt = 0; attempt < _maxAttempts; attempt++) {
+
+      if (resume) {
+        // Resume: the room already has the companion in its ACL with a
+        // good path, so the current path is applied and the session is
+        // taken as live. No CMD_SEND_LOGIN is sent.
+        await _applyPathSelection(room, fixedSelection!);
         if (!mounted) return;
-        setState(() {
-          _currentAttempt = attempt + 1;
-        });
-
-        PathSelection selection;
-        if (autoMode) {
-          selection = _connector.selectAutoLoginPath(
-            room,
-            attemptIndex: attempt,
-            directRetries: directRetries,
-            recentSelections: recentSelections,
-            discoveredFirstHops: firstHops,
-            targetHeardDirect: targetHeardDirect,
-          );
-          recentSelections.add(selection);
-          await _applyPathSelection(room, selection);
-        } else {
-          selection = fixedSelection!;
-        }
-        final selectionLabel = selection.useFlood
-            ? 'flood'
-            : selection.hopCount == 0
-            ? 'direct'
-            : '${selection.hopCount} hops';
-
-        final pathLengthValue = selection.useFlood ? -1 : selection.hopCount;
-        final timeoutMs = _connector.calculateTimeout(
-          pathLength: pathLengthValue,
-          messageBytes: responseBytes,
-        );
-        final timeoutSeconds = (timeoutMs / 1000).ceil();
-        final timeout = Duration(milliseconds: timeoutMs + 2000);
         appLogger.info(
-          'Sending login attempt ${attempt + 1}/$_maxAttempts via $selectionLabel',
+          'Login resumed for ${room.name} on the current path',
           tag: 'RoomLogin',
         );
-        await _connector.sendFrame(loginFrame);
-
-        (loginResult, isAdmin) = await _awaitLoginResponse(timeout);
-        _connector.recordRepeaterPathResult(
-          room,
-          selection,
-          loginResult == true,
-          null,
-        );
-        if (loginResult == true) {
-          appLogger.info('Login succeeded for ${room.name}', tag: 'RoomLogin');
-          break;
-        }
-        if (loginResult == false) {
-          appLogger.warn('Login failed for ${room.name}', tag: 'RoomLogin');
-          throw Exception('Wrong password or node is unreachable');
-        }
-        appLogger.warn(
-          'Login attempt ${attempt + 1} timed out after ${timeoutSeconds}s',
+        loginResult = true;
+        isAdmin = true;
+      } else {
+        final loginFrame = buildSendLoginFrame(room.publicKey, password);
+        final responseBytes = loginFrame.length > maxFrameSize
+            ? loginFrame.length
+            : maxFrameSize;
+        final directRetries = autoMode
+            ? context.read<AppSettingsService>().settings.directRetries
+            : 0;
+        final recentSelections = <PathSelection>[];
+        appLogger.info(
+          'Login routing: ${autoMode ? "auto (${firstHops.length} discovered first hops${targetHeardDirect ? ", target heard direct" : ""})" : "manual"}',
           tag: 'RoomLogin',
         );
-        timeouts++;
-        if (autoMode && timeouts == 2 && discoveryPasses < 2) {
-          discoveryPasses = 2;
-          setState(() => _isDiscovering = true);
-          final (hops, direct) = await _connector.discoverLoginFirstHops(room);
+        var timeouts = 0;
+        for (int attempt = 0; attempt < _maxAttempts; attempt++) {
           if (!mounted) return;
-          setState(() => _isDiscovering = false);
-          firstHops.addAll(hops);
-          targetHeardDirect = targetHeardDirect || direct;
+          setState(() {
+            _currentAttempt = attempt + 1;
+          });
+
+          PathSelection selection;
+          if (autoMode) {
+            selection = _connector.selectAutoLoginPath(
+              room,
+              attemptIndex: attempt,
+              directRetries: directRetries,
+              recentSelections: recentSelections,
+              discoveredFirstHops: firstHops,
+              targetHeardDirect: targetHeardDirect,
+            );
+            recentSelections.add(selection);
+            await _applyPathSelection(room, selection);
+          } else {
+            selection = fixedSelection!;
+          }
+          final selectionLabel = selection.useFlood
+              ? 'flood'
+              : selection.hopCount == 0
+              ? 'direct'
+              : '${selection.hopCount} hops';
+
+          final pathLengthValue = selection.useFlood ? -1 : selection.hopCount;
+          final timeoutMs = _connector.calculateTimeout(
+            pathLength: pathLengthValue,
+            messageBytes: responseBytes,
+          );
+          final timeoutSeconds = (timeoutMs / 1000).ceil();
+          final timeout = Duration(milliseconds: timeoutMs + 2000);
           appLogger.info(
-            'Second discovery pass: ${hops.length} heard repeaters as first hops',
+            'Sending login attempt ${attempt + 1}/$_maxAttempts via $selectionLabel',
             tag: 'RoomLogin',
           );
-        }
-      }
+          await _connector.sendFrame(loginFrame);
 
-      if (loginResult == null) {
-        appLogger.warn('Login timed out for ${room.name}', tag: 'RoomLogin');
+          (loginResult, isAdmin) = await _awaitLoginResponse(timeout);
+          _connector.recordRepeaterPathResult(
+            room,
+            selection,
+            loginResult == true,
+            null,
+          );
+          if (loginResult == true) {
+            appLogger.info(
+              'Login succeeded for ${room.name}',
+              tag: 'RoomLogin',
+            );
+            break;
+          }
+          if (loginResult == false) {
+            appLogger.warn('Login failed for ${room.name}', tag: 'RoomLogin');
+            throw Exception('Wrong password or node is unreachable');
+          }
+          appLogger.warn(
+            'Login attempt ${attempt + 1} timed out after ${timeoutSeconds}s',
+            tag: 'RoomLogin',
+          );
+          timeouts++;
+          if (autoMode && timeouts == 2 && discoveryPasses < 2) {
+            discoveryPasses = 2;
+            setState(() => _isDiscovering = true);
+            final (hops, direct) = await _connector.discoverLoginFirstHops(
+              room,
+            );
+            if (!mounted) return;
+            setState(() => _isDiscovering = false);
+            firstHops.addAll(hops);
+            targetHeardDirect = targetHeardDirect || direct;
+            appLogger.info(
+              'Second discovery pass: ${hops.length} heard repeaters as first hops',
+              tag: 'RoomLogin',
+            );
+          }
+        }
+
+        if (loginResult == null) {
+          appLogger.warn('Login timed out for ${room.name}', tag: 'RoomLogin');
+        }
       }
 
       if (loginResult != true) {

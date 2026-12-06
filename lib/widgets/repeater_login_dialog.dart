@@ -139,115 +139,125 @@ class _RepeaterLoginDialogState extends State<RepeaterLoginDialog> {
           ? resolvePathSelection(repeater)
           : await _connector.preparePathForContactSend(repeater);
       if (!mounted) return;
-      if (resume) {
-        // Resume keeps the repeater's current path: no discovery, no
-        // rotation, no re-selection — the login rides the existing session.
-        await _applyPathSelection(repeater, fixedSelection!);
-        if (!mounted) return;
-      }
-      final loginFrame = buildSendLoginFrame(repeater.publicKey, password);
-      final responseBytes = loginFrame.length > maxFrameSize
-          ? loginFrame.length
-          : maxFrameSize;
-      final directRetries = autoMode
-          ? context.read<AppSettingsService>().settings.directRetries
-          : 0;
-      final recentSelections = <PathSelection>[];
-      appLogger.info(
-        'Login routing: ${autoMode ? "auto (${firstHops.length} discovered first hops${targetHeardDirect ? ", target heard direct" : ""})" : "manual"}',
-        tag: 'RepeaterLogin',
-      );
+
       bool? loginResult;
       bool isAdmin = false;
-      var timeouts = 0;
-      for (int attempt = 0; attempt < _maxAttempts; attempt++) {
+
+      if (resume) {
+        // Resume: the repeater already has the companion in its ACL with a
+        // good path, so the current path is applied and the session is
+        // taken as live. No CMD_SEND_LOGIN is sent.
+        await _applyPathSelection(repeater, fixedSelection!);
         if (!mounted) return;
-        setState(() {
-          _currentAttempt = attempt + 1;
-        });
-
-        PathSelection selection;
-        if (autoMode) {
-          selection = _connector.selectAutoLoginPath(
-            repeater,
-            attemptIndex: attempt,
-            directRetries: directRetries,
-            recentSelections: recentSelections,
-            discoveredFirstHops: firstHops,
-            targetHeardDirect: targetHeardDirect,
-          );
-          recentSelections.add(selection);
-          await _applyPathSelection(repeater, selection);
-        } else {
-          selection = fixedSelection!;
-        }
-        final selectionLabel = selection.useFlood
-            ? 'flood'
-            : selection.hopCount == 0
-            ? 'direct'
-            : '${selection.hopCount} hops';
-
-        final pathLengthValue = selection.useFlood ? -1 : selection.hopCount;
-        final timeoutMs = _connector.calculateTimeout(
-          pathLength: pathLengthValue,
-          messageBytes: responseBytes,
-        );
-        final timeoutSeconds = (timeoutMs / 1000).ceil();
-        final timeout = Duration(milliseconds: timeoutMs + 2000);
         appLogger.info(
-          'Sending login attempt ${attempt + 1}/$_maxAttempts via $selectionLabel',
+          'Login resumed for ${repeater.name} on the current path',
           tag: 'RepeaterLogin',
         );
-        await _connector.sendFrame(loginFrame);
-
-        (loginResult, isAdmin) = await _awaitLoginResponse(timeout);
-        _connector.recordRepeaterPathResult(
-          repeater,
-          selection,
-          loginResult == true,
-          null,
-        );
-        if (loginResult == true) {
-          appLogger.info(
-            'Login succeeded for ${repeater.name}',
-            tag: 'RepeaterLogin',
-          );
-          break;
-        }
-        if (loginResult == false) {
-          appLogger.warn(
-            'Login failed for ${repeater.name}',
-            tag: 'RepeaterLogin',
-          );
-          break;
-        }
-        appLogger.warn(
-          'Login attempt ${attempt + 1} timed out after ${timeoutSeconds}s',
+        loginResult = true;
+        isAdmin = true;
+      } else {
+        final loginFrame = buildSendLoginFrame(repeater.publicKey, password);
+        final responseBytes = loginFrame.length > maxFrameSize
+            ? loginFrame.length
+            : maxFrameSize;
+        final directRetries = autoMode
+            ? context.read<AppSettingsService>().settings.directRetries
+            : 0;
+        final recentSelections = <PathSelection>[];
+        appLogger.info(
+          'Login routing: ${autoMode ? "auto (${firstHops.length} discovered first hops${targetHeardDirect ? ", target heard direct" : ""})" : "manual"}',
           tag: 'RepeaterLogin',
         );
-        timeouts++;
-        if (autoMode && timeouts == 2 && discoveryPasses < 2) {
-          discoveryPasses = 2;
-          setState(() => _isDiscovering = true);
-          final (hops, direct) = await _connector.discoverLoginFirstHops(
-            repeater,
-          );
+        var timeouts = 0;
+        for (int attempt = 0; attempt < _maxAttempts; attempt++) {
           if (!mounted) return;
-          setState(() => _isDiscovering = false);
-          firstHops.addAll(hops);
-          targetHeardDirect = targetHeardDirect || direct;
+          setState(() {
+            _currentAttempt = attempt + 1;
+          });
+
+          PathSelection selection;
+          if (autoMode) {
+            selection = _connector.selectAutoLoginPath(
+              repeater,
+              attemptIndex: attempt,
+              directRetries: directRetries,
+              recentSelections: recentSelections,
+              discoveredFirstHops: firstHops,
+              targetHeardDirect: targetHeardDirect,
+            );
+            recentSelections.add(selection);
+            await _applyPathSelection(repeater, selection);
+          } else {
+            selection = fixedSelection!;
+          }
+          final selectionLabel = selection.useFlood
+              ? 'flood'
+              : selection.hopCount == 0
+              ? 'direct'
+              : '${selection.hopCount} hops';
+
+          final pathLengthValue = selection.useFlood ? -1 : selection.hopCount;
+          final timeoutMs = _connector.calculateTimeout(
+            pathLength: pathLengthValue,
+            messageBytes: responseBytes,
+          );
+          final timeoutSeconds = (timeoutMs / 1000).ceil();
+          final timeout = Duration(milliseconds: timeoutMs + 2000);
           appLogger.info(
-            'Second discovery pass: ${hops.length} heard repeaters as first hops',
+            'Sending login attempt ${attempt + 1}/$_maxAttempts via $selectionLabel',
+            tag: 'RepeaterLogin',
+          );
+          await _connector.sendFrame(loginFrame);
+
+          (loginResult, isAdmin) = await _awaitLoginResponse(timeout);
+          _connector.recordRepeaterPathResult(
+            repeater,
+            selection,
+            loginResult == true,
+            null,
+          );
+          if (loginResult == true) {
+            appLogger.info(
+              'Login succeeded for ${repeater.name}',
+              tag: 'RepeaterLogin',
+            );
+            break;
+          }
+          if (loginResult == false) {
+            appLogger.warn(
+              'Login failed for ${repeater.name}',
+              tag: 'RepeaterLogin',
+            );
+            break;
+          }
+          appLogger.warn(
+            'Login attempt ${attempt + 1} timed out after ${timeoutSeconds}s',
+            tag: 'RepeaterLogin',
+          );
+          timeouts++;
+          if (autoMode && timeouts == 2 && discoveryPasses < 2) {
+            discoveryPasses = 2;
+            setState(() => _isDiscovering = true);
+            final (hops, direct) = await _connector.discoverLoginFirstHops(
+              repeater,
+            );
+            if (!mounted) return;
+            setState(() => _isDiscovering = false);
+            firstHops.addAll(hops);
+            targetHeardDirect = targetHeardDirect || direct;
+            appLogger.info(
+              'Second discovery pass: ${hops.length} heard repeaters as first hops',
+              tag: 'RepeaterLogin',
+            );
+          }
+        }
+
+        if (loginResult == null) {
+          appLogger.warn(
+            'Login timed out for ${repeater.name}',
             tag: 'RepeaterLogin',
           );
         }
-      }
-
-      if (loginResult == null) {
-        appLogger.warn(
-          'Login timed out for ${repeater.name}',
-          tag: 'RepeaterLogin',
-        );
       }
 
       if (loginResult != true) {

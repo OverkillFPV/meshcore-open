@@ -3937,7 +3937,7 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get login_resumeTooltip =>
-      'Sends the login on the current path and skips discovery — resumes an existing login on the same path.';
+      'Uses the current path and takes the existing login session as live — no login is sent.';
 
   @override
   String get common_reload => 'Odśwież';

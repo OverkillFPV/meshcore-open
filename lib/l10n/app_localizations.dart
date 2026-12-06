@@ -6729,7 +6729,7 @@ abstract class AppLocalizations {
   /// No description provided for @login_resumeTooltip.
   ///
   /// In en, this message translates to:
-  /// **'Sends the login on the current path and skips discovery — resumes an existing login on the same path.'**
+  /// **'Uses the current path and takes the existing login session as live — no login is sent.'**
   String get login_resumeTooltip;
 
   /// No description provided for @common_reload.
