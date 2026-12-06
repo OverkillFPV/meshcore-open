@@ -168,7 +168,7 @@ The bottom panel also provides **packet animation controls**:
 - A live **"Hop x of y · from → to"** label that tracks the active segment
 
 ### How It Works
-Sends a trace request frame over the mesh. The repeater network traces the path hop-by-hop and returns per-hop SNR data. For hops without GPS, positions are inferred by averaging GPS coordinates of contacts sharing that last-hop prefix.
+Sends a trace request frame over the mesh. The repeater network traces the path hop-by-hop and returns per-hop SNR data. The last hop's RSSI is read from the raw packet the radio logs when the trace reply floods back to you, not from the trace frame itself. For hops without GPS, positions are inferred by averaging GPS coordinates of contacts sharing that last-hop prefix.
 
 ---
 
@@ -213,6 +213,31 @@ A full-screen map with a draggable bottom sheet listing every point:
 - **96 rays** are cast around each antenna using the same terrain and refraction maths as Line of Sight; each ray reaches the farthest point still clear of terrain shadows, capped at a nominal coverage radius of 25–50 km depending on antenna height
 - Terrain elevation is fetched from the Open-Meteo API in batches of up to 100 points, cached 24 hours
 - Changing the antenna height re-runs the estimate after a short delay
+
+---
+
+## RSSI Triangulation
+
+### How to Access
+From the main map, open the overflow menu (⋮) and tap **RSSI Triangulation**.
+
+### What the User Sees
+A survey map for hunting a node whose position is unknown:
+- **Target picker** — choose the node you are looking for from your contacts
+- **Add point at my location** (button) — the app pings the target several times (3/5/8), averages the ping RSSI, and saves the point at your GPS position as soon as it is captured
+- **Long-press / right-click the map** — add a point by typing a measured RSSI (dBm) for nodes that do not answer pings
+- **Test points** are drawn as circles coloured by average RSSI, with faint rings showing the free-space distance of each reading
+- **Peak marker** (red) — the strongest candidate position for the target
+- **Yellow area** — the cells holding 50% of the likelihood mass; **blue area** — 90% of the mass (overlap summaries, not calibrated probability bounds)
+- **Saved surveys** — each survey (target + points) persists automatically and is listed for re-opening
+
+### Key Interactions
+- Each new point triggers a re-solve; the **Solve** button re-runs on demand
+- Settings: pings per point, TX power (assumed target power), sigma (measurement softness), search area (0.5–5 km), grid resolution (21/41/61), and terrain/building toggles
+- **Terrain aware**: every candidate position is scored with free-space loss plus Bullington terrain diffraction (4/3 effective Earth) using Open-Meteo elevations; candidates behind a ridge from a test point score worse
+- **Building aware**: building footprints from OpenStreetMap (Overpass API) add clutter attenuation to paths crossing them, cached per area
+- Repeaters and sensors answer the pings (DISCOVER_REQ); other node types need typed RSSI readings
+- At least 3 measured points are needed; more spread-out points sharpen the peak
 
 ---
 

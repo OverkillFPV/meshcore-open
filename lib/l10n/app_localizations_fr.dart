@@ -3899,6 +3899,16 @@ class AppLocalizationsFr extends AppLocalizations {
       'Connexion échouée. Soit le mot de passe est incorrect, soit le relais est injoignable.';
 
   @override
+  String get login_discovering => 'Discovering repeaters…';
+
+  @override
+  String get login_resume => 'Resume';
+
+  @override
+  String get login_resumeTooltip =>
+      'Sends the login on the current path and skips discovery — resumes an existing login on the same path.';
+
+  @override
   String get common_reload => 'Recharger';
 
   @override
@@ -8640,6 +8650,136 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get coverageHideRepeaters => 'Masquer les répéteurs';
+
+  @override
+  String get map_rssiTriangulation => 'RSSI Triangulation';
+
+  @override
+  String get map_rssiTriangulationScreenTitle => 'RSSI Triangulation';
+
+  @override
+  String get rssiTriPickTarget => 'Select target node';
+
+  @override
+  String get rssiTriNoContacts => 'No contacts available';
+
+  @override
+  String get rssiTriNewSurvey => 'New survey';
+
+  @override
+  String get rssiTriAddFromGps => 'Add point at my location';
+
+  @override
+  String get rssiTriAddHint =>
+      'Add test points; each ping set is averaged and saved, then the survey solves for the likely target area.';
+
+  @override
+  String get rssiTriLocationFailed =>
+      'No GPS fix. Long-press the map to add a point with a typed RSSI reading.';
+
+  @override
+  String rssiTriPinging(Object done, Object total) {
+    return 'Pinging target… ping $done of $total';
+  }
+
+  @override
+  String get rssiTriPingNoReply =>
+      'No replies from the target. Repeaters and sensors answer pings; use a typed RSSI reading for other nodes.';
+
+  @override
+  String rssiTriPingCountValue(int count) {
+    return '$count pings';
+  }
+
+  @override
+  String rssiTriPointLabel(int index) {
+    return 'Point $index';
+  }
+
+  @override
+  String rssiTriPointStats(
+    String coords,
+    String rssi,
+    int count,
+    String spread,
+  ) {
+    return '$coords • avg $rssi dBm • $count pings • spread $spread dB';
+  }
+
+  @override
+  String rssiTriPointManual(String coords, String rssi) {
+    return '$coords • $rssi dBm (typed)';
+  }
+
+  @override
+  String get rssiTriRepintTooltip => 'Re-ping this point';
+
+  @override
+  String get rssiTriMeasuredRssiTitle => 'Measured RSSI';
+
+  @override
+  String get rssiTriMeasuredRssiHint => 'RSSI (dBm)';
+
+  @override
+  String rssiTriMeasuredPoints(int count) {
+    return '$count measured points';
+  }
+
+  @override
+  String get rssiTriNeedPoints =>
+      'At least 3 measured points are needed to solve.';
+
+  @override
+  String get rssiTriSolving => 'Solving triangulation…';
+
+  @override
+  String get rssiTriSolve => 'Solve';
+
+  @override
+  String rssiTriPeak(String lat, String lon) {
+    return 'Peak: $lat, $lon';
+  }
+
+  @override
+  String rssiTriTxPower(int value) {
+    return 'TX power: $value dBm';
+  }
+
+  @override
+  String rssiTriSigma(int value) {
+    return 'Sigma: $value dB';
+  }
+
+  @override
+  String get rssiTriTerrainToggle => 'Terrain';
+
+  @override
+  String get rssiTriBuildingsToggle => 'Buildings';
+
+  @override
+  String get rssiTriLegendPeak => 'Peak';
+
+  @override
+  String get rssiTriLegendCore => '50% area';
+
+  @override
+  String get rssiTriLegendWide => '90% area';
+
+  @override
+  String get rssiTriLegendPoints => 'Test point';
+
+  @override
+  String get rssiTriSavedSessions => 'Saved surveys';
+
+  @override
+  String rssiTriSessionSummary(int points, String date) {
+    return '$points points • $date';
+  }
+
+  @override
+  String rssiTriRunFailed(String error) {
+    return 'Triangulation failed: $error';
+  }
 
   @override
   String get modelDownload_notDownloaded => 'Non téléchargé';

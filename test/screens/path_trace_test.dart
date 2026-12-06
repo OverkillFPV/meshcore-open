@@ -841,11 +841,43 @@ void main() {
     await tester.pumpWidget(_buildTestApp(connector: connector, child: screen));
     await tester.pump();
 
-    final tag = connector.sentFrames.first.sublist(1, 5);
+    final tag = connector.sentFrames.first.sublist(2, 6);
 
-    // Same layout as the parsed-frame tests, with one trailing RSSI byte
-    // (-80 dBm, signed int8 = 0xB0) after the SNR array.
-    final pushTraceFrame = Uint8List(18);
+    // respCodeSent (6) with the trace tag.
+    final respCodeSentFrame = Uint8List(10);
+    respCodeSentFrame[0] = respCodeSent;
+    respCodeSentFrame[1] = 0;
+    respCodeSentFrame.setRange(2, 6, tag);
+    respCodeSentFrame[6] = 0x88;
+    respCodeSentFrame[7] = 0x13;
+    respCodeSentFrame[8] = 0x00;
+    respCodeSentFrame[9] = 0x00;
+    connector.emitFrame(respCodeSentFrame);
+    await tester.pump();
+
+    // PUSH_CODE_LOG_RX_DATA logging the flooded TRACE reply, carrying the
+    // RSSI the radio measured on receipt (-80 dBm = 0xB0):
+    // [0x88][snr int8][rssi int8][raw packet...]
+    // raw packet: [header][transport x4][pathLenRaw][path x2][TRACE payload]
+    // TRACE payload: [path_len][flags][tag x4][auth x4][path x2][snr x3]
+    final logRx = Uint8List(3 + 1 + 4 + 1 + 2 + 15);
+    logRx[0] = pushCodeLogRxData;
+    logRx[1] = 8; // snr (unused for the RSSI read)
+    logRx[2] = 0xB0; // -80 dBm
+    logRx[3] =
+        0x24; // header: route 0 (transport flood) + payload type 9 (TRACE)
+    logRx[8] = 2; // pathLenRaw: 2 hops, 1-byte width
+    logRx.setRange(9, 11, [0x48, 0x53]);
+    logRx[11] = 2; // payload path_len
+    logRx[12] = 0; // payload flags
+    logRx.setRange(13, 17, tag); // payload tag
+    logRx.setRange(21, 23, [0x48, 0x53]); // payload path
+    logRx.setRange(23, 26, [12, 16, 20]); // payload snr
+    connector.emitFrame(logRx);
+    await tester.pump();
+
+    // PUSH_CODE_TRACE_DATA (0x89) with the same tag, no RSSI byte.
+    final pushTraceFrame = Uint8List(17);
     pushTraceFrame[0] = pushCodeTraceData;
     pushTraceFrame[1] = 0;
     pushTraceFrame[2] = 2;
@@ -853,8 +885,6 @@ void main() {
     pushTraceFrame.setRange(4, 8, tag);
     pushTraceFrame.setRange(12, 14, [0x48, 0x53]);
     pushTraceFrame.setRange(14, 17, [12, 16, 20]);
-    pushTraceFrame[17] = 0xB0; // -80 dBm
-
     connector.emitFrame(pushTraceFrame);
     for (int i = 0; i < 5; i++) {
       await tester.pump(const Duration(milliseconds: 100));

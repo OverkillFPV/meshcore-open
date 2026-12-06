@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:provider/provider.dart';
 import '../l10n/l10n.dart';
 import '../models/contact.dart';
+import '../models/path_selection.dart';
 import '../l10n/contact_localization.dart';
 import '../services/app_settings_service.dart';
 import '../services/storage_service.dart';
@@ -73,6 +74,7 @@ class _RoomLoginDialogState extends State<RoomLoginDialog> {
   }
 
   bool _isLoggingIn = false;
+  bool _isDiscovering = false;
 
   int _resolveRepeaterIndex = -1;
 
@@ -92,7 +94,7 @@ class _RoomLoginDialogState extends State<RoomLoginDialog> {
     return connector.contacts[_resolveRepeaterIndex];
   }
 
-  Future<void> _handleLogin() async {
+  Future<void> _handleLogin({bool resume = false}) async {
     if (_isLoggingIn) return;
     if (!ensureRadioConnected(context)) return;
 
@@ -105,40 +107,97 @@ class _RoomLoginDialogState extends State<RoomLoginDialog> {
       final password = _passwordController.text;
       final room = _resolveRepeater(_connector);
       appLogger.info(
-        'Login started for ${room.name} (${room.publicKeyHex})',
+        'Login started${resume ? " (resume)" : ""} for ${room.name} (${room.publicKeyHex})',
         tag: 'RoomLogin',
       );
-      final selection = await _connector.preparePathForContactSend(room);
+      final autoMode = room.pathOverride == null && !resume;
+      final firstHops = <String>{};
+      var targetHeardDirect = false;
+      var discoveryPasses = 0;
+      if (autoMode) {
+        setState(() => _isDiscovering = true);
+        final (hops, direct) = await _connector.discoverLoginFirstHops(room);
+        firstHops.addAll(hops);
+        targetHeardDirect = direct;
+        discoveryPasses = 1;
+        if (!mounted) return;
+        setState(() => _isDiscovering = false);
+      }
+
+      final fixedSelection = autoMode
+          ? null
+          : resume
+          ? resolvePathSelection(room)
+          : await _connector.preparePathForContactSend(room);
+      if (!mounted) return;
+      if (resume) {
+        // Resume keeps the room's current path: no discovery, no rotation,
+        // no re-selection — the login rides the existing session.
+        await _applyPathSelection(room, fixedSelection!);
+        if (!mounted) return;
+      }
       final loginFrame = buildSendLoginFrame(room.publicKey, password);
-      final pathLengthValue = selection.useFlood ? -1 : selection.hopCount;
       final responseBytes = loginFrame.length > maxFrameSize
           ? loginFrame.length
           : maxFrameSize;
-      final timeoutMs = _connector.calculateTimeout(
-        pathLength: pathLengthValue,
-        messageBytes: responseBytes,
+      final directRetries = autoMode
+          ? context.read<AppSettingsService>().settings.directRetries
+          : 0;
+      final recentSelections = <PathSelection>[];
+      appLogger.info(
+        'Login routing: ${autoMode ? "auto (${firstHops.length} discovered first hops${targetHeardDirect ? ", target heard direct" : ""})" : "manual"}',
+        tag: 'RoomLogin',
       );
-      final timeoutSeconds = (timeoutMs / 1000).ceil();
-      final timeout = Duration(milliseconds: timeoutMs + 2000);
-      final selectionLabel = selection.useFlood
-          ? 'flood'
-          : '${selection.hopCount} hops';
-      appLogger.info('Login routing: $selectionLabel', tag: 'RoomLogin');
       bool? loginResult;
       bool isAdmin = false;
+      var timeouts = 0;
       for (int attempt = 0; attempt < _maxAttempts; attempt++) {
         if (!mounted) return;
         setState(() {
           _currentAttempt = attempt + 1;
         });
 
+        PathSelection selection;
+        if (autoMode) {
+          selection = _connector.selectAutoLoginPath(
+            room,
+            attemptIndex: attempt,
+            directRetries: directRetries,
+            recentSelections: recentSelections,
+            discoveredFirstHops: firstHops,
+            targetHeardDirect: targetHeardDirect,
+          );
+          recentSelections.add(selection);
+          await _applyPathSelection(room, selection);
+        } else {
+          selection = fixedSelection!;
+        }
+        final selectionLabel = selection.useFlood
+            ? 'flood'
+            : selection.hopCount == 0
+            ? 'direct'
+            : '${selection.hopCount} hops';
+
+        final pathLengthValue = selection.useFlood ? -1 : selection.hopCount;
+        final timeoutMs = _connector.calculateTimeout(
+          pathLength: pathLengthValue,
+          messageBytes: responseBytes,
+        );
+        final timeoutSeconds = (timeoutMs / 1000).ceil();
+        final timeout = Duration(milliseconds: timeoutMs + 2000);
         appLogger.info(
-          'Sending login attempt ${attempt + 1}/$_maxAttempts',
+          'Sending login attempt ${attempt + 1}/$_maxAttempts via $selectionLabel',
           tag: 'RoomLogin',
         );
         await _connector.sendFrame(loginFrame);
 
         (loginResult, isAdmin) = await _awaitLoginResponse(timeout);
+        _connector.recordRepeaterPathResult(
+          room,
+          selection,
+          loginResult == true,
+          null,
+        );
         if (loginResult == true) {
           appLogger.info('Login succeeded for ${room.name}', tag: 'RoomLogin');
           break;
@@ -151,16 +210,24 @@ class _RoomLoginDialogState extends State<RoomLoginDialog> {
           'Login attempt ${attempt + 1} timed out after ${timeoutSeconds}s',
           tag: 'RoomLogin',
         );
+        timeouts++;
+        if (autoMode && timeouts == 2 && discoveryPasses < 2) {
+          discoveryPasses = 2;
+          setState(() => _isDiscovering = true);
+          final (hops, direct) = await _connector.discoverLoginFirstHops(room);
+          if (!mounted) return;
+          setState(() => _isDiscovering = false);
+          firstHops.addAll(hops);
+          targetHeardDirect = targetHeardDirect || direct;
+          appLogger.info(
+            'Second discovery pass: ${hops.length} heard repeaters as first hops',
+            tag: 'RoomLogin',
+          );
+        }
       }
 
       if (loginResult == null) {
         appLogger.warn('Login timed out for ${room.name}', tag: 'RoomLogin');
-      }
-
-      if (loginResult == true) {
-        _connector.recordRepeaterPathResult(room, selection, true, null);
-      } else {
-        _connector.recordRepeaterPathResult(room, selection, false, null);
       }
 
       if (loginResult != true) {
@@ -193,6 +260,21 @@ class _RoomLoginDialogState extends State<RoomLoginDialog> {
           backgroundColor: Theme.of(context).colorScheme.error,
         );
       }
+    }
+  }
+
+  Future<void> _applyPathSelection(
+    Contact room,
+    PathSelection selection,
+  ) async {
+    if (selection.useFlood) {
+      await _connector.clearContactPath(room);
+    } else {
+      await _connector.setContactPath(
+        room,
+        Uint8List.fromList(selection.pathBytes),
+        selection.hopCount,
+      );
     }
   }
 
@@ -461,17 +543,30 @@ class _RoomLoginDialogState extends State<RoomLoginDialog> {
                     ),
                   ),
                   const SizedBox(width: 12),
-                  Text(l10n.login_attempt(_currentAttempt, _maxAttempts)),
+                  Text(
+                    _isDiscovering
+                        ? l10n.login_discovering
+                        : l10n.login_attempt(_currentAttempt, _maxAttempts),
+                  ),
                 ],
               ),
             ),
           )
-        else
+        else ...[
+          Tooltip(
+            message: l10n.login_resumeTooltip,
+            child: OutlinedButton.icon(
+              onPressed: _isLoading ? null : () => _handleLogin(resume: true),
+              icon: const Icon(Icons.play_arrow, size: 18),
+              label: Text(l10n.login_resume),
+            ),
+          ),
           FilledButton.icon(
-            onPressed: _isLoading ? null : _handleLogin,
+            onPressed: _isLoading ? null : () => _handleLogin(),
             icon: const Icon(Icons.login, size: 18),
             label: Text(l10n.login_login),
           ),
+        ],
       ],
     );
   }

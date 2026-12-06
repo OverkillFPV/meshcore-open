@@ -7,6 +7,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:meshcore_open/connector/meshcore_connector.dart';
 import 'package:meshcore_open/connector/meshcore_protocol.dart';
+import 'package:meshcore_open/connector/raw_packet.dart';
 import 'package:meshcore_open/helpers/path_helper.dart';
 import 'package:meshcore_open/helpers/path_hop_resolver.dart';
 import 'package:meshcore_open/l10n/l10n.dart';
@@ -135,6 +136,9 @@ class _PathTraceMapScreenState extends State<PathTraceMapScreen>
   // Tag the radio reported in RESP_CODE_SENT for the current trace; reset
   // on every new trace so a late reply to an earlier one isn't accepted.
   Uint8List? _sentAckTag;
+  // RSSI (dBm) read from the raw packet header of the trace reply (from its
+  // PUSH_CODE_LOG_RX_DATA push); the last-hop signal your node received.
+  int? _lastHopRssi;
   // Live path resolved at trace time; used by the response handler for
   // endpoint inference so it matches the path that was actually traced.
   Uint8List _tracedPath = Uint8List(0);
@@ -472,6 +476,7 @@ class _PathTraceMapScreenState extends State<PathTraceMapScreen>
 
     final sentTag = DateTime.now().millisecondsSinceEpoch ~/ 1000;
     _sentAckTag = null;
+    _lastHopRssi = null;
     _sentTagBytes = Uint8List(4)
       ..[0] = sentTag & 0xFF
       ..[1] = (sentTag >> 8) & 0xFF
@@ -584,6 +589,13 @@ class _PathTraceMapScreenState extends State<PathTraceMapScreen>
           if (!mounted) return;
           _handleTraceResponse(frame);
         }
+
+        // The trace reply arrives as a flooded TRACE packet; the radio logs it
+        // as PUSH_CODE_LOG_RX_DATA with the RSSI it measured on receipt. That
+        // is the last-hop signal, so read it from the raw packet header.
+        if (code == pushCodeLogRxData && frame.length >= 4) {
+          _captureTraceReplyRssi(frame);
+        }
       } catch (e) {
         _timeoutTimer?.cancel();
         if (!mounted) return;
@@ -595,6 +607,52 @@ class _PathTraceMapScreenState extends State<PathTraceMapScreen>
         appLogger.error('Error parsing frame: $e', tag: 'PathTraceMapScreen');
       }
     });
+  }
+
+  /// RSSI (dBm) of the trace reply, taken from the RSSI byte the radio
+  /// logged for the flooded TRACE packet carrying this trace's tag.
+  void _captureTraceReplyRssi(Uint8List frame) {
+    final rssiDbm = frame[2].toSigned(8);
+    final reader = BufferReader(frame.sublist(3));
+    try {
+      final header = reader.readByte();
+      final routeType = header & 0x03;
+      final payloadType = (header >> 2) & 0x0F;
+      if (payloadType != payloadTypeTRACE) return;
+      if (routeType == 0x00 || routeType == 0x03) reader.skipBytes(4);
+      final pathLenRaw = reader.readByte();
+      reader.skipBytes(decodePathByteLen(pathLenRaw));
+      final payload = reader.readBytes(reader.remaining);
+      if (payload.length < 6) return;
+      final tag = payload.sublist(2, 6);
+      if (!listEquals(tag, _sentTagBytes) && !listEquals(tag, _sentAckTag)) {
+        return;
+      }
+      if (!mounted) return;
+      appLogger.info(
+        'Trace reply RSSI $rssiDbm dBm',
+        tag: 'PathTraceMapScreen',
+      );
+      setState(() {
+        _lastHopRssi = rssiDbm;
+        // The RX log can land after the trace frame; patch the loaded path
+        // so the last hop shows the RSSI regardless of frame ordering.
+        final trace = _traceData;
+        if (_hasData && trace != null) {
+          _traceData = PathTraceData(
+            pathData: trace.pathData,
+            snrData: trace.snrData,
+            pathContacts: trace.pathContacts,
+            rssiDbm: rssiDbm,
+          );
+        }
+      });
+    } catch (e) {
+      appLogger.warn(
+        'Malformed trace reply RX frame: $e',
+        tag: 'PathTraceMapScreen',
+      );
+    }
   }
 
   Future<void> _handleTraceResponse(Uint8List frame) async {
@@ -620,13 +678,13 @@ class _PathTraceMapScreenState extends State<PathTraceMapScreen>
       final pathBytes = buffer.readBytes(pathLength);
       final pathData = PathHelper.splitPathBytes(pathBytes, width);
       // Firmware emits (path_len >> path_sz) hop SNRs plus 1 final SNR (to this
-      // node), then a single RSSI byte for that last hop.
+      // node). The last-hop RSSI is taken from the raw packet, not this frame.
       final snrCount = (pathLength ~/ width) + 1;
       List<double> snrData = buffer
           .readBytes(snrCount)
           .map((snr) => snr.toSigned(8).toDouble() / 4)
           .toList();
-      final rssiDbm = buffer.remaining >= 1 ? buffer.readInt8() : null;
+      final rssiDbm = _lastHopRssi;
 
       setState(() {
         _isLoading = false;

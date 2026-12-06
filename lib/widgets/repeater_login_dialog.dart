@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:provider/provider.dart';
 import '../l10n/l10n.dart';
 import '../models/contact.dart';
+import '../models/path_selection.dart';
 import '../l10n/contact_localization.dart';
 import '../services/app_settings_service.dart';
 import '../services/storage_service.dart';
@@ -37,6 +38,7 @@ class _RepeaterLoginDialogState extends State<RepeaterLoginDialog> {
   final TextEditingController _passwordController = TextEditingController();
   final StorageService _storage = StorageService();
   final GlobalKey _loginButtonKey = GlobalKey();
+  final GlobalKey _resumeButtonKey = GlobalKey();
   bool _savePassword = false;
   bool _isLoading = true;
   bool _obscurePassword = true;
@@ -79,6 +81,7 @@ class _RepeaterLoginDialogState extends State<RepeaterLoginDialog> {
   }
 
   bool _isLoggingIn = false;
+  bool _isDiscovering = false;
 
   int _resolveRepeaterIndex = -1;
   Contact _resolveRepeater(MeshCoreConnector connector) {
@@ -97,7 +100,7 @@ class _RepeaterLoginDialogState extends State<RepeaterLoginDialog> {
     return connector.contacts[_resolveRepeaterIndex];
   }
 
-  Future<void> _handleLogin() async {
+  Future<void> _handleLogin({bool resume = false}) async {
     if (_isLoggingIn) return;
     if (!ensureRadioConnected(context)) return;
 
@@ -111,40 +114,99 @@ class _RepeaterLoginDialogState extends State<RepeaterLoginDialog> {
       final password = _passwordController.text;
       final repeater = _resolveRepeater(_connector);
       appLogger.info(
-        'Login started for ${repeater.name} (${repeater.publicKeyHex})',
+        'Login started${resume ? " (resume)" : ""} for ${repeater.name} (${repeater.publicKeyHex})',
         tag: 'RepeaterLogin',
       );
-      final selection = await _connector.preparePathForContactSend(repeater);
+      final autoMode = repeater.pathOverride == null && !resume;
+      final firstHops = <String>{};
+      var targetHeardDirect = false;
+      var discoveryPasses = 0;
+      if (autoMode) {
+        setState(() => _isDiscovering = true);
+        final (hops, direct) = await _connector.discoverLoginFirstHops(
+          repeater,
+        );
+        firstHops.addAll(hops);
+        targetHeardDirect = direct;
+        discoveryPasses = 1;
+        if (!mounted) return;
+        setState(() => _isDiscovering = false);
+      }
+
+      final fixedSelection = autoMode
+          ? null
+          : resume
+          ? resolvePathSelection(repeater)
+          : await _connector.preparePathForContactSend(repeater);
+      if (!mounted) return;
+      if (resume) {
+        // Resume keeps the repeater's current path: no discovery, no
+        // rotation, no re-selection — the login rides the existing session.
+        await _applyPathSelection(repeater, fixedSelection!);
+        if (!mounted) return;
+      }
       final loginFrame = buildSendLoginFrame(repeater.publicKey, password);
-      final pathLengthValue = selection.useFlood ? -1 : selection.hopCount;
       final responseBytes = loginFrame.length > maxFrameSize
           ? loginFrame.length
           : maxFrameSize;
-      final timeoutMs = _connector.calculateTimeout(
-        pathLength: pathLengthValue,
-        messageBytes: responseBytes,
+      final directRetries = autoMode
+          ? context.read<AppSettingsService>().settings.directRetries
+          : 0;
+      final recentSelections = <PathSelection>[];
+      appLogger.info(
+        'Login routing: ${autoMode ? "auto (${firstHops.length} discovered first hops${targetHeardDirect ? ", target heard direct" : ""})" : "manual"}',
+        tag: 'RepeaterLogin',
       );
-      final timeoutSeconds = (timeoutMs / 1000).ceil();
-      final timeout = Duration(milliseconds: timeoutMs + 2000);
-      final selectionLabel = selection.useFlood
-          ? 'flood'
-          : '${selection.hopCount} hops';
-      appLogger.info('Login routing: $selectionLabel', tag: 'RepeaterLogin');
       bool? loginResult;
       bool isAdmin = false;
+      var timeouts = 0;
       for (int attempt = 0; attempt < _maxAttempts; attempt++) {
         if (!mounted) return;
         setState(() {
           _currentAttempt = attempt + 1;
         });
 
+        PathSelection selection;
+        if (autoMode) {
+          selection = _connector.selectAutoLoginPath(
+            repeater,
+            attemptIndex: attempt,
+            directRetries: directRetries,
+            recentSelections: recentSelections,
+            discoveredFirstHops: firstHops,
+            targetHeardDirect: targetHeardDirect,
+          );
+          recentSelections.add(selection);
+          await _applyPathSelection(repeater, selection);
+        } else {
+          selection = fixedSelection!;
+        }
+        final selectionLabel = selection.useFlood
+            ? 'flood'
+            : selection.hopCount == 0
+            ? 'direct'
+            : '${selection.hopCount} hops';
+
+        final pathLengthValue = selection.useFlood ? -1 : selection.hopCount;
+        final timeoutMs = _connector.calculateTimeout(
+          pathLength: pathLengthValue,
+          messageBytes: responseBytes,
+        );
+        final timeoutSeconds = (timeoutMs / 1000).ceil();
+        final timeout = Duration(milliseconds: timeoutMs + 2000);
         appLogger.info(
-          'Sending login attempt ${attempt + 1}/$_maxAttempts',
+          'Sending login attempt ${attempt + 1}/$_maxAttempts via $selectionLabel',
           tag: 'RepeaterLogin',
         );
         await _connector.sendFrame(loginFrame);
 
         (loginResult, isAdmin) = await _awaitLoginResponse(timeout);
+        _connector.recordRepeaterPathResult(
+          repeater,
+          selection,
+          loginResult == true,
+          null,
+        );
         if (loginResult == true) {
           appLogger.info(
             'Login succeeded for ${repeater.name}',
@@ -163,6 +225,22 @@ class _RepeaterLoginDialogState extends State<RepeaterLoginDialog> {
           'Login attempt ${attempt + 1} timed out after ${timeoutSeconds}s',
           tag: 'RepeaterLogin',
         );
+        timeouts++;
+        if (autoMode && timeouts == 2 && discoveryPasses < 2) {
+          discoveryPasses = 2;
+          setState(() => _isDiscovering = true);
+          final (hops, direct) = await _connector.discoverLoginFirstHops(
+            repeater,
+          );
+          if (!mounted) return;
+          setState(() => _isDiscovering = false);
+          firstHops.addAll(hops);
+          targetHeardDirect = targetHeardDirect || direct;
+          appLogger.info(
+            'Second discovery pass: ${hops.length} heard repeaters as first hops',
+            tag: 'RepeaterLogin',
+          );
+        }
       }
 
       if (loginResult == null) {
@@ -170,12 +248,6 @@ class _RepeaterLoginDialogState extends State<RepeaterLoginDialog> {
           'Login timed out for ${repeater.name}',
           tag: 'RepeaterLogin',
         );
-      }
-
-      if (loginResult == true) {
-        _connector.recordRepeaterPathResult(repeater, selection, true, null);
-      } else {
-        _connector.recordRepeaterPathResult(repeater, selection, false, null);
       }
 
       if (loginResult != true) {
@@ -245,6 +317,21 @@ class _RepeaterLoginDialogState extends State<RepeaterLoginDialog> {
           _loginError = context.l10n.login_failedMessage;
         });
       }
+    }
+  }
+
+  Future<void> _applyPathSelection(
+    Contact repeater,
+    PathSelection selection,
+  ) async {
+    if (selection.useFlood) {
+      await _connector.clearContactPath(repeater);
+    } else {
+      await _connector.setContactPath(
+        repeater,
+        Uint8List.fromList(selection.pathBytes),
+        selection.hopCount,
+      );
     }
   }
 
@@ -690,19 +777,33 @@ class _RepeaterLoginDialogState extends State<RepeaterLoginDialog> {
                     ),
                   ),
                   const SizedBox(width: 12),
-                  Text(l10n.login_attempt(_currentAttempt, _maxAttempts)),
+                  Text(
+                    _isDiscovering
+                        ? l10n.login_discovering
+                        : l10n.login_attempt(_currentAttempt, _maxAttempts),
+                  ),
                 ],
               ),
             ),
           )
-        else
+        else ...[
+          Tooltip(
+            message: l10n.login_resumeTooltip,
+            child: OutlinedButton.icon(
+              key: _resumeButtonKey,
+              onPressed: _isLoading ? null : () => _handleLogin(resume: true),
+              icon: const Icon(Icons.play_arrow, size: 18),
+              label: Text(l10n.login_resume),
+            ),
+          ),
           FilledButton.icon(
             key: _loginButtonKey,
-            onPressed: _isLoading ? null : _handleLogin,
+            onPressed: _isLoading ? null : () => _handleLogin(),
             onLongPress: _isLoading ? null : _showLoginOptions,
             icon: const Icon(Icons.login, size: 18),
             label: Text(l10n.login_login),
           ),
+        ],
       ],
     );
   }

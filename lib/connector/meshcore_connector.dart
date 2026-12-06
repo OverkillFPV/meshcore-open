@@ -6853,6 +6853,115 @@ class MeshCoreConnector extends ChangeNotifier {
     );
   }
 
+  /// One auto-login discovery pass: broadcasts a zero-hop DISCOVER_REQ for
+  /// repeaters and reports what the radio can reach right now. The first
+  /// component is the set of lower-case first-hop prefixes (current hash
+  /// width) of repeaters that answered — these only qualify the contact's
+  /// known routes as viable first hops, they are not routes themselves. The
+  /// second component is true when [target] itself answered, making a
+  /// direct (zero-hop) login a viable route.
+  Future<(Set<String> firstHops, bool targetHeardDirect)>
+  discoverLoginFirstHops(
+    Contact target, {
+    Duration timeout = const Duration(seconds: 8),
+  }) async {
+    if (!isConnected || !supportsNodeDiscover) return (const <String>{}, false);
+    final width = _pathHashByteWidth.clamp(1, 3);
+    final responses = await discoverNearbyNodes(
+      typeMask: 1 << advTypeRepeater,
+      timeout: timeout,
+    ).toList();
+
+    final firstHops = <String>{};
+    var targetHeardDirect = false;
+    final targetKeyHex = target.publicKeyHex;
+    for (final response in responses) {
+      final keyHex = response.publicKeyHex;
+      if (targetKeyHex.startsWith(keyHex)) {
+        targetHeardDirect = true;
+        continue;
+      }
+      if (keyHex.length < width * 2) continue;
+      firstHops.add(keyHex.substring(0, width * 2));
+    }
+    return (firstHops, targetHeardDirect);
+  }
+
+  /// Known route for one auto-login attempt of [contact], qualified by
+  /// [discoveredFirstHops] and [targetHeardDirect] from a discovery pass.
+  /// Discovery never invents a route: it marks the contact's known routes
+  /// whose first hop is a heard repeater as viable, and a heard target makes
+  /// the direct (zero-hop) route viable. Falls back to flood when no known
+  /// route remains.
+  PathSelection selectAutoLoginPath(
+    Contact contact, {
+    required int attemptIndex,
+    required int directRetries,
+    List<PathSelection> recentSelections = const [],
+    Set<String> discoveredFirstHops = const {},
+    bool targetHeardDirect = false,
+  }) {
+    final advertContext = routeContextFor(contact);
+    final context = RouteContext(
+      hasNeighbourInfo:
+          advertContext.hasNeighbourInfo ||
+          discoveredFirstHops.isNotEmpty ||
+          targetHeardDirect,
+      contactHeardDirectly:
+          advertContext.contactHeardDirectly || targetHeardDirect,
+      firstHopHeard: (pathBytes, hashWidth) =>
+          advertContext.firstHopHeard(pathBytes, hashWidth) ||
+          _prefixInSet(pathBytes, hashWidth, discoveredFirstHops),
+      radioPath: advertContext.radioPath,
+    );
+    var selection = _pathHistoryService?.selectPathForAttempt(
+      contact.publicKeyHex,
+      attemptIndex: attemptIndex,
+      directRetries: directRetries,
+      recentSelections: recentSelections,
+      context: context,
+    );
+    // Discovery proved the target is in direct range: direct is then the
+    // best viable first hop, ahead of the contact's known routes (which
+    // qualify only as fallbacks). Repeat attempts keep the diversity the
+    // chooser provides.
+    final direct = const PathSelection(
+      pathBytes: [],
+      hopCount: 0,
+      useFlood: false,
+    );
+    final directTried = recentSelections.any(
+      (s) => !s.useFlood && s.hopCount == 0,
+    );
+    if (targetHeardDirect && attemptIndex < directRetries && !directTried) {
+      selection = direct;
+    }
+    if (selection == null) {
+      return _recordAutoPath(
+        contact.publicKeyHex,
+        const PathSelection(pathBytes: [], hopCount: -1, useFlood: true),
+        attemptIndex: attemptIndex,
+        routeContext: context,
+      );
+    }
+    return _recordAutoPath(
+      contact.publicKeyHex,
+      selection,
+      attemptIndex: attemptIndex,
+      routeContext: context,
+    );
+  }
+
+  bool _prefixInSet(List<int> pathBytes, int hashWidth, Set<String> prefixes) {
+    final width = hashWidth.clamp(1, 4);
+    if (pathBytes.length < width) return false;
+    final hex = pathBytes
+        .sublist(0, width)
+        .map((b) => b.toRadixString(16).padLeft(2, '0'))
+        .join();
+    return prefixes.contains(hex);
+  }
+
   Future<bool> importDiscoveredContact(Contact contact) async {
     if (!isConnected) return false;
 

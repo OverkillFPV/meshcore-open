@@ -476,6 +476,7 @@ void main() {
           _l10n.manualTrace_menuItem,
           _l10n.map_lineOfSight,
           _l10n.map_coverage,
+          _l10n.map_rssiTriangulation,
           '---',
           connectionLabel,
           _l10n.settings_title,
@@ -483,6 +484,7 @@ void main() {
         expect(_menuItemByLabel(_l10n.manualTrace_menuItem).enabled, connected);
         expect(_menuItemByLabel(_l10n.map_lineOfSight).enabled, isTrue);
         expect(_menuItemByLabel(_l10n.map_coverage).enabled, isTrue);
+        expect(_menuItemByLabel(_l10n.map_rssiTriangulation).enabled, isTrue);
         expect(_menuItemByLabel(connectionLabel).enabled, isTrue);
         expect(_menuItemByLabel(_l10n.settings_title).enabled, isTrue);
 

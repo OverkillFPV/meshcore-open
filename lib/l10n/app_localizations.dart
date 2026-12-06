@@ -6714,6 +6714,24 @@ abstract class AppLocalizations {
   /// **'Login failed. Either the password is incorrect or the repeater is unreachable.'**
   String get login_failedMessage;
 
+  /// No description provided for @login_discovering.
+  ///
+  /// In en, this message translates to:
+  /// **'Discovering repeaters…'**
+  String get login_discovering;
+
+  /// Button that re-sends the login on the repeater's current path, skipping discovery
+  ///
+  /// In en, this message translates to:
+  /// **'Resume'**
+  String get login_resume;
+
+  /// No description provided for @login_resumeTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Sends the login on the current path and skips discovery — resumes an existing login on the same path.'**
+  String get login_resumeTooltip;
+
   /// No description provided for @common_reload.
   ///
   /// In en, this message translates to:
@@ -14307,6 +14325,209 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Hide repeaters'**
   String get coverageHideRepeaters;
+
+  /// No description provided for @map_rssiTriangulation.
+  ///
+  /// In en, this message translates to:
+  /// **'RSSI Triangulation'**
+  String get map_rssiTriangulation;
+
+  /// No description provided for @map_rssiTriangulationScreenTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'RSSI Triangulation'**
+  String get map_rssiTriangulationScreenTitle;
+
+  /// No description provided for @rssiTriPickTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Select target node'**
+  String get rssiTriPickTarget;
+
+  /// No description provided for @rssiTriNoContacts.
+  ///
+  /// In en, this message translates to:
+  /// **'No contacts available'**
+  String get rssiTriNoContacts;
+
+  /// No description provided for @rssiTriNewSurvey.
+  ///
+  /// In en, this message translates to:
+  /// **'New survey'**
+  String get rssiTriNewSurvey;
+
+  /// No description provided for @rssiTriAddFromGps.
+  ///
+  /// In en, this message translates to:
+  /// **'Add point at my location'**
+  String get rssiTriAddFromGps;
+
+  /// No description provided for @rssiTriAddHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add test points; each ping set is averaged and saved, then the survey solves for the likely target area.'**
+  String get rssiTriAddHint;
+
+  /// No description provided for @rssiTriLocationFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'No GPS fix. Long-press the map to add a point with a typed RSSI reading.'**
+  String get rssiTriLocationFailed;
+
+  /// No description provided for @rssiTriPinging.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinging target… ping {done} of {total}'**
+  String rssiTriPinging(Object done, Object total);
+
+  /// No description provided for @rssiTriPingNoReply.
+  ///
+  /// In en, this message translates to:
+  /// **'No replies from the target. Repeaters and sensors answer pings; use a typed RSSI reading for other nodes.'**
+  String get rssiTriPingNoReply;
+
+  /// No description provided for @rssiTriPingCountValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} pings'**
+  String rssiTriPingCountValue(int count);
+
+  /// No description provided for @rssiTriPointLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Point {index}'**
+  String rssiTriPointLabel(int index);
+
+  /// No description provided for @rssiTriPointStats.
+  ///
+  /// In en, this message translates to:
+  /// **'{coords} • avg {rssi} dBm • {count} pings • spread {spread} dB'**
+  String rssiTriPointStats(
+    String coords,
+    String rssi,
+    int count,
+    String spread,
+  );
+
+  /// No description provided for @rssiTriPointManual.
+  ///
+  /// In en, this message translates to:
+  /// **'{coords} • {rssi} dBm (typed)'**
+  String rssiTriPointManual(String coords, String rssi);
+
+  /// No description provided for @rssiTriRepintTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Re-ping this point'**
+  String get rssiTriRepintTooltip;
+
+  /// No description provided for @rssiTriMeasuredRssiTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Measured RSSI'**
+  String get rssiTriMeasuredRssiTitle;
+
+  /// No description provided for @rssiTriMeasuredRssiHint.
+  ///
+  /// In en, this message translates to:
+  /// **'RSSI (dBm)'**
+  String get rssiTriMeasuredRssiHint;
+
+  /// No description provided for @rssiTriMeasuredPoints.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} measured points'**
+  String rssiTriMeasuredPoints(int count);
+
+  /// No description provided for @rssiTriNeedPoints.
+  ///
+  /// In en, this message translates to:
+  /// **'At least 3 measured points are needed to solve.'**
+  String get rssiTriNeedPoints;
+
+  /// No description provided for @rssiTriSolving.
+  ///
+  /// In en, this message translates to:
+  /// **'Solving triangulation…'**
+  String get rssiTriSolving;
+
+  /// No description provided for @rssiTriSolve.
+  ///
+  /// In en, this message translates to:
+  /// **'Solve'**
+  String get rssiTriSolve;
+
+  /// No description provided for @rssiTriPeak.
+  ///
+  /// In en, this message translates to:
+  /// **'Peak: {lat}, {lon}'**
+  String rssiTriPeak(String lat, String lon);
+
+  /// No description provided for @rssiTriTxPower.
+  ///
+  /// In en, this message translates to:
+  /// **'TX power: {value} dBm'**
+  String rssiTriTxPower(int value);
+
+  /// No description provided for @rssiTriSigma.
+  ///
+  /// In en, this message translates to:
+  /// **'Sigma: {value} dB'**
+  String rssiTriSigma(int value);
+
+  /// No description provided for @rssiTriTerrainToggle.
+  ///
+  /// In en, this message translates to:
+  /// **'Terrain'**
+  String get rssiTriTerrainToggle;
+
+  /// No description provided for @rssiTriBuildingsToggle.
+  ///
+  /// In en, this message translates to:
+  /// **'Buildings'**
+  String get rssiTriBuildingsToggle;
+
+  /// No description provided for @rssiTriLegendPeak.
+  ///
+  /// In en, this message translates to:
+  /// **'Peak'**
+  String get rssiTriLegendPeak;
+
+  /// No description provided for @rssiTriLegendCore.
+  ///
+  /// In en, this message translates to:
+  /// **'50% area'**
+  String get rssiTriLegendCore;
+
+  /// No description provided for @rssiTriLegendWide.
+  ///
+  /// In en, this message translates to:
+  /// **'90% area'**
+  String get rssiTriLegendWide;
+
+  /// No description provided for @rssiTriLegendPoints.
+  ///
+  /// In en, this message translates to:
+  /// **'Test point'**
+  String get rssiTriLegendPoints;
+
+  /// No description provided for @rssiTriSavedSessions.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved surveys'**
+  String get rssiTriSavedSessions;
+
+  /// No description provided for @rssiTriSessionSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{points} points • {date}'**
+  String rssiTriSessionSummary(int points, String date);
+
+  /// No description provided for @rssiTriRunFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Triangulation failed: {error}'**
+  String rssiTriRunFailed(String error);
 
   /// No description provided for @modelDownload_notDownloaded.
   ///

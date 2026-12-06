@@ -2,6 +2,7 @@ import 'dart:convert';
 import '../models/delivery_observation.dart';
 import '../models/packet_path.dart';
 import '../models/path_history.dart';
+import '../models/rssi_triangulation.dart';
 import '../storage/legacy_key_migration.dart';
 import '../storage/prefs_manager.dart';
 import '../storage/history_store.dart';
@@ -22,6 +23,8 @@ class StorageService {
       'repeater_auto_clock_sync_after_login';
   static const String _deliveryObservationsKey = 'delivery_observations';
   static const String _packetPathsKey = 'packet_paths';
+  static const String _rssiTriangulationSessionsKey =
+      'rssi_triangulation_sessions';
 
   /// App-wide keys (not scoped to a radio) that hold per-repeater data. Review
   /// mode snapshots and restores them so simulated logins leave nothing behind.
@@ -316,6 +319,61 @@ class StorageService {
   Future<void> clearDeliveryObservations() async {
     final prefs = PrefsManager.instance;
     await prefs.remove(_deliveryObservationsKey);
+  }
+
+  Future<void> saveRssiTriangulationSession(
+    RssiTriangulationSession session,
+  ) async {
+    final prefs = PrefsManager.instance;
+    final sessions = await loadRssiTriangulationSessions();
+    final index = sessions.indexWhere((s) => s.id == session.id);
+    session.updatedAt = DateTime.now();
+    if (index >= 0) {
+      sessions[index] = session;
+    } else {
+      sessions.add(session);
+    }
+    sessions.sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+    final capped = sessions.length > 24 ? sessions.sublist(0, 24) : sessions;
+    await prefs.setString(
+      _rssiTriangulationSessionsKey,
+      jsonEncode(capped.map((s) => s.toJson()).toList()),
+    );
+  }
+
+  Future<List<RssiTriangulationSession>> loadRssiTriangulationSessions() async {
+    final prefs = PrefsManager.instance;
+    final jsonStr = prefs.getString(_rssiTriangulationSessionsKey);
+    if (jsonStr == null) return [];
+
+    final List<dynamic> list;
+    try {
+      list = jsonDecode(jsonStr) as List<dynamic>;
+    } catch (e) {
+      appLogger.warn('Stored triangulation sessions are unreadable: $e');
+      return [];
+    }
+    final sessions = <RssiTriangulationSession>[];
+    for (final e in list) {
+      try {
+        sessions.add(
+          RssiTriangulationSession.fromJson(e as Map<String, dynamic>),
+        );
+      } catch (err) {
+        appLogger.warn('Skipping malformed triangulation session: $err');
+      }
+    }
+    return sessions;
+  }
+
+  Future<void> deleteRssiTriangulationSession(String id) async {
+    final prefs = PrefsManager.instance;
+    final sessions = await loadRssiTriangulationSessions();
+    sessions.removeWhere((s) => s.id == id);
+    await prefs.setString(
+      _rssiTriangulationSessionsKey,
+      jsonEncode(sessions.map((s) => s.toJson()).toList()),
+    );
   }
 
   String get _scopedPacketPathsKey => _publicKeyHex.isEmpty

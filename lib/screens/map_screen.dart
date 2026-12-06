@@ -55,6 +55,7 @@ import '../helpers/path_hop_resolver.dart';
 import '../helpers/snack_bar_builder.dart';
 import '../helpers/utf8_length_limiter.dart';
 import 'coverage_map_screen.dart';
+import 'rssi_triangulation_screen.dart';
 import 'line_of_sight_map_screen.dart';
 import '../theme/theme_icons.dart';
 
@@ -1069,6 +1070,25 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                             MaterialPageRoute(
                               builder: (context) => CoverageMapScreen(
                                 title: context.l10n.map_coverageScreenTitle,
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    if (!_isBuildingPathTrace)
+                      PopupMenuItem(
+                        child: MeshMenuItemRow(
+                          icon: Icons.location_searching,
+                          label: menuContext.l10n.map_rssiTriangulation,
+                        ),
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => RssiTriangulationScreen(
+                                title: context
+                                    .l10n
+                                    .map_rssiTriangulationScreenTitle,
                               ),
                             ),
                           );
