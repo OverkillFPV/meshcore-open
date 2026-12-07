@@ -332,6 +332,12 @@ class MeshCoreConnector extends ChangeNotifier {
       {}; // channelIndex -> Set of "targetHash_emoji"
   final Map<String, Set<String>> _processedContactReactions =
       {}; // contactPubKeyHex -> Set of "targetHash_emoji"
+  // Mesh delivery is unordered, so a reaction can arrive before its target.
+  // Keep those reactions and attach them when the target shows up.
+  final Map<int, List<_PendingReaction>> _pendingChannelReactions = {};
+  final Map<String, List<_PendingReaction>> _pendingContactReactions = {};
+  static const Duration _pendingReactionTtl = Duration(minutes: 10);
+  static const int _maxPendingReactions = 20;
 
   StreamSubscription<List<ScanResult>>? _scanSubscription;
   StreamSubscription<bool>? _isScanningSubscription;
@@ -587,6 +593,10 @@ class MeshCoreConnector extends ChangeNotifier {
   PathHistoryService? _pathHistoryService;
   PacketPathService? _packetPathService;
   AppSettingsService? _appSettingsService;
+
+  /// Paths proven by a successful login. They stay fixed for the radio link
+  /// so post-login sends keep using the route that reached the node.
+  final Map<String, PathSelection> _pinnedLoginPaths = {};
 
   double get _initialRouteWeight =>
       _appSettingsService?.settings.initialRouteWeight ?? 1.0;
@@ -2596,6 +2606,7 @@ class MeshCoreConnector extends ChangeNotifier {
       if (!_slotChannelIds.containsKey(slot) || _canonicalSlot(slot) != slot) {
         _channelMessages.remove(slot);
         _processedChannelReactions.remove(slot);
+        _pendingChannelReactions.remove(slot);
         removed = true;
       }
     }
@@ -2683,6 +2694,8 @@ class MeshCoreConnector extends ChangeNotifier {
         appSettingsService: appSettingsService,
         debugLogService: _appDebugLogService,
         recordPathResult: _recordPathResult,
+        isPathPinned: isLoginPathPinned,
+        resolveContactPath: resolvePinnedPathSelection,
         selectRetryPath:
             (contactKey, attemptIndex, directRetries, recentSelections) =>
                 _selectAutoPathForAttempt(
@@ -5687,7 +5700,7 @@ class MeshCoreConnector extends ChangeNotifier {
       );
     } else {
       // Fallback to old behavior if retry service not initialized
-      final resolved = resolvePathSelection(contact);
+      final resolved = resolvePinnedPathSelection(contact);
       final message = Message.outgoing(
         contact.publicKey,
         text,
@@ -5916,6 +5929,10 @@ class MeshCoreConnector extends ChangeNotifier {
       return;
     }
 
+    if (pathLen == null) {
+      _pinnedLoginPaths.remove(contact.publicKeyHex);
+    }
+
     // Update contact with new path override
     _contacts[index] = _contacts[index].copyWith(
       pathOverride: pathLen,
@@ -5948,7 +5965,68 @@ class MeshCoreConnector extends ChangeNotifier {
     notifyListeners();
   }
 
+  void pinLoginPath(Contact contact, PathSelection selection) {
+    _pinnedLoginPaths[contact.publicKeyHex] = PathSelection(
+      pathBytes: Uint8List.fromList(selection.pathBytes),
+      hopCount: selection.hopCount,
+      useFlood: selection.useFlood,
+    );
+    appLogger.info(
+      'Pinned login path for ${contact.name}: ${selection.useFlood
+          ? "flood"
+          : selection.hopCount == 0
+          ? "direct"
+          : "${selection.hopCount} hops"}',
+      tag: 'Connector',
+    );
+    notifyListeners();
+  }
+
+  bool isLoginPathPinned(Contact contact) =>
+      _pinnedLoginPaths.containsKey(contact.publicKeyHex);
+
+  PathSelection? pinnedLoginPathForContact(Contact contact) =>
+      _pinnedLoginPaths[contact.publicKeyHex];
+
+  Contact _currentContactFor(Contact contact) {
+    final index = _contacts.indexWhere(
+      (c) => c.publicKeyHex == contact.publicKeyHex,
+    );
+    return index >= 0 ? _contacts[index] : contact;
+  }
+
+  PathSelection resolvePinnedPathSelection(
+    Contact contact, {
+    PathSelection? selection,
+    bool forceFlood = false,
+  }) {
+    final latest = _currentContactFor(contact);
+    return resolvePathSelection(
+      latest,
+      selection: _pinnedLoginPaths[latest.publicKeyHex] ?? selection,
+      forceFlood: forceFlood,
+    );
+  }
+
   Future<PathSelection> preparePathForContactSend(Contact contact) async {
+    contact = _currentContactFor(contact);
+    final pinned = contact.pathOverride == null
+        ? _pinnedLoginPaths[contact.publicKeyHex]
+        : null;
+    if (pinned != null) {
+      final pinnedResolved = resolvePathSelection(contact, selection: pinned);
+      if (pinnedResolved.useFlood) {
+        await clearContactPath(contact);
+      } else {
+        await setContactPath(
+          contact,
+          Uint8List.fromList(pinnedResolved.pathBytes),
+          pinnedResolved.hopCount,
+        );
+      }
+      return pinnedResolved;
+    }
+
     PathSelection? autoSelection;
     final settings = _appSettingsService?.settings;
     final plan = SendAttemptPlan(
@@ -7568,6 +7646,7 @@ class MeshCoreConnector extends ChangeNotifier {
     );
     _channelMessages.remove(slot);
     _processedChannelReactions.remove(slot);
+    _pendingChannelReactions.remove(slot);
     _channelSmazEnabled.remove(slot);
     _channelCyr2LatEnabled.remove(slot);
     _channelUrlImagesEnabled.remove(slot);
@@ -7688,6 +7767,7 @@ class MeshCoreConnector extends ChangeNotifier {
     await _coalescedWrites.flush();
     _channelMessages.remove(index);
     _processedChannelReactions.remove(index);
+    _pendingChannelReactions.remove(index);
     try {
       // Refresh before clearing history so messages from an in-flight queue
       // sync cannot recreate the channel's stored history after it is deleted.
@@ -10001,12 +10081,16 @@ class MeshCoreConnector extends ChangeNotifier {
         return; // Don't add reaction as a visible message
       }
 
-      // Looks like a reaction, but didn't match any message we have.
-      // for reactions matching our own format, because those are not very
-      // informative on their own, but the MC1 format is useful even if
-      // in raw form, so we'll let those through.
+      // Looks like a reaction, but didn't match any message we have. Keep it
+      // pending: the target can arrive later and can still take the reaction.
+      // Reaction wire text is not chat, so it is never shown, raw form
+      // included.
       appLogger.info('No match for reaction, id: $reactionIdentifier');
-      if (reactionInfo.hashType == HashType.ours) return;
+      _queuePendingReaction(
+        _pendingContactReactions.putIfAbsent(pubKeyHex, () => []),
+        reactionInfo,
+      );
+      return;
     }
 
     messages.add(message);
@@ -10020,6 +10104,7 @@ class MeshCoreConnector extends ChangeNotifier {
       _messageStore.archive(pubKeyHex, messages.sublist(0, trimCount));
       messages.removeRange(0, trimCount);
     }
+    _applyPendingContactReactions(pubKeyHex, messages);
     _scheduleConversationSave(pubKeyHex);
     notifyListeners();
   }
@@ -10322,13 +10407,16 @@ class MeshCoreConnector extends ChangeNotifier {
         _processedChannelReactions[channelIndex]!.add(reactionIdentifier);
         return null; // Don't add reaction as a visible message
       }
-      // Looks like a reaction, but didn't match any message we have.
-      // Old behavior is to silently drop these. We'll continue doing that
-      // for reactions matching our own format, because those are not very
-      // informative on their own, but the MC1 format is useful even if
-      // in raw form, so we'll let those through.
+      // Looks like a reaction, but didn't match any message we have. Keep it
+      // pending: on a mesh the target can arrive later (history sync, slow
+      // flood) and can still take the reaction. Reaction wire text is not
+      // chat, so it is never shown, raw form included.
       appLogger.info('No match for reaction, id: $reactionIdentifier');
-      if (reactionInfo.hashType == HashType.ours) return null;
+      _queuePendingReaction(
+        _pendingChannelReactions.putIfAbsent(channelIndex, () => []),
+        reactionInfo,
+      );
+      return null;
     }
 
     // Parse reply info from message text
@@ -10469,6 +10557,7 @@ class MeshCoreConnector extends ChangeNotifier {
       if (overflow > 0) messages.removeRange(0, overflow);
     }
 
+    _applyPendingChannelReactions(channelIndex, messages);
     _scheduleChannelSave(channelIndex);
     return added;
   }
@@ -10503,6 +10592,57 @@ class MeshCoreConnector extends ChangeNotifier {
         notifyListeners();
       },
     );
+  }
+
+  void _queuePendingReaction(
+    List<_PendingReaction> queue,
+    ReactionInfo reactionInfo,
+  ) {
+    final identifier = reactionInfo.identifier();
+    queue.removeWhere((pending) => pending.info.identifier() == identifier);
+    queue.add(_PendingReaction(reactionInfo, DateTime.now()));
+    _prunePendingReactions(queue);
+  }
+
+  void _prunePendingReactions(List<_PendingReaction> queue) {
+    final cutoff = DateTime.now().subtract(_pendingReactionTtl);
+    queue.removeWhere((pending) => pending.receivedAt.isBefore(cutoff));
+    while (queue.length > _maxPendingReactions) {
+      queue.removeAt(0);
+    }
+  }
+
+  void _applyPendingChannelReactions(
+    int channelIndex,
+    List<ChannelMessage> messages,
+  ) {
+    final queue = _pendingChannelReactions[channelIndex];
+    if (queue == null || queue.isEmpty) return;
+    _prunePendingReactions(queue);
+    for (final pending in queue.toList()) {
+      if (!_processReaction(messages, pending.info)) continue;
+      queue.remove(pending);
+      _processedChannelReactions
+          .putIfAbsent(channelIndex, () => {})
+          .add(pending.info.identifier());
+    }
+    if (queue.isEmpty) _pendingChannelReactions.remove(channelIndex);
+  }
+
+  void _applyPendingContactReactions(String pubKeyHex, List<Message> messages) {
+    final queue = _pendingContactReactions[pubKeyHex];
+    if (queue == null || queue.isEmpty) return;
+    _prunePendingReactions(queue);
+    for (final pending in queue.toList()) {
+      if (!_processContactReaction(messages, pending.info, pubKeyHex)) {
+        continue;
+      }
+      queue.remove(pending);
+      _processedContactReactions
+          .putIfAbsent(pubKeyHex, () => {})
+          .add(pending.info.identifier());
+    }
+    if (queue.isEmpty) _pendingContactReactions.remove(pubKeyHex);
   }
 
   int _findChannelRepeatIndex(
@@ -10686,6 +10826,7 @@ class MeshCoreConnector extends ChangeNotifier {
       entry.timeout?.cancel();
     }
     _pendingRepeaterAcks.clear();
+    _pinnedLoginPaths.clear();
 
     _selfPublicKey = null;
     _awaitingSelfInfo = false;
@@ -11792,4 +11933,11 @@ class _RepeaterAckContext {
     required this.pathLength,
     required this.messageBytes,
   });
+}
+
+class _PendingReaction {
+  final ReactionInfo info;
+  final DateTime receivedAt;
+
+  _PendingReaction(this.info, this.receivedAt);
 }

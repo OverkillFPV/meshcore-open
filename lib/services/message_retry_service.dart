@@ -58,6 +58,8 @@ class RetryServiceConfig {
   final AppDebugLogService? debugLogService;
   final void Function(String, PathSelection, bool, int?)? recordPathResult;
   final void Function(String, int, int, int)? onDeliveryObserved;
+  final bool Function(Contact contact)? isPathPinned;
+  final PathSelection Function(Contact contact)? resolveContactPath;
   final PathSelection? Function(
     String contactKey,
     int attemptIndex,
@@ -79,6 +81,8 @@ class RetryServiceConfig {
     this.debugLogService,
     this.recordPathResult,
     this.onDeliveryObserved,
+    this.isPathPinned,
+    this.resolveContactPath,
     this.selectRetryPath,
   });
 }
@@ -152,14 +156,21 @@ class MessageRetryService extends ChangeNotifier {
         SendAttemptPlan.defaultFloodRetries;
     final rotateFlag =
         _rotateOverride ?? settings?.autoRouteRotationEnabled ?? true;
+    final pinned = _config?.isPathPinned?.call(contact) ?? false;
     return SendAttemptPlan(
       directRetries: direct,
       floodRetries: flood,
       rotateRoutes:
           rotateFlag &&
           contact.pathOverride == null &&
+          !pinned &&
           _config?.selectRetryPath != null,
     );
+  }
+
+  PathSelection _resolveContactPathSelection(Contact contact) {
+    return _config?.resolveContactPath?.call(contact) ??
+        resolvePathSelection(contact);
   }
 
   /// Compute expected ACK hash using same algorithm as firmware:
@@ -208,7 +219,7 @@ class MessageRetryService extends ChangeNotifier {
     bool isSmazCompressed = false,
   }) async {
     final messageId = const Uuid().v4();
-    final resolved = resolvePathSelection(contact);
+    final resolved = _resolveContactPathSelection(contact);
     final messagePathBytes =
         pathBytes ?? Uint8List.fromList(resolved.pathBytes);
     final messagePathLength =
@@ -382,7 +393,7 @@ class MessageRetryService extends ChangeNotifier {
     } else if (message.retryCount > 0) {
       // No schedule entry for this retry — re-resolve path from current contact
       // state so user's path override changes are picked up between retries.
-      final resolved = resolvePathSelection(contact);
+      final resolved = _resolveContactPathSelection(contact);
       final updatedMessage = message.copyWith(
         pathLength: resolved.useFlood ? -1 : resolved.hopCount,
         pathBytes: Uint8List.fromList(resolved.pathBytes),
@@ -705,9 +716,9 @@ class MessageRetryService extends ChangeNotifier {
 
     final limit =
         _attemptLimits[messageId] ??
-        _planFor(
-          contact,
-        ).attemptLimit(floodPath: resolvePathSelection(contact).useFlood);
+        _planFor(contact).attemptLimit(
+          floodPath: _resolveContactPathSelection(contact).useFlood,
+        );
     if (message.retryCount < limit - 1 &&
         _textFitsAttempt(message, contact, message.retryCount + 1)) {
       // Cap the shift so a high retry limit does not wait for minutes.

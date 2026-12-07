@@ -163,6 +163,8 @@ Add emoji reactions to incoming messages (not your own):
 5. Pending reactions show at 50% opacity with a spinner
 6. Failed reactions show a red retry icon (tap to retry)
 
+Reactions from MeshCore One (`@[sender]` + emoji + newline + 8-character hash, emoji-first form accepted too, plus the emoji-only direct-chat form) are matched by that hash and shown as pills too. The wire text is never shown as a chat message: if the target has not arrived yet the reaction is held briefly and attached when it does.
+
 ## Context Actions (Long-Press / Right-Click)
 
 | Action | Availability | Description |

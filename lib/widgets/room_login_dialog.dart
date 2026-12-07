@@ -127,12 +127,13 @@ class _RoomLoginDialogState extends State<RoomLoginDialog> {
       final fixedSelection = autoMode
           ? null
           : resume
-          ? resolvePathSelection(room)
+          ? _connector.resolvePinnedPathSelection(room)
           : await _connector.preparePathForContactSend(room);
       if (!mounted) return;
 
       bool? loginResult;
       bool isAdmin = false;
+      PathSelection? successSelection;
 
       if (resume) {
         // Resume: the room already has the companion in its ACL with a
@@ -146,6 +147,7 @@ class _RoomLoginDialogState extends State<RoomLoginDialog> {
         );
         loginResult = true;
         isAdmin = true;
+        successSelection = fixedSelection;
       } else {
         final loginFrame = buildSendLoginFrame(room.publicKey, password);
         final responseBytes = loginFrame.length > maxFrameSize
@@ -208,6 +210,7 @@ class _RoomLoginDialogState extends State<RoomLoginDialog> {
             null,
           );
           if (loginResult == true) {
+            successSelection = selection;
             appLogger.info(
               'Login succeeded for ${room.name}',
               tag: 'RoomLogin',
@@ -247,6 +250,10 @@ class _RoomLoginDialogState extends State<RoomLoginDialog> {
 
       if (loginResult != true) {
         throw Exception('Wrong password or node is unreachable');
+      }
+
+      if (successSelection != null) {
+        _connector.pinLoginPath(room, successSelection);
       }
 
       // If we got a response, login succeeded

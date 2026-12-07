@@ -411,7 +411,8 @@ void main() {
           '@[$senderName]$emoji\n$hash',
         );
         expect(info, isNotNull);
-        expect(info!.targetHash, equals('$hash:$senderName'));
+        expect(info!.targetHash, equals(hash));
+        expect(info.senderName, equals(senderName));
         expect(info.emoji, equals(emoji));
 
         List<String> messages = [
@@ -451,7 +452,8 @@ void main() {
           '$emoji@[$senderName]\n$hash',
         );
         expect(info, isNotNull);
-        expect(info!.targetHash, equals('$hash:$senderName'));
+        expect(info!.targetHash, equals(hash));
+        expect(info.senderName, equals(senderName));
         expect(info.emoji, equals(emoji));
 
         List<String> messages = [
@@ -494,7 +496,8 @@ void main() {
           '@[$senderName]$emoji\n$hash',
         );
         expect(info, isNotNull);
-        expect(info!.targetHash, equals('$hash:$senderName'));
+        expect(info!.targetHash, equals(hash));
+        expect(info.senderName, equals(senderName));
         expect(info.emoji, equals(emoji));
       });
 
@@ -506,7 +509,8 @@ void main() {
           '$emoji@[$senderName]\n$hash',
         );
         expect(info, isNotNull);
-        expect(info!.targetHash, equals('$hash:$senderName'));
+        expect(info!.targetHash, equals(hash));
+        expect(info.senderName, equals(senderName));
         expect(info.emoji, equals(emoji));
       });
 
@@ -515,7 +519,8 @@ void main() {
         final hash = 'b3je6qf7';
         final info = ReactionHelper.parseReaction('$emoji\n$hash');
         expect(info, isNotNull);
-        expect(info!.targetHash, equals('$hash:'));
+        expect(info!.targetHash, equals(hash));
+        expect(info.senderName, isNull);
         expect(info.emoji, equals(emoji));
       });
 
@@ -529,6 +534,71 @@ void main() {
           messageText,
         );
         expect(hash, equals('tyvbkb33'));
+      });
+
+      test(
+        'MeshCoreOne channel reaction matches a target from another name',
+        () {
+          const timestamp = 1234567890;
+          const targetSender = 'Jai';
+          const reactor = 'Dan';
+          const emoji = '🥴';
+          const messageText = 'Assuming that you can just put repeaters';
+          final hash = ReactionHelper.computeReactionHashMC1(
+            timestamp,
+            targetSender,
+            messageText,
+          );
+          final info = ReactionHelper.parseReaction('@[$reactor]$emoji\n$hash');
+          expect(info, isNotNull);
+          expect(info!.targetHash, equals(hash));
+          expect(info.senderName, equals(reactor));
+
+          final messages = [_MC1Message(timestamp, targetSender, messageText)];
+          final applied = ReactionHelper.applyReaction<_MC1Message>(
+            messages: messages,
+            reactionInfo: info,
+            shouldSkip: (_) => false,
+            getTimestampSecs: (msg) => msg.timestampSecs,
+            getSenderName: (msg) => msg.senderName,
+            getMessageText: (msg) => msg.text,
+            getReactions: (msg) => msg.reactions,
+            updateMessage: (i, reactions) => messages[i].reactions = reactions,
+          );
+          expect(applied, isTrue);
+          expect(messages[0].reactions[emoji], equals([reactor]));
+        },
+      );
+
+      test('MeshCoreOne reaction attaches to the newest copy', () {
+        const timestamp = 1234567890;
+        const targetSender = 'Jai';
+        const emoji = '👍';
+        const messageText = 'Same text twice';
+        final hash = ReactionHelper.computeReactionHashMC1(
+          timestamp,
+          targetSender,
+          messageText,
+        );
+        final info = ReactionHelper.parseReaction('@[Dan]$emoji\n$hash')!;
+
+        final messages = [
+          _MC1Message(timestamp, targetSender, messageText),
+          _MC1Message(timestamp, targetSender, messageText),
+        ];
+        final applied = ReactionHelper.applyReaction<_MC1Message>(
+          messages: messages,
+          reactionInfo: info,
+          shouldSkip: (_) => false,
+          getTimestampSecs: (msg) => msg.timestampSecs,
+          getSenderName: (msg) => msg.senderName,
+          getMessageText: (msg) => msg.text,
+          getReactions: (msg) => msg.reactions,
+          updateMessage: (i, reactions) => messages[i].reactions = reactions,
+        );
+        expect(applied, isTrue);
+        expect(messages[1].reactions[emoji], equals(['Dan']));
+        expect(messages[0].reactions, isEmpty);
       });
     });
 
@@ -793,4 +863,13 @@ void main() {
       });
     });
   });
+}
+
+class _MC1Message {
+  final int timestampSecs;
+  final String senderName;
+  final String text;
+  Map<String, List<String?>> reactions = {};
+
+  _MC1Message(this.timestampSecs, this.senderName, this.text);
 }

@@ -136,12 +136,13 @@ class _RepeaterLoginDialogState extends State<RepeaterLoginDialog> {
       final fixedSelection = autoMode
           ? null
           : resume
-          ? resolvePathSelection(repeater)
+          ? _connector.resolvePinnedPathSelection(repeater)
           : await _connector.preparePathForContactSend(repeater);
       if (!mounted) return;
 
       bool? loginResult;
       bool isAdmin = false;
+      PathSelection? successSelection;
 
       if (resume) {
         // Resume: the repeater already has the companion in its ACL with a
@@ -155,6 +156,7 @@ class _RepeaterLoginDialogState extends State<RepeaterLoginDialog> {
         );
         loginResult = true;
         isAdmin = true;
+        successSelection = fixedSelection;
       } else {
         final loginFrame = buildSendLoginFrame(repeater.publicKey, password);
         final responseBytes = loginFrame.length > maxFrameSize
@@ -217,6 +219,7 @@ class _RepeaterLoginDialogState extends State<RepeaterLoginDialog> {
             null,
           );
           if (loginResult == true) {
+            successSelection = selection;
             appLogger.info(
               'Login succeeded for ${repeater.name}',
               tag: 'RepeaterLogin',
@@ -268,6 +271,10 @@ class _RepeaterLoginDialogState extends State<RepeaterLoginDialog> {
           });
         }
         return;
+      }
+
+      if (successSelection != null) {
+        _connector.pinLoginPath(repeater, successSelection);
       }
 
       // If we got a response, login succeeded

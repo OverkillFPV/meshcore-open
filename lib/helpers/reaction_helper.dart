@@ -52,11 +52,10 @@ class ReactionHelper {
     final targetHash = reactionInfo.targetHash;
     final hashFunc = switch (reactionInfo.hashType) {
       HashType.ours => computeReactionHash,
-      HashType.mc1 => ((ts, senderName, text) => _concatenateHashAndSender(
-        computeReactionHashMC1(ts, senderName, text),
-        senderName,
-      )),
+      HashType.mc1 => computeReactionHashMC1,
     };
+    // Scanning newest-first attaches to the newest copy when the same hash
+    // appears more than once.
     for (int i = messages.length - 1; i >= 0; i--) {
       final msg = messages[i];
       if (shouldSkip(msg)) continue;
@@ -172,15 +171,6 @@ class ReactionHelper {
     // accommodating, because no one is going to be hand copying hashes.
   }
 
-  // MeshCoreOne-style reaction hashes don't depend on the sender name,
-  // and we're expected to check the hash and sender name separately.
-  // Our own reaction hashes include it. Rather than store the sender
-  // Name in ReactionInfo and complicate the logic in applyReaction(),
-  // we just tack the senderName onto the end of the "hash".
-  static String _concatenateHashAndSender(String hash, String? senderName) {
-    return "$hash:${senderName ?? ''}";
-  }
-
   static ReactionInfo? parseReaction(String text) {
     return parseReactionOurs(text) ??
         parseReactionMC1(text) ??
@@ -208,6 +198,10 @@ class ReactionHelper {
     return true;
   }
 
+  /// MeshCoreOne-style reaction hashes cover only the text and timestamp, so
+  /// the target is matched by the hash alone. The sender name in the wire
+  /// format identifies the node that sent the reaction, and is kept in
+  /// [ReactionInfo.senderName] as the reaction's author.
   static ReactionInfo? parseReactionMC1(String text) {
     // See https://github.com/Avi0n/MeshCoreOne/blob/main/docs/Reactions.md
     // This regex matches both the channel format, which includes the sender name,
@@ -222,9 +216,10 @@ class ReactionHelper {
     if (!_looksLikeEmoji(emoji)) return null;
 
     return ReactionInfo(
-      targetHash: _concatenateHashAndSender(hash!, senderName),
+      targetHash: hash!,
       emoji: emoji,
       hashType: HashType.mc1,
+      senderName: senderName,
     );
   }
 
@@ -242,9 +237,10 @@ class ReactionHelper {
     if (!_looksLikeEmoji(emoji)) return null;
 
     return ReactionInfo(
-      targetHash: _concatenateHashAndSender(hash!, senderName),
+      targetHash: hash!,
       emoji: emoji,
       hashType: HashType.mc1,
+      senderName: senderName,
     );
   }
 

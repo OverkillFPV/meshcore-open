@@ -289,7 +289,7 @@ Remote repeater CLI commands use the text-message command with `txtTypeCliData`,
 
 See `buildSendCliCommandFrame()` (takes the repeater public key) in [meshcore_protocol.dart](../lib/connector/meshcore_protocol.dart). The companion's local CLI (`CMD_RUN_CLI_COMMAND`, 66, firmware code 14+) runs commands on the connected radio itself through the Companion CLI screen (Settings → Companion CLI) and the boosted RX gain toggle in the radio settings dialog; replies arrive as `RESP_CODE_CLI_REPLY` (29). Companion reboot uses `buildRebootFrame()`; remote repeater reboot is a CLI command.
 
-Reactions use `r:<four-hex message hash>:<two-hex emoji index>`. Channel replies use `@[senderName] text`; location pins use `m:<lat>,<lon>|<label>|...`. These are application conventions and require compatible clients for special rendering.
+Reactions use `r:<four-hex message hash>:<two-hex emoji index>`. MeshCore One reactions are accepted too: `@[senderName]<emoji>\n<8-char Crockford base32 hash>` (and the older emoji-first order), where the hash is the first 5 bytes of SHA-256 over the target's UTF-8 text plus its sender timestamp as LE32, and the sender name is the node that reacted. The app matches MeshCore One reactions by hash alone, and never shows reaction wire text as chat. Channel replies use `@[senderName] text`; location pins use `m:<lat>,<lon>|<label>|...`. These are application conventions and require compatible clients for special rendering.
 
 ## Regions and image data
 
