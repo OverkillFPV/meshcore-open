@@ -2063,6 +2063,11 @@ class AppLocalizationsKo extends AppLocalizations {
   String get contacts_lastSeenNever => '아직 수신 없음';
 
   @override
+  String contacts_lastSeenSecsAgo(int seconds) {
+    return '~ $seconds sec.';
+  }
+
+  @override
   String contacts_lastSeenMinsAgo(int minutes) {
     return '~ $minutes분';
   }
@@ -6446,6 +6451,22 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get discoveredContacts_scanNameLater => '다음 어드버트 후에 이름이 표시됩니다';
+
+  @override
+  String get discoveredContacts_requestName => 'Request repeater name';
+
+  @override
+  String get discoveredContacts_requestNameInProgress =>
+      'Requesting repeater name…';
+
+  @override
+  String discoveredContacts_requestNameFound(String name) {
+    return '$name (from a repeater\'s contacts)';
+  }
+
+  @override
+  String get discoveredContacts_requestNameNotFound =>
+      'No repeater answered with a name for this node.';
 
   @override
   String get chat_sendCooldown => '다시 보내기 전에 잠시 기다려 주시기 바랍니다.';

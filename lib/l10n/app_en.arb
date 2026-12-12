@@ -1062,6 +1062,14 @@
   },
   "contacts_lastSeenNow": "recently",
   "contacts_lastSeenNever": "not heard yet",
+  "contacts_lastSeenSecsAgo": "~ {seconds} sec.",
+  "@contacts_lastSeenSecsAgo": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
   "contacts_lastSeenMinsAgo": "~ {minutes} min.",
   "@contacts_lastSeenMinsAgo": {
     "placeholders": {
@@ -3809,6 +3817,17 @@
   },
   "discoveredContacts_scanInContacts": "Already in contacts",
   "discoveredContacts_scanNameLater": "Name appears after its next advert",
+  "discoveredContacts_requestName": "Request repeater name",
+  "discoveredContacts_requestNameInProgress": "Requesting repeater name…",
+  "discoveredContacts_requestNameFound": "{name} (from a repeater's contacts)",
+  "@discoveredContacts_requestNameFound": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "discoveredContacts_requestNameNotFound": "No repeater answered with a name for this node.",
   "chat_sendCooldown": "Please wait a moment before sending again.",
   "appSettings_jumpToOldestUnread": "Jump to oldest unread",
   "appSettings_jumpToOldestUnreadSubtitle": "When opening a chat with unread messages, scroll to the first unread instead of the latest.",

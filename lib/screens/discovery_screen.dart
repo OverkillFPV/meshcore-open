@@ -38,6 +38,7 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
   ContactTypeFilter typeFilter = ContactTypeFilter.all;
   Timer? _searchDebounce;
   final DerivedListCache<Contact> _filteredCache = DerivedListCache<Contact>();
+  final Set<String> _nameRequests = {};
   ScaffoldMessengerState? _messenger;
 
   @override
@@ -294,10 +295,69 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
                   ? null
                   : () => _addContact(context, contact, connector),
             ),
+            if (!isChat &&
+                contact.name.isEmpty &&
+                contact.type == advTypeRepeater)
+              _buildNameRequestButton(context, contact, connector),
           ],
         ),
       ),
     );
+  }
+
+  Widget _buildNameRequestButton(
+    BuildContext context,
+    Contact contact,
+    MeshCoreConnector connector,
+  ) {
+    final l10n = context.l10n;
+    if (_nameRequests.contains(contact.publicKeyHex)) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(horizontal: 8),
+        child: SizedBox(
+          width: 24,
+          height: 24,
+          child: CircularProgressIndicator(strokeWidth: 2),
+        ),
+      );
+    }
+    return IconButton(
+      tooltip: l10n.discoveredContacts_requestName,
+      icon: const Icon(Icons.badge),
+      onPressed: isRadioReadOnly(connector)
+          ? null
+          : () => unawaited(_requestName(context, contact, connector)),
+    );
+  }
+
+  Future<void> _requestName(
+    BuildContext context,
+    Contact contact,
+    MeshCoreConnector connector,
+  ) async {
+    if (!ensureRadioConnected(context)) return;
+    final l10n = context.l10n;
+    setState(() => _nameRequests.add(contact.publicKeyHex));
+    String? name;
+    try {
+      name = await connector.lookupDiscoveredRepeaterName(contact);
+    } catch (_) {
+      name = null;
+    }
+    if (!context.mounted) return;
+    setState(() => _nameRequests.remove(contact.publicKeyHex));
+    if (name != null) {
+      connector.renameDiscoveredContact(contact, name);
+      showDismissibleSnackBar(
+        context,
+        content: Text(l10n.discoveredContacts_requestNameFound(name)),
+      );
+    } else {
+      showDismissibleSnackBar(
+        context,
+        content: Text(l10n.discoveredContacts_requestNameNotFound),
+      );
+    }
   }
 
   Future<void> _addContact(

@@ -3793,6 +3793,12 @@ abstract class AppLocalizations {
   /// **'not heard yet'**
   String get contacts_lastSeenNever;
 
+  /// No description provided for @contacts_lastSeenSecsAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'~ {seconds} sec.'**
+  String contacts_lastSeenSecsAgo(int seconds);
+
   /// No description provided for @contacts_lastSeenMinsAgo.
   ///
   /// In en, this message translates to:
@@ -11392,6 +11398,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Name appears after its next advert'**
   String get discoveredContacts_scanNameLater;
+
+  /// No description provided for @discoveredContacts_requestName.
+  ///
+  /// In en, this message translates to:
+  /// **'Request repeater name'**
+  String get discoveredContacts_requestName;
+
+  /// No description provided for @discoveredContacts_requestNameInProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Requesting repeater name…'**
+  String get discoveredContacts_requestNameInProgress;
+
+  /// No description provided for @discoveredContacts_requestNameFound.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} (from a repeater\'s contacts)'**
+  String discoveredContacts_requestNameFound(String name);
+
+  /// No description provided for @discoveredContacts_requestNameNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No repeater answered with a name for this node.'**
+  String get discoveredContacts_requestNameNotFound;
 
   /// No description provided for @chat_sendCooldown.
   ///

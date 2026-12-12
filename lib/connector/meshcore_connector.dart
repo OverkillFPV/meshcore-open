@@ -6964,6 +6964,82 @@ class MeshCoreConnector extends ChangeNotifier {
     notifyListeners();
   }
 
+  void renameDiscoveredContact(Contact contact, String name) {
+    final index = _discoveredContacts.indexWhere(
+      (c) => c.publicKeyHex == contact.publicKeyHex,
+    );
+    if (index < 0) return;
+    _discoveredContacts[index] = _discoveredContacts[index].copyWith(
+      name: name,
+    );
+    _scheduleDiscoveredContactsPersist();
+    notifyListeners();
+  }
+
+  /// Floods the repeater CLI command `node <pubkey>` and returns the name any
+  /// repeater knows for the target node, or null when no repeater answers.
+  /// Flood lets every repeater within range reply with what its contacts
+  /// table holds; the first valid answer wins.
+  Future<String?> lookupDiscoveredRepeaterName(
+    Contact target, {
+    Duration timeout = const Duration(seconds: 20),
+  }) async {
+    if (!isConnected) throw const RadioNotConnectedException();
+    final keyHex = pubKeyToHex(target.publicKey);
+    final completer = Completer<String?>();
+    StreamSubscription<Uint8List>? subscription;
+    Timer? timer;
+    Future<void> finish(String? name) async {
+      if (completer.isCompleted) return;
+      timer?.cancel();
+      await subscription?.cancel();
+      completer.complete(name);
+    }
+
+    subscription = receivedFrames.listen((frame) {
+      if (frame.isEmpty ||
+          (frame[0] != respCodeContactMsgRecv &&
+              frame[0] != respCodeContactMsgRecvV3)) {
+        return;
+      }
+      final parsed = parseContactMessageText(frame);
+      if (parsed == null) return;
+      final selfKeyHex = selfPublicKeyHex;
+      if (selfKeyHex.isNotEmpty &&
+          parsed.senderPrefix.length >= 6 &&
+          selfKeyHex.startsWith(pubKeyToHex(parsed.senderPrefix))) {
+        return;
+      }
+      final name = _parseNodeQueryReplyName(parsed.text, keyHex);
+      if (name != null) unawaited(finish(name));
+    });
+    timer = Timer(timeout, () => unawaited(finish(null)));
+    try {
+      await sendFrame(
+        buildSendCliCommandFrame(target.publicKey, 'node $keyHex', attempt: 3),
+      );
+    } catch (e) {
+      await finish(null);
+      rethrow;
+    }
+    return completer.future;
+  }
+
+  static final RegExp _nodeQueryLinePattern = RegExp(
+    r'^node\s+([0-9a-fA-F]{64})\s+"(.+)"',
+  );
+
+  String? _parseNodeQueryReplyName(String reply, String targetKeyHex) {
+    for (final line in const LineSplitter().convert(reply)) {
+      final match = _nodeQueryLinePattern.firstMatch(line.trim());
+      if (match == null) continue;
+      if (match.group(1)!.toLowerCase() != targetKeyHex) continue;
+      final name = match.group(2)!.trim();
+      if (name.isNotEmpty) return name;
+    }
+    return null;
+  }
+
   /// Broadcasts a zero-hop DISCOVER_REQ and emits each distinct node that
   /// answers with our tag until [timeout]. Repeaters reply after a random
   /// delay, and firmware rate-limits replies, so the window stays generous.

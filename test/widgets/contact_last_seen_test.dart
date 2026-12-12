@@ -82,7 +82,7 @@ void main() {
       );
       expect(
         formatContactLastSeen(l10n, now.subtract(const Duration(seconds: 30))),
-        l10n.contacts_lastSeenNow,
+        l10n.contacts_lastSeenSecsAgo(30),
       );
     },
   );

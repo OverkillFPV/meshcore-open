@@ -2164,6 +2164,11 @@ class AppLocalizationsIt extends AppLocalizations {
   String get contacts_lastSeenNever => 'non ancora sentito';
 
   @override
+  String contacts_lastSeenSecsAgo(int seconds) {
+    return '~ $seconds sec.';
+  }
+
+  @override
   String contacts_lastSeenMinsAgo(int minutes) {
     return '~ $minutes min';
   }
@@ -6751,6 +6756,22 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get discoveredContacts_scanNameLater =>
       'Il nome appare dopo il prossimo annuncio';
+
+  @override
+  String get discoveredContacts_requestName => 'Request repeater name';
+
+  @override
+  String get discoveredContacts_requestNameInProgress =>
+      'Requesting repeater name…';
+
+  @override
+  String discoveredContacts_requestNameFound(String name) {
+    return '$name (from a repeater\'s contacts)';
+  }
+
+  @override
+  String get discoveredContacts_requestNameNotFound =>
+      'No repeater answered with a name for this node.';
 
   @override
   String get chat_sendCooldown =>
