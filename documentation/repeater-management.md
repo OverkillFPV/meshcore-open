@@ -240,8 +240,8 @@ Most settings are declared once in `repeaterSettingSpecs` (`lib/models/repeater_
 - Clock Sync (`clock sync`)
 
 **9. Access and regions**
-- Access control: opens the Access Control List screen (companions allowed to log in; fetched with the admin binary request, add/remove via `setperm`)
-- Regions: opens the Repeater Regions screen — lists the repeater's regions with their flood permission, lets you add (`region put`), remove (`region remove`), allow/deny flooding (`region allowf` / `region denyf`), set the home region (`region home`) and the default scope for the repeater's own traffic (`region default`). Edits are persisted with `region save` so they survive a reboot. Requires repeater firmware 1.12 or later
+- Access control: opens the Access Control List screen (companions allowed to log in; fetched with the admin binary request, queued add/remove changes saved via `setperm`)
+- Regions: opens the Repeater Regions screen — lists the repeater's regions with their flood permission, lets you queue add (`region put`), remove (`region remove`), allow/deny flooding (`region allowf` / `region denyf`), set the home region (`region home`) and the default scope for the repeater's own traffic (`region default`). A Save button in the app bar sends queued edits sequentially and persists them with `region save` so they survive a reboot. Requires repeater firmware 1.12 or later
 
 **10. Advanced** (collapsed by default)
 - Path hash mode dropdown (0–2; `set path.hash.mode`)

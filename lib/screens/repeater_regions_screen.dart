@@ -13,8 +13,11 @@ import '../models/contact.dart';
 import '../services/repeater_command_service.dart';
 import '../theme/mesh_theme.dart';
 import '../utils/app_logger.dart';
+import '../utils/radio_guard.dart';
 import '../widgets/mesh_ui.dart';
 import '../widgets/radio_disconnected_banner.dart';
+import '../widgets/sync_progress_overlay.dart';
+import '../widgets/unsaved_changes_guard.dart';
 
 /// One region defined on a repeater. `*` is the wildcard (unscoped) region,
 /// which can toggle flooding but cannot be removed.
@@ -71,13 +74,136 @@ bool isRepeaterRegionError(String reply) {
   return lower.isEmpty || lower.startsWith('err');
 }
 
+enum RepeaterRegionEditKind { remove, add, flood, home, defaultRegion }
+
+typedef RepeaterRegionSaveCommand = ({
+  RepeaterRegionEditKind kind,
+  String command,
+  String action,
+  String name,
+  bool targetFlood,
+});
+
+List<RepeaterRegionEntry> applyRepeaterRegionPending({
+  required List<RepeaterRegionEntry> baseline,
+  required Set<String> adds,
+  required Set<String> removes,
+  required Set<String> floodToggles,
+}) {
+  final entries = <String, RepeaterRegionEntry>{
+    for (final entry in baseline) entry.name: entry,
+  };
+  for (final name in removes) {
+    entries.remove(name);
+  }
+  for (final name in adds) {
+    entries.putIfAbsent(
+      name,
+      () => RepeaterRegionEntry(name: name, floodAllowed: true),
+    );
+  }
+  for (final name in floodToggles) {
+    final entry = entries[name];
+    if (entry != null) {
+      entries[name] = RepeaterRegionEntry(
+        name: entry.name,
+        floodAllowed: !entry.floodAllowed,
+      );
+    }
+  }
+  final result = entries.values.toList();
+  result.sort((a, b) {
+    if (a.isWildcard != b.isWildcard) return a.isWildcard ? -1 : 1;
+    return a.name.compareTo(b.name);
+  });
+  return result;
+}
+
+List<RepeaterRegionSaveCommand> buildRepeaterRegionSaveCommands({
+  required AppLocalizations l10n,
+  required List<RepeaterRegionEntry> baseline,
+  required Set<String> adds,
+  required Set<String> removes,
+  required Set<String> floodToggles,
+  required String? home,
+  required String? baselineHome,
+  required String? defaultRegion,
+  required String? baselineDefault,
+  required bool homeChanged,
+  required bool defaultChanged,
+}) {
+  final current = applyRepeaterRegionPending(
+    baseline: baseline,
+    adds: adds,
+    removes: removes,
+    floodToggles: floodToggles,
+  );
+  final commands = <RepeaterRegionSaveCommand>[];
+
+  for (final name in removes) {
+    final entry = baseline.firstWhere(
+      (entry) => entry.name == name,
+      orElse: () => RepeaterRegionEntry(name: name, floodAllowed: true),
+    );
+    commands.add((
+      kind: RepeaterRegionEditKind.remove,
+      command: 'region remove ${entry.name}',
+      action: l10n.repeater_regionsRemoveAction(entry.displayName(l10n)),
+      name: name,
+      targetFlood: false,
+    ));
+  }
+  for (final name in adds) {
+    commands.add((
+      kind: RepeaterRegionEditKind.add,
+      command: 'region put $name',
+      action: l10n.repeater_regionsAddAction,
+      name: name,
+      targetFlood: false,
+    ));
+  }
+  for (final name in floodToggles) {
+    final entry = current.where((entry) => entry.name == name).firstOrNull;
+    if (entry == null) continue;
+    commands.add((
+      kind: RepeaterRegionEditKind.flood,
+      command:
+          '${entry.floodAllowed ? 'allowf' : 'denyf'} ${entry.isWildcard ? '*' : entry.name}',
+      action: entry.floodAllowed
+          ? l10n.repeater_regionsFloodAllowTooltip
+          : l10n.repeater_regionsFloodDenyTooltip,
+      name: name,
+      targetFlood: entry.floodAllowed,
+    ));
+  }
+  if (homeChanged) {
+    commands.add((
+      kind: RepeaterRegionEditKind.home,
+      command: 'region home ${home ?? '*'}',
+      action: l10n.repeater_regionsHome,
+      name: home ?? '',
+      targetFlood: false,
+    ));
+  }
+  if (defaultChanged) {
+    commands.add((
+      kind: RepeaterRegionEditKind.defaultRegion,
+      command: 'region default ${defaultRegion ?? '<null>'}',
+      action: l10n.repeater_regionsDefault,
+      name: defaultRegion ?? '',
+      targetFlood: false,
+    ));
+  }
+  return commands;
+}
+
 /// Screen to manage a repeater's regions: list, add, remove, flood
 /// permission, home region and default scope.
 ///
-/// Everything goes through the repeater CLI (`region list/home/default/put/
-/// remove/allowf/denyf/save`); edits are persisted with `region save` so they
-/// survive a reboot. Requires admin access to the repeater and firmware 1.12
-/// or later (where `region list` exists).
+/// Edits are queued locally and sent by the app bar Save button, which
+/// persists the batch with `region save` so changes survive a reboot.
+/// Requires admin access to the repeater and firmware 1.12 or later (where
+/// `region list` exists).
 class RepeaterRegionsScreen extends StatefulWidget {
   final Contact repeater;
 
@@ -101,12 +227,30 @@ class _RepeaterRegionsScreenState extends State<RepeaterRegionsScreen> {
   RepeaterCommandService? _commandService;
 
   bool _isLoading = false;
-  bool _busy = false;
-  List<RepeaterRegionEntry>? _entries;
-  String? _homeRegion;
-  String? _defaultRegion;
+  bool _saving = false;
+  List<RepeaterRegionEntry>? _baselineEntries;
+  String? _baselineHome;
+  String? _baselineDefault;
+  List<RepeaterRegionEntry>? _currentEntries;
+  String? _currentHome;
+  String? _currentDefault;
+
+  final Set<String> _pendingAdds = {};
+  final Set<String> _pendingRemoves = {};
+  final Set<String> _pendingFlood = {};
+  bool _homeDirty = false;
+  bool _defaultDirty = false;
 
   int _resolveRepeaterIndex = -1;
+
+  bool get _busy => _isLoading || _saving;
+
+  bool get _hasChanges =>
+      _pendingAdds.isNotEmpty ||
+      _pendingRemoves.isNotEmpty ||
+      _pendingFlood.isNotEmpty ||
+      _homeDirty ||
+      _defaultDirty;
 
   Contact _resolveRepeater(MeshCoreConnector connector) {
     if (_resolveRepeaterIndex >= 0 &&
@@ -179,6 +323,35 @@ class _RepeaterRegionsScreenState extends State<RepeaterRegionsScreen> {
     return _commandService!.sendCommand(repeater, command, retries: 1);
   }
 
+  void _rebuildCurrent() {
+    final baseline = _baselineEntries;
+    if (baseline == null) {
+      _currentEntries = null;
+      return;
+    }
+    _pendingAdds.removeWhere(
+      (name) => baseline.any((entry) => entry.name == name),
+    );
+    _pendingRemoves.removeWhere(
+      (name) => !baseline.any((entry) => entry.name == name),
+    );
+    _pendingFlood.removeWhere(
+      (name) =>
+          !baseline.any((entry) => entry.name == name) &&
+          !_pendingAdds.contains(name),
+    );
+    _currentEntries = applyRepeaterRegionPending(
+      baseline: baseline,
+      adds: _pendingAdds,
+      removes: _pendingRemoves,
+      floodToggles: _pendingFlood,
+    );
+    if (!_homeDirty) _currentHome = _baselineHome;
+    if (!_defaultDirty) _currentDefault = _baselineDefault;
+    _homeDirty = _currentHome != _baselineHome;
+    _defaultDirty = _currentDefault != _baselineDefault;
+  }
+
   Future<void> _load() async {
     if (_commandService == null) return;
     if (!_ensureConnected()) return;
@@ -209,10 +382,6 @@ class _RepeaterRegionsScreenState extends State<RepeaterRegionsScreen> {
         for (final name in parseRepeaterRegionNames(deniedOk ? denied : ''))
           RepeaterRegionEntry(name: name, floodAllowed: false),
       ];
-      entries.sort((a, b) {
-        if (a.isWildcard != b.isWildcard) return a.isWildcard ? -1 : 1;
-        return a.name.compareTo(b.name);
-      });
       String? home;
       String? defaultRegion;
       try {
@@ -235,9 +404,10 @@ class _RepeaterRegionsScreenState extends State<RepeaterRegionsScreen> {
       }
       if (!mounted) return;
       setState(() {
-        _entries = entries;
-        _homeRegion = home;
-        _defaultRegion = defaultRegion;
+        _baselineEntries = entries;
+        _baselineHome = home;
+        _baselineDefault = defaultRegion;
+        _rebuildCurrent();
         _isLoading = false;
       });
     } catch (e) {
@@ -251,58 +421,198 @@ class _RepeaterRegionsScreenState extends State<RepeaterRegionsScreen> {
     }
   }
 
-  /// Runs a region edit, persists it with `region save` unless [persist] is
-  /// false (the firmware saves `region default` itself), and reports the
-  /// outcome through a snackbar.
-  Future<bool> _runRegionCommand(
-    String command,
-    String action, {
-    bool persist = true,
-  }) async {
-    if (_commandService == null) return false;
-    if (!_ensureConnected()) return false;
-    final l10n = context.l10n;
-    setState(() => _busy = true);
-    try {
-      final response = await _send(command);
-      var ok = !isRepeaterRegionError(response);
-      if (ok && persist) {
-        final saved = await _send('region save');
-        ok = !isRepeaterRegionError(saved);
-      }
-      if (!mounted) return false;
+  void _queueAdd(String name) {
+    final trimmed = name.trim();
+    if (_currentEntries?.any((entry) => entry.name == trimmed) ?? false) {
       showDismissibleSnackBar(
         context,
-        content: Text(
-          ok
-              ? l10n.repeater_actionSucceeded(action)
-              : l10n.repeater_actionFailed(action, response.trim()),
-        ),
-        backgroundColor: ok ? null : Theme.of(context).colorScheme.error,
-      );
-      return ok;
-    } catch (e) {
-      if (!mounted) return false;
-      showDismissibleSnackBar(
-        context,
-        content: Text(l10n.repeater_actionFailed(action, e.toString())),
+        content: Text(context.l10n.repeater_regionsAlreadyAdded(trimmed)),
         backgroundColor: Theme.of(context).colorScheme.error,
       );
-      return false;
-    } finally {
-      if (mounted) setState(() => _busy = false);
+      return;
+    }
+    _pendingRemoves.remove(trimmed);
+    if (_baselineEntries?.any((entry) => entry.name == trimmed) ?? false) {
+      _pendingAdds.remove(trimmed);
+    } else {
+      _pendingAdds.add(trimmed);
+    }
+    _pendingFlood.remove(trimmed);
+    setState(_rebuildCurrent);
+  }
+
+  void _queueRemove(RepeaterRegionEntry entry) {
+    _pendingAdds.remove(entry.name);
+    _pendingFlood.remove(entry.name);
+    if (_baselineEntries?.any((e) => e.name == entry.name) ?? false) {
+      _pendingRemoves.add(entry.name);
+    } else {
+      _pendingRemoves.remove(entry.name);
+    }
+    setState(_rebuildCurrent);
+  }
+
+  void _queueToggleFlood(RepeaterRegionEntry entry) {
+    final existsOnRepeater =
+        _baselineEntries?.any((e) => e.name == entry.name) ?? false;
+    if (!existsOnRepeater && !_pendingAdds.contains(entry.name)) return;
+    if (_pendingFlood.contains(entry.name)) {
+      _pendingFlood.remove(entry.name);
+    } else {
+      _pendingFlood.add(entry.name);
+    }
+    setState(_rebuildCurrent);
+  }
+
+  void _setHomeRegion(String? name) {
+    if (name == _currentHome) return;
+    setState(() {
+      _currentHome = name;
+      _homeDirty = name != _baselineHome;
+    });
+  }
+
+  void _setDefaultRegion(String? name) {
+    if (name == _currentDefault) return;
+    setState(() {
+      _currentDefault = name;
+      _defaultDirty = name != _baselineDefault;
+    });
+  }
+
+  void _applyRegionSaveSuccess(RepeaterRegionSaveCommand command) {
+    final baseline = _baselineEntries;
+    if (baseline == null) return;
+    switch (command.kind) {
+      case RepeaterRegionEditKind.remove:
+        baseline.removeWhere((entry) => entry.name == command.name);
+        _pendingRemoves.remove(command.name);
+        _rebuildCurrent();
+        break;
+      case RepeaterRegionEditKind.add:
+        baseline.add(
+          RepeaterRegionEntry(name: command.name, floodAllowed: true),
+        );
+        _pendingAdds.remove(command.name);
+        _rebuildCurrent();
+        break;
+      case RepeaterRegionEditKind.flood:
+        final index = baseline.indexWhere(
+          (entry) => entry.name == command.name,
+        );
+        if (index >= 0) {
+          baseline[index] = RepeaterRegionEntry(
+            name: command.name,
+            floodAllowed: command.targetFlood,
+          );
+        }
+        _pendingFlood.remove(command.name);
+        _rebuildCurrent();
+        break;
+      case RepeaterRegionEditKind.home:
+        _baselineHome = _currentHome;
+        _homeDirty = false;
+        break;
+      case RepeaterRegionEditKind.defaultRegion:
+        _baselineDefault = _currentDefault;
+        _defaultDirty = false;
+        break;
     }
   }
 
-  Future<void> _toggleFlood(RepeaterRegionEntry entry) async {
+  Future<bool> _saveChanges() async {
+    final baseline = _baselineEntries;
+    if (_saving ||
+        !_hasChanges ||
+        baseline == null ||
+        _commandService == null) {
+      return false;
+    }
+    if (!ensureRadioConnected(context)) return false;
+
     final l10n = context.l10n;
-    final command =
-        '${entry.floodAllowed ? 'denyf' : 'allowf'} ${entry.isWildcard ? '*' : entry.name}';
-    final action = entry.floodAllowed
-        ? l10n.repeater_regionsFloodDenyTooltip
-        : l10n.repeater_regionsFloodAllowTooltip;
-    final done = await _runRegionCommand(command, action);
-    if (done && mounted) await _load();
+    final commands = buildRepeaterRegionSaveCommands(
+      l10n: l10n,
+      baseline: baseline,
+      adds: Set<String>.of(_pendingAdds),
+      removes: Set<String>.of(_pendingRemoves),
+      floodToggles: Set<String>.of(_pendingFlood),
+      home: _currentHome,
+      baselineHome: _baselineHome,
+      defaultRegion: _currentDefault,
+      baselineDefault: _baselineDefault,
+      homeChanged: _homeDirty,
+      defaultChanged: _defaultDirty,
+    );
+    if (commands.isEmpty) return false;
+
+    setState(() => _saving = true);
+    final failures = <String>[];
+    var persistedEdit = false;
+
+    for (final command in commands) {
+      var success = false;
+      var error = '';
+      try {
+        final response = await _send(command.command);
+        success = !isRepeaterRegionError(response);
+        if (!success) error = response.trim();
+      } catch (e) {
+        error = e.toString();
+      }
+      if (!mounted) return false;
+
+      if (success) {
+        setState(() {
+          _applyRegionSaveSuccess(command);
+          if (command.kind != RepeaterRegionEditKind.defaultRegion) {
+            persistedEdit = true;
+          }
+        });
+      } else {
+        failures.add(
+          l10n.repeater_actionFailed(
+            command.action,
+            error.isEmpty ? 'unknown' : error,
+          ),
+        );
+      }
+      await Future.delayed(const Duration(milliseconds: 200));
+    }
+
+    if (persistedEdit) {
+      try {
+        final saved = await _send('region save');
+        if (isRepeaterRegionError(saved)) {
+          failures.add(
+            l10n.repeater_actionFailed(l10n.common_save, saved.trim()),
+          );
+        }
+      } catch (e) {
+        failures.add(
+          l10n.repeater_actionFailed(l10n.common_save, e.toString()),
+        );
+      }
+    }
+
+    if (!mounted) return false;
+    setState(() => _saving = false);
+
+    if (failures.isEmpty) {
+      showDismissibleSnackBar(
+        context,
+        content: Text(l10n.repeater_settingsSaved),
+      );
+    } else {
+      showDismissibleSnackBar(
+        context,
+        content: Text(
+          l10n.repeater_settingsPartialFailure(failures.join('; ')),
+        ),
+        backgroundColor: Theme.of(context).colorScheme.error,
+      );
+    }
+    return failures.isEmpty && !_hasChanges;
   }
 
   Future<void> _confirmRemove(RepeaterRegionEntry entry) async {
@@ -328,47 +638,16 @@ class _RepeaterRegionsScreenState extends State<RepeaterRegionsScreen> {
         ],
       ),
     );
-    if (ok != true || !mounted) return;
-    final removed = await _runRegionCommand(
-      'region remove ${entry.name}',
-      l10n.repeater_regionsRemoveAction(name),
-    );
-    if (removed && mounted) await _load();
+    if (ok == true && mounted) _queueRemove(entry);
   }
 
   Future<void> _showAddDialog() async {
-    final l10n = context.l10n;
     final name = await showDialog<String>(
       context: context,
       builder: (_) => const _AddRegionDialog(),
     );
     if (name == null || !mounted) return;
-    final added = await _runRegionCommand(
-      'region put $name',
-      l10n.repeater_regionsAddAction,
-    );
-    if (added && mounted) await _load();
-  }
-
-  Future<void> _setHomeRegion(String? name) async {
-    if (name == _homeRegion) return;
-    final l10n = context.l10n;
-    final command = 'region home ${name ?? '*'}';
-    final done = await _runRegionCommand(command, l10n.repeater_regionsHome);
-    if (done && mounted) await _load();
-  }
-
-  Future<void> _setDefaultRegion(String? name) async {
-    if (name == _defaultRegion) return;
-    final l10n = context.l10n;
-    // The firmware persists default scope changes itself.
-    final command = 'region default ${name ?? '<null>'}';
-    final done = await _runRegionCommand(
-      command,
-      l10n.repeater_regionsDefault,
-      persist: false,
-    );
-    if (done && mounted) await _load();
+    _queueAdd(name);
   }
 
   Widget _buildScopeSelector({
@@ -406,7 +685,7 @@ class _RepeaterRegionsScreenState extends State<RepeaterRegionsScreen> {
               child: Text(option, overflow: TextOverflow.ellipsis),
             ),
         ],
-        onChanged: _busy || _isLoading ? null : onChanged,
+        onChanged: _busy ? null : onChanged,
       ),
     );
   }
@@ -423,14 +702,14 @@ class _RepeaterRegionsScreenState extends State<RepeaterRegionsScreen> {
         _buildScopeSelector(
           label: l10n.repeater_regionsHome,
           helper: l10n.repeater_regionsHomeHelper,
-          value: _homeRegion,
+          value: _currentHome,
           options: options,
           onChanged: _setHomeRegion,
         ),
         _buildScopeSelector(
           label: l10n.repeater_regionsDefault,
           helper: l10n.repeater_regionsDefaultHelper,
-          value: _defaultRegion,
+          value: _currentDefault,
           options: options,
           onChanged: _setDefaultRegion,
         ),
@@ -475,7 +754,7 @@ class _RepeaterRegionsScreenState extends State<RepeaterRegionsScreen> {
               entry.floodAllowed ? Icons.block : Icons.check_circle_outline,
               color: entry.floodAllowed ? scheme.error : MeshPalette.signal,
             ),
-            onPressed: _busy ? null : () => _toggleFlood(entry),
+            onPressed: _busy ? null : () => _queueToggleFlood(entry),
           ),
           if (!entry.isWildcard)
             IconButton(
@@ -492,72 +771,85 @@ class _RepeaterRegionsScreenState extends State<RepeaterRegionsScreen> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final connected = context.watch<MeshCoreConnector>().isConnected;
-    final entries = _entries;
+    final entries = _currentEntries;
+    final canSave = connected && !_busy;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.repeater_regionsScreenTitle),
-        centerTitle: true,
-        actions: [
-          IconButton(
-            icon: _isLoading
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.refresh),
-            tooltip: l10n.repeater_regionsRefresh,
-            onPressed: _isLoading || _busy || !connected ? null : _load,
-          ),
-        ],
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _busy || _isLoading || !connected ? null : _showAddDialog,
-        icon: const Icon(Icons.add),
-        label: Text(l10n.repeater_regionsAdd),
-      ),
-      body: SafeArea(
-        top: false,
-        child: Column(
-          children: [
-            const RadioDisconnectedBanner(),
-            Expanded(
-              child: _isLoading && entries == null
-                  ? const Center(child: CircularProgressIndicator())
-                  : entries == null
-                  ? Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(32),
-                        child: Text(
-                          l10n.repeater_regionsLoadHint,
-                          textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.bodyMedium,
-                        ),
-                      ),
+    return UnsavedChangesGuard(
+      hasChanges: _hasChanges,
+      canSave: canSave,
+      message: l10n.repeater_unsavedChangesMessage,
+      onSave: _saveChanges,
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(l10n.repeater_regionsScreenTitle),
+          centerTitle: true,
+          actions: [
+            IconButton(
+              icon: _isLoading
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : ListView(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
-                      children: [
-                        MeshCard(
-                          margin: const EdgeInsets.only(bottom: 8),
-                          child: _buildScopeCard(entries),
-                        ),
-                        if (entries.isEmpty)
-                          Padding(
-                            padding: const EdgeInsets.all(24),
-                            child: Text(
-                              l10n.repeater_regionsEmpty,
-                              textAlign: TextAlign.center,
-                              style: Theme.of(context).textTheme.bodyMedium,
-                            ),
-                          )
-                        else
-                          for (final entry in entries) _buildRegionTile(entry),
-                      ],
-                    ),
+                  : const Icon(Icons.refresh),
+              tooltip: l10n.repeater_regionsRefresh,
+              onPressed: _busy || !connected ? null : _load,
+            ),
+            SaveChangesAction(
+              visible: _hasChanges,
+              onPressed: canSave ? _saveChanges : null,
             ),
           ],
+          bottom: MeshProgressAppBarBottom(active: _saving),
+        ),
+        floatingActionButton: FloatingActionButton.extended(
+          onPressed: _busy || !connected ? null : _showAddDialog,
+          icon: const Icon(Icons.add),
+          label: Text(l10n.repeater_regionsAdd),
+        ),
+        body: SafeArea(
+          top: false,
+          child: Column(
+            children: [
+              const RadioDisconnectedBanner(),
+              Expanded(
+                child: _isLoading && entries == null
+                    ? const Center(child: CircularProgressIndicator())
+                    : entries == null
+                    ? Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(32),
+                          child: Text(
+                            l10n.repeater_regionsLoadHint,
+                            textAlign: TextAlign.center,
+                            style: Theme.of(context).textTheme.bodyMedium,
+                          ),
+                        ),
+                      )
+                    : ListView(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+                        children: [
+                          MeshCard(
+                            margin: const EdgeInsets.only(bottom: 8),
+                            child: _buildScopeCard(entries),
+                          ),
+                          if (entries.isEmpty)
+                            Padding(
+                              padding: const EdgeInsets.all(24),
+                              child: Text(
+                                l10n.repeater_regionsEmpty,
+                                textAlign: TextAlign.center,
+                                style: Theme.of(context).textTheme.bodyMedium,
+                              ),
+                            )
+                          else
+                            for (final entry in entries)
+                              _buildRegionTile(entry),
+                        ],
+                      ),
+              ),
+            ],
+          ),
         ),
       ),
     );

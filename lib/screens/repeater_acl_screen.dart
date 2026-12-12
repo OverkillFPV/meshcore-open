@@ -15,8 +15,11 @@ import '../services/repeater_command_service.dart';
 import '../theme/mesh_theme.dart';
 import '../utils/app_logger.dart';
 import '../utils/contact_search.dart';
+import '../utils/radio_guard.dart';
 import '../widgets/mesh_ui.dart';
 import '../widgets/radio_disconnected_banner.dart';
+import '../widgets/sync_progress_overlay.dart';
+import '../widgets/unsaved_changes_guard.dart';
 
 /// One entry of a repeater's access control list. The device reports only a
 /// 6-byte public-key prefix per entry, so [names] joins every contact whose
@@ -25,11 +28,13 @@ class AclEntry {
   final Uint8List prefix;
   final int permissions;
   final List<String> names;
+  final String? fullPubKeyHex;
 
   const AclEntry({
     required this.prefix,
     required this.permissions,
     this.names = const [],
+    this.fullPubKeyHex,
   });
 
   String get prefixHex => prefix
@@ -66,11 +71,88 @@ List<AclEntry> parseAclPayload(Uint8List payload, List<Contact> contacts) {
   return entries;
 }
 
+bool aclEntryEquivalent(AclEntry a, AclEntry b) {
+  final left = Set<String>.of(a.names);
+  final right = Set<String>.of(b.names);
+  return a.permissions == b.permissions &&
+      a.prefixHex == b.prefixHex &&
+      left.length == right.length &&
+      left.containsAll(right);
+}
+
+typedef AclSaveCommand = ({
+  String command,
+  String action,
+  String key,
+  bool isRemove,
+});
+
+List<AclEntry> applyAclPending({
+  required Map<String, AclEntry> baseline,
+  required Map<String, AclEntry> desired,
+  required Set<String> removals,
+}) {
+  final entries = Map<String, AclEntry>.from(baseline);
+  for (final key in removals) {
+    entries.remove(key);
+  }
+  for (final entry in desired.values) {
+    entries[entry.prefixHex] = entry;
+  }
+  return entries.values.toList();
+}
+
+List<AclSaveCommand> buildAclSaveCommands({
+  required AppLocalizations l10n,
+  required Map<String, AclEntry> baseline,
+  required Map<String, AclEntry> desired,
+  required Set<String> removals,
+}) {
+  final commands = <AclSaveCommand>[];
+  for (final key in removals) {
+    final entry =
+        baseline[key] ?? AclEntry(prefix: Uint8List(6), permissions: 0);
+    commands.add((
+      command: 'setperm $key 0',
+      action: l10n.repeater_aclRemoveAction(entry.displayName(l10n)),
+      key: key,
+      isRemove: true,
+    ));
+  }
+  for (final entry in desired.values) {
+    commands.add((
+      command:
+          'setperm ${entry.fullPubKeyHex ?? entry.prefixHex} ${entry.permissions}',
+      action: l10n.repeater_aclAddAction,
+      key: entry.prefixHex,
+      isRemove: false,
+    ));
+  }
+  return commands;
+}
+
+bool _isSetpermSuccess(String response) {
+  final trimmed = response.trim();
+  final lower = trimmed.toLowerCase();
+  return trimmed.isNotEmpty &&
+      (lower.startsWith('ok') || lower.startsWith('(ok'));
+}
+
+Uint8List _publicKeyPrefixFromHex(String hex) {
+  return Uint8List.fromList(
+    List.generate(
+      6,
+      (i) => int.parse(hex.substring(i * 2, i * 2 + 2), radix: 16),
+    ),
+  );
+}
+
 /// Screen listing the repeater's ACL with delete and add controls.
 ///
 /// Fetching uses the admin-only binary request (REQ_TYPE_GET_ACCESS_LIST);
-/// adding and removing go through the `setperm` CLI command. `get acl` itself
-/// is serial-console-only on the repeater firmware.
+/// queued add and remove changes are sent by the app bar Save button through
+/// the `setperm` CLI command. `get acl` itself is serial-console-only on the
+/// repeater firmware.
 class RepeaterAclScreen extends StatefulWidget {
   final Contact repeater;
 
@@ -97,10 +179,16 @@ class _RepeaterAclScreenState extends State<RepeaterAclScreen> {
   Uint8List? _tag;
 
   bool _isLoading = false;
-  bool _busy = false;
-  List<AclEntry>? _entries;
+  bool _saving = false;
+  Map<String, AclEntry>? _baseline;
+  final Map<String, AclEntry> _pendingAdds = {};
+  final Set<String> _pendingRemoves = {};
 
   int _resolveRepeaterIndex = -1;
+
+  bool get _busy => _isLoading || _saving;
+
+  bool get _hasChanges => _pendingAdds.isNotEmpty || _pendingRemoves.isNotEmpty;
 
   Contact _resolveRepeater(MeshCoreConnector connector) {
     if (_resolveRepeaterIndex >= 0 &&
@@ -166,9 +254,17 @@ class _RepeaterAclScreenState extends State<RepeaterAclScreen> {
         frame.sublist(6),
         connector.allContactsUnfiltered,
       );
+      final baseline = <String, AclEntry>{
+        for (final entry in entries) entry.prefixHex: entry,
+      };
+      _pendingAdds.removeWhere((key, entry) {
+        final current = baseline[key];
+        return current != null && aclEntryEquivalent(current, entry);
+      });
+      _pendingRemoves.removeWhere((key) => !baseline.containsKey(key));
       _timeout?.cancel();
       setState(() {
-        _entries = entries;
+        _baseline = baseline;
         _isLoading = false;
         _tag = null;
       });
@@ -241,56 +337,129 @@ class _RepeaterAclScreenState extends State<RepeaterAclScreen> {
     }
   }
 
-  /// Send a `setperm` command and report the firmware reply. Success replies
-  /// start with "OK" (or are parenthesized like "(OK)"); anything else is a
-  /// failure (see CommonCLI replies).
-  Future<bool> _runSetperm(String command, {required String action}) async {
-    if (_commandService == null) return false;
-    final connector = Provider.of<MeshCoreConnector>(context, listen: false);
-    if (!connector.isConnected) {
-      showDismissibleSnackBar(
-        context,
-        content: Text(context.l10n.repeater_radioDisconnected),
-        backgroundColor: Theme.of(context).colorScheme.error,
-      );
+  List<AclEntry>? _currentEntries() {
+    final baseline = _baseline;
+    if (baseline == null) return null;
+    return applyAclPending(
+      baseline: baseline,
+      desired: _pendingAdds,
+      removals: _pendingRemoves,
+    );
+  }
+
+  void _queueAdd(_AclAddResult result) {
+    final fullHex = result.pubKeyHex.toUpperCase();
+    final prefixHex = fullHex.substring(0, 12);
+    final entry = AclEntry(
+      prefix: _publicKeyPrefixFromHex(fullHex),
+      permissions: result.permissions,
+      names: result.names,
+      fullPubKeyHex: fullHex,
+    );
+    final current = _baseline?[prefixHex];
+    if (current != null && aclEntryEquivalent(current, entry)) {
+      _pendingAdds.remove(prefixHex);
+      _pendingRemoves.remove(prefixHex);
+    } else {
+      _pendingAdds[prefixHex] = entry;
+    }
+    setState(() {});
+  }
+
+  void _queueRemove(AclEntry entry) {
+    final key = entry.prefixHex;
+    if (_baseline?.containsKey(key) ?? false) {
+      _pendingRemoves.add(key);
+      _pendingAdds.remove(key);
+    } else {
+      _pendingAdds.remove(key);
+      _pendingRemoves.remove(key);
+    }
+    setState(() {});
+  }
+
+  Future<bool> _saveChanges() async {
+    final baseline = _baseline;
+    if (_saving ||
+        !_hasChanges ||
+        baseline == null ||
+        _commandService == null) {
       return false;
     }
-    final repeater = _resolveRepeater(connector);
+    if (!ensureRadioConnected(context)) return false;
+
     final l10n = context.l10n;
-    setState(() => _busy = true);
-    try {
-      final response = await _commandService!.sendCommand(
-        repeater,
-        command,
-        retries: 1,
-      );
+    final connector = Provider.of<MeshCoreConnector>(context, listen: false);
+    final repeater = _resolveRepeater(connector);
+    final commands = buildAclSaveCommands(
+      l10n: l10n,
+      baseline: baseline,
+      desired: Map<String, AclEntry>.of(_pendingAdds),
+      removals: Set<String>.of(_pendingRemoves),
+    );
+    if (commands.isEmpty) return false;
+
+    setState(() => _saving = true);
+    final failures = <String>[];
+
+    for (final command in commands) {
+      var success = false;
+      var error = '';
+      try {
+        final response = await _commandService!.sendCommand(
+          repeater,
+          command.command,
+          retries: 1,
+        );
+        success = _isSetpermSuccess(response);
+        if (!success) error = response.trim();
+      } catch (e) {
+        error = e.toString();
+      }
       if (!mounted) return false;
-      final trimmed = response.trim();
-      final lower = trimmed.toLowerCase();
-      final isError =
-          !(lower.startsWith('ok') || lower.startsWith('(ok')) ||
-          trimmed.isEmpty;
+
+      if (success) {
+        setState(() {
+          if (command.isRemove) {
+            baseline.remove(command.key);
+            _pendingRemoves.remove(command.key);
+          } else {
+            final entry = _pendingAdds[command.key];
+            if (entry != null) {
+              baseline[command.key] = entry;
+              _pendingAdds.remove(command.key);
+            }
+          }
+        });
+      } else {
+        failures.add(
+          l10n.repeater_actionFailed(
+            command.action,
+            error.isEmpty ? 'unknown' : error,
+          ),
+        );
+      }
+      await Future.delayed(const Duration(milliseconds: 200));
+    }
+
+    if (!mounted) return false;
+    setState(() => _saving = false);
+
+    if (failures.isEmpty) {
+      showDismissibleSnackBar(
+        context,
+        content: Text(l10n.repeater_settingsSaved),
+      );
+    } else {
       showDismissibleSnackBar(
         context,
         content: Text(
-          isError
-              ? l10n.repeater_actionFailed(action, trimmed)
-              : l10n.repeater_actionSucceeded(action),
+          l10n.repeater_settingsPartialFailure(failures.join('; ')),
         ),
-        backgroundColor: isError ? Theme.of(context).colorScheme.error : null,
-      );
-      return !isError;
-    } catch (e) {
-      if (!mounted) return false;
-      showDismissibleSnackBar(
-        context,
-        content: Text(l10n.repeater_actionFailed(action, e.toString())),
         backgroundColor: Theme.of(context).colorScheme.error,
       );
-      return false;
-    } finally {
-      if (mounted) setState(() => _busy = false);
     }
+    return failures.isEmpty && !_hasChanges;
   }
 
   Future<void> _confirmRemove(AclEntry entry) async {
@@ -316,16 +485,10 @@ class _RepeaterAclScreenState extends State<RepeaterAclScreen> {
         ],
       ),
     );
-    if (ok != true || !mounted) return;
-    final removed = await _runSetperm(
-      'setperm ${entry.prefixHex} 0',
-      action: l10n.repeater_aclRemoveAction(name),
-    );
-    if (removed && mounted) await _load();
+    if (ok == true && mounted) _queueRemove(entry);
   }
 
   Future<void> _openAddSheet() async {
-    final l10n = context.l10n;
     final connector = Provider.of<MeshCoreConnector>(context, listen: false);
     final selection = await showModalBottomSheet<_AclAddResult>(
       context: context,
@@ -340,11 +503,7 @@ class _RepeaterAclScreenState extends State<RepeaterAclScreen> {
       ),
     );
     if (selection == null || !mounted) return;
-    final added = await _runSetperm(
-      'setperm ${selection.pubKeyHex} ${selection.permissions}',
-      action: l10n.repeater_aclAddAction,
-    );
-    if (added && mounted) await _load();
+    _queueAdd(selection);
   }
 
   Color _roleColor(int permissions) => switch (permissions) {
@@ -416,68 +575,80 @@ class _RepeaterAclScreenState extends State<RepeaterAclScreen> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final connected = context.watch<MeshCoreConnector>().isConnected;
-    final entries = _entries;
+    final entries = _currentEntries();
+    final canSave = connected && !_busy;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.repeater_aclScreenTitle),
-        centerTitle: true,
-        actions: [
-          IconButton(
-            icon: _isLoading
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.refresh),
-            tooltip: l10n.repeater_aclRefresh,
-            onPressed: _isLoading || _busy || !connected ? null : _load,
-          ),
-        ],
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _busy || _isLoading || !connected ? null : _openAddSheet,
-        icon: const Icon(Icons.person_add_alt),
-        label: Text(l10n.repeater_aclAdd),
-      ),
-      body: SafeArea(
-        top: false,
-        child: Column(
-          children: [
-            const RadioDisconnectedBanner(),
-            Expanded(
-              child: _isLoading && entries == null
-                  ? const Center(child: CircularProgressIndicator())
-                  : entries == null
-                  ? Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(32),
-                        child: Text(
-                          l10n.repeater_aclLoadHint,
-                          textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.bodyMedium,
-                        ),
-                      ),
+    return UnsavedChangesGuard(
+      hasChanges: _hasChanges,
+      canSave: canSave,
+      message: l10n.repeater_unsavedChangesMessage,
+      onSave: _saveChanges,
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(l10n.repeater_aclScreenTitle),
+          centerTitle: true,
+          actions: [
+            IconButton(
+              icon: _isLoading
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : entries.isEmpty
-                  ? Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(32),
-                        child: Text(
-                          l10n.repeater_aclEmpty,
-                          style: Theme.of(context).textTheme.bodyMedium,
-                        ),
-                      ),
-                    )
-                  : ListView(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
-                      children: [
-                        for (final entry in entries) _entryTile(entry),
-                      ],
-                    ),
+                  : const Icon(Icons.refresh),
+              tooltip: l10n.repeater_aclRefresh,
+              onPressed: _busy || !connected ? null : _load,
+            ),
+            SaveChangesAction(
+              visible: _hasChanges,
+              onPressed: canSave ? _saveChanges : null,
             ),
           ],
+          bottom: MeshProgressAppBarBottom(active: _saving),
+        ),
+        floatingActionButton: FloatingActionButton.extended(
+          onPressed: _busy || !connected ? null : _openAddSheet,
+          icon: const Icon(Icons.person_add_alt),
+          label: Text(l10n.repeater_aclAdd),
+        ),
+        body: SafeArea(
+          top: false,
+          child: Column(
+            children: [
+              const RadioDisconnectedBanner(),
+              Expanded(
+                child: _isLoading && entries == null
+                    ? const Center(child: CircularProgressIndicator())
+                    : entries == null
+                    ? Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(32),
+                          child: Text(
+                            l10n.repeater_aclLoadHint,
+                            textAlign: TextAlign.center,
+                            style: Theme.of(context).textTheme.bodyMedium,
+                          ),
+                        ),
+                      )
+                    : entries.isEmpty
+                    ? Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(32),
+                          child: Text(
+                            l10n.repeater_aclEmpty,
+                            style: Theme.of(context).textTheme.bodyMedium,
+                          ),
+                        ),
+                      )
+                    : ListView(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+                        children: [
+                          for (final entry in entries) _entryTile(entry),
+                        ],
+                      ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -487,8 +658,9 @@ class _RepeaterAclScreenState extends State<RepeaterAclScreen> {
 class _AclAddResult {
   final String pubKeyHex;
   final int permissions;
+  final List<String> names;
 
-  const _AclAddResult(this.pubKeyHex, this.permissions);
+  const _AclAddResult(this.pubKeyHex, this.permissions, this.names);
 }
 
 /// Add companion sheet: role picker + name/hex search over known companions,
@@ -551,7 +723,13 @@ class _AclAddSheetState extends State<_AclAddSheet> {
       setState(() => _hexError = context.l10n.repeater_aclInvalidPubkey);
       return;
     }
-    Navigator.pop(context, _AclAddResult(hex, _permissions));
+    final upper = hex.toUpperCase();
+    final names = widget.candidates
+        .where((c) => c.publicKeyHex.toUpperCase() == upper)
+        .map((c) => c.name)
+        .toSet()
+        .toList();
+    Navigator.pop(context, _AclAddResult(upper, _permissions, names));
   }
 
   Widget _candidateTile(Contact contact) {
@@ -565,7 +743,9 @@ class _AclAddSheetState extends State<_AclAddSheet> {
       trailing: const Icon(Icons.add_circle_outline),
       onTap: () => Navigator.pop(
         context,
-        _AclAddResult(contact.publicKeyHex, _permissions),
+        _AclAddResult(contact.publicKeyHex.toUpperCase(), _permissions, [
+          contact.name,
+        ]),
       ),
     );
   }

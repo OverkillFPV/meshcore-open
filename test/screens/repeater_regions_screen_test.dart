@@ -13,6 +13,8 @@ import 'package:meshcore_open/screens/repeater_settings_screen.dart';
 import 'package:meshcore_open/services/app_settings_service.dart';
 import 'package:meshcore_open/storage/prefs_manager.dart';
 
+final _l10n = lookupAppLocalizations(const Locale('en'));
+
 void main() {
   group('parseRepeaterRegionNames', () {
     test('splits comma-separated names', () {
@@ -65,6 +67,54 @@ void main() {
       expect(isRepeaterRegionError('OK'), isFalse);
       expect(isRepeaterRegionError('OK - (flood allowed)'), isFalse);
       expect(isRepeaterRegionError('-none-'), isFalse);
+    });
+  });
+
+  group('applyRepeaterRegionPending', () {
+    test('applies queued edits in order', () {
+      final entries = applyRepeaterRegionPending(
+        baseline: const [
+          RepeaterRegionEntry(name: '*', floodAllowed: false),
+          RepeaterRegionEntry(name: 'eu', floodAllowed: true),
+          RepeaterRegionEntry(name: 'nl', floodAllowed: false),
+        ],
+        adds: const {'de'},
+        removes: const {'nl'},
+        floodToggles: const {'eu'},
+      );
+
+      expect(entries.map((entry) => entry.name), ['*', 'de', 'eu']);
+      expect(entries.last.floodAllowed, isFalse);
+      expect(entries[1].floodAllowed, isTrue);
+    });
+  });
+
+  group('buildRepeaterRegionSaveCommands', () {
+    test('queues removals, adds, flood toggles, and scope changes', () {
+      final commands = buildRepeaterRegionSaveCommands(
+        l10n: _l10n,
+        baseline: const [
+          RepeaterRegionEntry(name: 'eu', floodAllowed: true),
+          RepeaterRegionEntry(name: 'nl', floodAllowed: false),
+        ],
+        adds: const {'de'},
+        removes: const {'nl'},
+        floodToggles: const {'eu'},
+        home: null,
+        baselineHome: 'eu',
+        defaultRegion: 'de',
+        baselineDefault: null,
+        homeChanged: true,
+        defaultChanged: true,
+      );
+
+      expect(commands.map((command) => command.command), [
+        'region remove nl',
+        'region put de',
+        'denyf eu',
+        'region home *',
+        'region default de',
+      ]);
     });
   });
 

@@ -4414,6 +4414,11 @@ class AppLocalizationsJa extends AppLocalizations {
   String get repeater_regionsEmpty => '地域が定義されていません';
 
   @override
+  String repeater_regionsAlreadyAdded(String name) {
+    return 'Region $name is already listed';
+  }
+
+  @override
   String get repeater_regionsAdd => '地域を追加';
 
   @override

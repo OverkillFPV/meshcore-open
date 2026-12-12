@@ -4359,6 +4359,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get repeater_regionsEmpty => '尚未定义区域';
 
   @override
+  String repeater_regionsAlreadyAdded(String name) {
+    return 'Region $name is already listed';
+  }
+
+  @override
   String get repeater_regionsAdd => '添加区域';
 
   @override

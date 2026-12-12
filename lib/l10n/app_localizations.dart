@@ -7955,6 +7955,12 @@ abstract class AppLocalizations {
   /// **'No regions defined'**
   String get repeater_regionsEmpty;
 
+  /// No description provided for @repeater_regionsAlreadyAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Region {name} is already listed'**
+  String repeater_regionsAlreadyAdded(String name);
+
   /// No description provided for @repeater_regionsAdd.
   ///
   /// In en, this message translates to:

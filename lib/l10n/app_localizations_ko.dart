@@ -4416,6 +4416,11 @@ class AppLocalizationsKo extends AppLocalizations {
   String get repeater_regionsEmpty => '정의된 지역이 없습니다';
 
   @override
+  String repeater_regionsAlreadyAdded(String name) {
+    return 'Region $name is already listed';
+  }
+
+  @override
   String get repeater_regionsAdd => '지역 추가';
 
   @override

@@ -4598,6 +4598,11 @@ class AppLocalizationsHu extends AppLocalizations {
   String get repeater_regionsEmpty => 'Nincs megadva régió';
 
   @override
+  String repeater_regionsAlreadyAdded(String name) {
+    return 'Region $name is already listed';
+  }
+
+  @override
   String get repeater_regionsAdd => 'Régió hozzáadása';
 
   @override

@@ -2536,6 +2536,14 @@
     }
   },
   "repeater_regionsEmpty": "No regions defined",
+  "repeater_regionsAlreadyAdded": "Region {name} is already listed",
+  "@repeater_regionsAlreadyAdded": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "repeater_regionsAdd": "Add region",
   "repeater_regionsAddAction": "Add region",
   "repeater_regionsRemoveTooltip": "Remove region",

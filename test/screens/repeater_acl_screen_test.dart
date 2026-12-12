@@ -31,6 +31,17 @@ Contact makeContact(String name, List<int> prefixBytes) {
   );
 }
 
+AclEntry _aclEntry(int byte, int permissions, {required String fullHex}) {
+  return AclEntry(
+    prefix: Uint8List(6)..fillRange(0, 6, byte),
+    permissions: permissions,
+    names: const [],
+    fullPubKeyHex: fullHex.toUpperCase(),
+  );
+}
+
+final _l10n = lookupAppLocalizations(const Locale('en'));
+
 void main() {
   group('parseAclPayload', () {
     test('decodes 6-byte prefix + permissions records', () {
@@ -74,6 +85,38 @@ void main() {
 
     test('empty payload yields no entries', () {
       expect(parseAclPayload(Uint8List(0), []), isEmpty);
+    });
+  });
+
+  group('ACL queue', () {
+    test('applies queued removals and replacements', () {
+      final entries = applyAclPending(
+        baseline: {
+          '111111111111': _aclEntry(0x11, 3, fullHex: '11' * 32),
+          '222222222222': _aclEntry(0x22, 2, fullHex: '22' * 32),
+        },
+        desired: {'333333333333': _aclEntry(0x33, 1, fullHex: '33' * 32)},
+        removals: const {'222222222222'},
+      );
+
+      expect(entries.map((entry) => entry.prefixHex), [
+        '111111111111',
+        '333333333333',
+      ]);
+    });
+
+    test('queues removals before adds', () {
+      final commands = buildAclSaveCommands(
+        l10n: _l10n,
+        baseline: {'222222222222': _aclEntry(0x22, 2, fullHex: '22' * 32)},
+        desired: {'333333333333': _aclEntry(0x33, 1, fullHex: '33' * 32)},
+        removals: const {'222222222222'},
+      );
+
+      expect(commands.map((command) => command.command), [
+        'setperm 222222222222 0',
+        'setperm ${'33' * 32} 1',
+      ]);
     });
   });
 

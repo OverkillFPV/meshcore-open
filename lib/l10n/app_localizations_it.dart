@@ -4612,6 +4612,11 @@ class AppLocalizationsIt extends AppLocalizations {
   String get repeater_regionsEmpty => 'Nessuna regione definita';
 
   @override
+  String repeater_regionsAlreadyAdded(String name) {
+    return 'Region $name is already listed';
+  }
+
+  @override
   String get repeater_regionsAdd => 'Aggiungi regione';
 
   @override

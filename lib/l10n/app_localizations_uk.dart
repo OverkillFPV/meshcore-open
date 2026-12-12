@@ -4629,6 +4629,11 @@ class AppLocalizationsUk extends AppLocalizations {
   String get repeater_regionsEmpty => 'Регіони не задано';
 
   @override
+  String repeater_regionsAlreadyAdded(String name) {
+    return 'Region $name is already listed';
+  }
+
+  @override
   String get repeater_regionsAdd => 'Додати регіон';
 
   @override

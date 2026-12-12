@@ -4605,6 +4605,11 @@ class AppLocalizationsCs extends AppLocalizations {
   String get repeater_regionsEmpty => 'Nejsou definovány žádné regiony';
 
   @override
+  String repeater_regionsAlreadyAdded(String name) {
+    return 'Region $name is already listed';
+  }
+
+  @override
   String get repeater_regionsAdd => 'Přidat region';
 
   @override
