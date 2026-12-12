@@ -204,6 +204,7 @@ class ReviewFrames {
     required Uint8List publicKey,
     required int serverTimeSecs,
     int permissions = 0,
+    int firmwareLevel = 0,
   }) {
     final writer = BufferWriter();
     writer.writeByte(pushCodeLoginSuccess);
@@ -211,7 +212,7 @@ class ReviewFrames {
     writer.writeBytes(Uint8List.fromList(publicKey.sublist(0, 6)));
     writer.writeUInt32LE(serverTimeSecs);
     writer.writeByte(0); // ACL permissions
-    writer.writeByte(0); // firmware version level
+    writer.writeByte(firmwareLevel);
     return writer.toBytes();
   }
 

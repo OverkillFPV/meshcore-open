@@ -9,6 +9,7 @@ import '../models/contact.dart';
 import '../models/path_selection.dart';
 import '../connector/meshcore_connector.dart';
 import '../connector/meshcore_protocol.dart';
+import '../services/neighbors_parser.dart';
 import '../services/repeater_command_service.dart';
 import '../theme/mesh_theme.dart';
 import '../widgets/confirm_clear_dialog.dart';
@@ -44,15 +45,16 @@ class _NeighborsScreenState extends State<NeighborsScreen> {
   static const int _statusResponseBytes =
       _statusPayloadOffset + _statusStatsSize;
   static const int _maxPageRetries = 2;
+  static const int _binarySentTimeoutMarginMs = 2000;
+  static const int _binarySentFallbackTimeoutMs = 10000;
+  static const int _cliNeighborsRetries = 3;
   Uint8List _tagData = Uint8List(4);
-  bool _awaitingSent = false;
+  bool _isBinaryRequestActive = false;
   int _neighborCount = 0;
   int _pageOffset = 0;
   int _pageRetries = 0;
 
   bool _isLoading = false;
-  bool _isLoaded = false;
-  bool _hasData = false;
   bool _isDiscovering = false;
   bool _isErasing = false;
   Timer? _statusTimeout;
@@ -79,6 +81,13 @@ class _NeighborsScreenState extends State<NeighborsScreen> {
     return connector.contacts[_resolveRepeaterIndex];
   }
 
+  bool _supportsBinaryNeighbors(MeshCoreConnector connector) {
+    final level = connector.repeaterFirmwareLevelForContact(
+      _resolveRepeater(connector),
+    );
+    return level != null && level >= 1;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -86,7 +95,6 @@ class _NeighborsScreenState extends State<NeighborsScreen> {
     _commandService = RepeaterCommandService(connector);
     _setupMessageListener();
     _loadNeighbors();
-    _hasData = false;
   }
 
   void _setupMessageListener() {
@@ -96,9 +104,25 @@ class _NeighborsScreenState extends State<NeighborsScreen> {
     _frameSubscription = connector.receivedFrames.listen((frame) {
       if (frame.isEmpty) return;
 
-      if (frame[0] == respCodeSent && _awaitingSent && frame.length >= 6) {
-        _awaitingSent = false;
+      if (frame[0] == respCodeSent &&
+          _isBinaryRequestActive &&
+          frame.length >= 6) {
         _tagData = frame.sublist(2, 6);
+        if (frame.length >= 10) {
+          final est = BufferReader(frame.sublist(6)).readUInt32LE();
+          _startBinaryTimeout(
+            Duration(
+              milliseconds: est > 0
+                  ? est + _binarySentTimeoutMarginMs
+                  : _binarySentFallbackTimeoutMs,
+            ),
+          );
+        }
+      }
+
+      if (frame[0] == respCodeErr && _isBinaryRequestActive) {
+        _failBinaryNeighborsRequest();
+        return;
       }
 
       if (frame[0] == respCodeContactMsgRecv ||
@@ -112,8 +136,11 @@ class _NeighborsScreenState extends State<NeighborsScreen> {
 
       // Check if it's a binary response
       if (frame[0] == pushCodeBinaryResponse &&
+          _isBinaryRequestActive &&
           frame.length >= 6 &&
           listEquals(frame.sublist(2, 6), _tagData)) {
+        _isBinaryRequestActive = false;
+        _statusTimeout?.cancel();
         _handleNeighborsResponse(connector, frame.sublist(6));
       }
     });
@@ -150,43 +177,29 @@ class _NeighborsScreenState extends State<NeighborsScreen> {
     return l10n.neighbors_durationDays(h ~/ 24, h % 24);
   }
 
-  static List<Map<String, dynamic>> parseNeighborsData(
-    BufferReader buffer,
-    int resultsCount,
+  void _applyContactMatches(
+    MeshCoreConnector connector,
+    List<Map<String, dynamic>> neighbors,
   ) {
-    final Map<int, Map<String, dynamic>> neighbors = {};
-    try {
-      for (var i = 0; i < resultsCount; i++) {
-        final neighborData = neighbors.putIfAbsent(
-          i,
-          () => {
-            'contact': null,
-            'publicKey': <Uint8List>{},
-            'lastHeard': <int>{},
-            'snr': <double>{},
-          },
-        );
-        neighborData['publicKey'] = buffer.readBytes(_reqNeighborsKeyLen);
-        neighborData['lastHeard'] = buffer.readUInt32LE();
-        neighborData['snr'] = buffer.readInt8() / 4.0;
-      }
-
-      return neighbors.values.toList();
-    } catch (e) {
-      appLogger.error(
-        'Error parsing neighbors data: $e',
-        tag: 'NeighborsScreen',
-      );
-      return [];
-    }
+    connector.allContactsUnfiltered
+        .where((c) => c.type == advTypeRepeater)
+        .forEach((repeater) {
+          for (final neighborData in neighbors) {
+            if (listEquals(
+              repeater.publicKey.sublist(0, _reqNeighborsKeyLen),
+              neighborData['publicKey'] as Uint8List,
+            )) {
+              neighborData['contact'] = repeater;
+            }
+          }
+        });
   }
 
   void _handleNeighborsResponse(MeshCoreConnector connector, Uint8List frame) {
-    final buffer = BufferReader(frame);
-    final contacts = connector.allContactsUnfiltered;
     try {
-      final neighborCount = buffer.readUInt16LE();
-      final page = parseNeighborsData(buffer, buffer.readUInt16LE());
+      final parsedPayload = parseNeighborsPayload(frame);
+      final neighborCount = parsedPayload.neighborCount;
+      final page = parsedPayload.page;
       // Dedupe by pubkey prefix: paging windows or repeated pushes must never
       // list the same neighbor twice.
       final parsedNeighbors = <Map<String, dynamic>>[];
@@ -199,17 +212,7 @@ class _NeighborsScreenState extends State<NeighborsScreen> {
           parsedNeighbors.add(entry);
         }
       }
-      contacts.where((c) => c.type == advTypeRepeater).forEach((repeater) {
-        for (var neighborData in parsedNeighbors) {
-          final publicKey = neighborData['publicKey'];
-          if (listEquals(
-            repeater.publicKey.sublist(0, _reqNeighborsKeyLen),
-            publicKey,
-          )) {
-            neighborData['contact'] = repeater;
-          }
-        }
-      });
+      _applyContactMatches(connector, parsedNeighbors);
 
       setState(() {
         _parsedNeighbors = parsedNeighbors;
@@ -221,21 +224,27 @@ class _NeighborsScreenState extends State<NeighborsScreen> {
       _pageRetries = 0;
       _recordStatusResult(true);
       if (!mounted) return;
+      setState(() => _isLoading = false);
       if (page.isNotEmpty && parsedNeighbors.length < neighborCount) {
         _loadNeighbors(offset: parsedNeighbors.length);
         return;
       }
-      setState(() {
-        _isLoading = false;
-        _isLoaded = true;
-        _hasData = true;
-      });
     } catch (e) {
       appLogger.error('Error handling neighbors response: $e');
     }
   }
 
   Future<void> _loadNeighbors({int offset = 0}) async {
+    if (_isLoading) return;
+    final connector = Provider.of<MeshCoreConnector>(context, listen: false);
+    if (_supportsBinaryNeighbors(connector)) {
+      await _loadNeighborsBinary(offset: offset);
+    } else {
+      await _loadNeighborsCli();
+    }
+  }
+
+  Future<void> _loadNeighborsBinary({int offset = 0}) async {
     if (_commandService == null) return;
 
     if (offset == 0) {
@@ -244,7 +253,6 @@ class _NeighborsScreenState extends State<NeighborsScreen> {
     _pageOffset = offset;
     setState(() {
       _isLoading = true;
-      _isLoaded = false;
     });
     try {
       final connector = Provider.of<MeshCoreConnector>(context, listen: false);
@@ -265,7 +273,8 @@ class _NeighborsScreenState extends State<NeighborsScreen> {
           _reqNeighborsKeyLen,
         ]),
       );
-      _awaitingSent = true;
+      _isBinaryRequestActive = true;
+      _tagData = Uint8List(4);
       await connector.sendFrame(frame);
 
       final pathLengthValue = selection.useFlood ? -1 : selection.hopCount;
@@ -276,39 +285,15 @@ class _NeighborsScreenState extends State<NeighborsScreen> {
         pathLength: pathLengthValue,
         messageBytes: messageBytes,
       );
-      _statusTimeout?.cancel();
-      _statusTimeout = Timer(Duration(milliseconds: timeoutMs), () {
-        if (!mounted) return;
-        if (_pageRetries < _maxPageRetries) {
-          _pageRetries++;
-          appLogger.info(
-            'Neighbors page at offset $_pageOffset timed out, '
-            'retrying ($_pageRetries/$_maxPageRetries)',
-            tag: 'NeighborsScreen',
-          );
-          _loadNeighbors(offset: _pageOffset);
-          return;
-        }
-        _pageRetries = 0;
-        setState(() {
-          _isLoading = false;
-          _isLoaded = false;
-        });
-        showDismissibleSnackBar(
-          context,
-          content: Text(context.l10n.neighbors_requestTimedOut),
-          backgroundColor: Theme.of(context).colorScheme.error,
-        );
-        _recordStatusResult(false);
-      });
+      _startBinaryTimeout(Duration(milliseconds: timeoutMs));
     } catch (e) {
-      _awaitingSent = false;
+      _isBinaryRequestActive = false;
       _pageRetries = 0;
       _statusTimeout?.cancel();
+      _recordStatusResult(false);
       if (mounted) {
         setState(() {
           _isLoading = false;
-          _isLoaded = false;
         });
 
         showDismissibleSnackBar(
@@ -318,6 +303,92 @@ class _NeighborsScreenState extends State<NeighborsScreen> {
         );
       }
     }
+  }
+
+  Future<void> _loadNeighborsCli() async {
+    if (_commandService == null || _isLoading) return;
+
+    setState(() {
+      _isLoading = true;
+    });
+    _isBinaryRequestActive = false;
+    _pageOffset = 0;
+    _pageRetries = 0;
+    try {
+      final connector = Provider.of<MeshCoreConnector>(context, listen: false);
+      final repeater = _resolveRepeater(connector);
+      final response = await _commandService!.sendCommand(
+        repeater,
+        'neighbors',
+        retries: _cliNeighborsRetries,
+      );
+      if (!mounted) return;
+
+      final parsedNeighbors = parseNeighborsCliText(response);
+      _applyContactMatches(connector, parsedNeighbors);
+      setState(() {
+        _parsedNeighbors = parsedNeighbors;
+        _neighborCount = parsedNeighbors.length;
+        _isLoading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isLoading = false;
+      });
+      showDismissibleSnackBar(
+        context,
+        content: Text(context.l10n.neighbors_errorLoading(e.toString())),
+        backgroundColor: Theme.of(context).colorScheme.error,
+      );
+    }
+  }
+
+  void _startBinaryTimeout(Duration duration) {
+    _statusTimeout?.cancel();
+    _statusTimeout = Timer(duration, _onBinaryTimeout);
+  }
+
+  void _onBinaryTimeout() {
+    if (!mounted) return;
+    _isBinaryRequestActive = false;
+    if (_pageRetries < _maxPageRetries) {
+      _pageRetries++;
+      setState(() => _isLoading = false);
+      appLogger.info(
+        'Neighbors page at offset $_pageOffset timed out, '
+        'retrying ($_pageRetries/$_maxPageRetries)',
+        tag: 'NeighborsScreen',
+      );
+      _loadNeighbors(offset: _pageOffset);
+      return;
+    }
+    _pageRetries = 0;
+    setState(() {
+      _isLoading = false;
+    });
+    showDismissibleSnackBar(
+      context,
+      content: Text(context.l10n.neighbors_requestTimedOut),
+      backgroundColor: Theme.of(context).colorScheme.error,
+    );
+    _recordStatusResult(false);
+  }
+
+  void _failBinaryNeighborsRequest() {
+    if (!mounted) return;
+    _isBinaryRequestActive = false;
+    _pageRetries = 0;
+    _statusTimeout?.cancel();
+    setState(() {
+      _isLoading = false;
+    });
+    showDismissibleSnackBar(
+      context,
+      content: Text(context.l10n.neighbors_errorLoading('RESP_CODE_ERR')),
+      backgroundColor: Theme.of(context).colorScheme.error,
+    );
+    _recordStatusResult(false);
   }
 
   void _recordStatusResult(bool success) {
@@ -389,8 +460,6 @@ class _NeighborsScreenState extends State<NeighborsScreen> {
       setState(() {
         _parsedNeighbors = null;
         _neighborCount = 0;
-        _hasData = false;
-        _isLoaded = false;
       });
       showDismissibleSnackBar(context, content: Text(l10n.neighbors_erased));
     } catch (e) {
@@ -552,15 +621,13 @@ class _NeighborsScreenState extends State<NeighborsScreen> {
                           ],
                         ),
                       )
-                    else if (!_isLoaded &&
-                        !_hasData &&
-                        (_parsedNeighbors == null || _parsedNeighbors!.isEmpty))
+                    else if (_parsedNeighbors == null ||
+                        _parsedNeighbors!.isEmpty)
                       EmptyState(
                         icon: Icons.wifi_find,
                         title: l10n.neighbors_noData,
-                      ),
-                    if (!(_parsedNeighbors == null ||
-                        _parsedNeighbors!.isEmpty))
+                      )
+                    else
                       _buildNeighborsList(connector),
                   ],
                 ),

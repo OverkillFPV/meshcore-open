@@ -116,9 +116,7 @@ class _MapLocationPickerDialogState extends State<_MapLocationPickerDialog> {
                         maxZoom: _maxZoom,
                         interactionOptions: InteractionOptions(
                           flags: ~InteractiveFlag.rotate,
-                          scrollZoomOptions: ScrollZoomOptions.snap(
-                            zoomRate: isDesktop ? 0.012 : 0.005,
-                          ),
+                          scrollWheelVelocity: isDesktop ? 0.012 : 0.005,
                           cursorKeyboardRotationOptions:
                               CursorKeyboardRotationOptions.disabled(),
                           keyboardOptions: const KeyboardOptions.disabled(),

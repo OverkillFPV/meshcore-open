@@ -598,6 +598,10 @@ class MeshCoreConnector extends ChangeNotifier {
   /// so post-login sends keep using the route that reached the node.
   final Map<String, PathSelection> _pinnedLoginPaths = {};
 
+  /// Firmware `FIRMWARE_VER_LEVEL` reported by a repeater in the latest
+  /// login-success push, keyed by its 6-byte public-key prefix.
+  final Map<String, int> _repeaterFirmwareLevels = {};
+
   double get _initialRouteWeight =>
       _appSettingsService?.settings.initialRouteWeight ?? 1.0;
   BackgroundService? _backgroundService;
@@ -5988,6 +5992,20 @@ class MeshCoreConnector extends ChangeNotifier {
   PathSelection? pinnedLoginPathForContact(Contact contact) =>
       _pinnedLoginPaths[contact.publicKeyHex];
 
+  void noteRepeaterFirmwareLevel(Contact contact, int level) {
+    if (contact.publicKey.length < 6) return;
+    _repeaterFirmwareLevels[pubKeyToHex(contact.publicKey.sublist(0, 6))] =
+        level;
+    notifyListeners();
+  }
+
+  int? repeaterFirmwareLevelForContact(Contact contact) {
+    if (contact.publicKey.length < 6) return null;
+    return _repeaterFirmwareLevels[pubKeyToHex(
+      contact.publicKey.sublist(0, 6),
+    )];
+  }
+
   Contact _currentContactFor(Contact contact) {
     final index = _contacts.indexWhere(
       (c) => c.publicKeyHex == contact.publicKeyHex,
@@ -10827,6 +10845,7 @@ class MeshCoreConnector extends ChangeNotifier {
     }
     _pendingRepeaterAcks.clear();
     _pinnedLoginPaths.clear();
+    _repeaterFirmwareLevels.clear();
 
     _selfPublicKey = null;
     _awaitingSelfInfo = false;
@@ -11116,6 +11135,10 @@ class MeshCoreConnector extends ChangeNotifier {
   void _handleLoginSuccess(Uint8List frame) {
     if (frame.length < 12) return;
     final prefix = pubKeyToHex(frame.sublist(2, 8));
+    if (frame.length >= 14) {
+      _repeaterFirmwareLevels[prefix] = frame[13];
+      notifyListeners();
+    }
     final ts = ByteData.sublistView(frame, 8, 12).getUint32(0, Endian.little);
     if (ts == 0) return;
     _repeaterLoginClocks[prefix] = (
