@@ -96,7 +96,7 @@ String formatContactLastSeen(AppLocalizations l10n, DateTime lastSeen) {
   if (lastSeen.millisecondsSinceEpoch == 0) return l10n.contacts_lastSeenNever;
   final diff = DateTime.now().difference(lastSeen);
 
-  if (diff.isNegative || diff.inMinutes < 5) {
+  if (diff.isNegative || diff.inMinutes < 1) {
     return l10n.contacts_lastSeenNow;
   }
   if (diff.inMinutes < 60) {

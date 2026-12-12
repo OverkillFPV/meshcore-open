@@ -66,7 +66,7 @@ String formatDistanceLabel(
 String formatLastObserved(BuildContext context, DateTime timestamp) {
   final l10n = context.l10n;
   final diff = DateTime.now().difference(timestamp);
-  if (diff.isNegative || diff.inMinutes < 5) return l10n.contacts_lastSeenNow;
+  if (diff.isNegative || diff.inMinutes < 1) return l10n.contacts_lastSeenNow;
   if (diff.inMinutes < 60) return l10n.contacts_lastSeenMinsAgo(diff.inMinutes);
   if (diff.inHours < 24) {
     return diff.inHours == 1

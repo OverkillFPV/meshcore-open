@@ -1460,7 +1460,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
 
   String _formatContactLastMessage(DateTime timestamp) {
     final diff = DateTime.now().difference(timestamp);
-    if (diff.isNegative || diff.inMinutes < 5) {
+    if (diff.isNegative || diff.inMinutes < 1) {
       return context.l10n.contacts_lastSeenNow;
     }
     if (diff.inMinutes < 60) {

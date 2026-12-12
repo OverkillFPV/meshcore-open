@@ -70,4 +70,20 @@ void main() {
       reason: 'display label is driven by the advert/message time only',
     );
   });
+
+  test(
+    'a contact heard a few minutes ago shows the minutes, not "recently"',
+    () {
+      final l10n = AppLocalizationsEn();
+
+      expect(
+        formatContactLastSeen(l10n, now.subtract(const Duration(minutes: 2))),
+        l10n.contacts_lastSeenMinsAgo(2),
+      );
+      expect(
+        formatContactLastSeen(l10n, now.subtract(const Duration(seconds: 30))),
+        l10n.contacts_lastSeenNow,
+      );
+    },
+  );
 }
