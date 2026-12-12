@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:cached_network_image/cached_network_image.dart';
@@ -774,6 +775,9 @@ class MapTileCacheService extends ChangeNotifier {
   @override
   void dispose() {
     appSettingsService.removeListener(_handleSettingsChanged);
+    if (cacheManager is CacheManager) {
+      unawaited(_concreteCacheManager.config.repo.close());
+    }
     super.dispose();
   }
 

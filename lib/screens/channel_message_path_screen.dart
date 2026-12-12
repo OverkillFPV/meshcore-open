@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
@@ -32,6 +33,7 @@ import '../widgets/mesh_ui.dart';
 import '../widgets/path_map_scaffold.dart';
 import '../widgets/path_map_ui.dart';
 import '../widgets/set_my_location_dialog.dart';
+import '../widgets/right_click_menu_area.dart';
 import '../widgets/signal_ui.dart';
 
 class ChannelMessagePathScreen extends StatefulWidget {
@@ -54,10 +56,12 @@ class _ChannelMessagePathScreenState extends State<ChannelMessagePathScreen> {
 
   /// Network map repeaters matched to hops that no local contact could place.
   Map<String, List<NetworkMapRepeater>> _networkFill = const {};
-  String? _networkFetchKey;
 
   // Phone GPS fix used as the path anchor when the setting opts into it.
   LatLng? _phonePosition;
+
+  List<Contact> _onlinePathContacts = const [];
+  String? _onlinePathFetchKey;
 
   @override
   void initState() {
@@ -88,10 +92,64 @@ class _ChannelMessagePathScreenState extends State<ChannelMessagePathScreen> {
     return plausibleSelfPoint(connector);
   }
 
+  void _startOnlinePathFill(
+    Uint8List pathBytes,
+    List<_PathHop> hops,
+    LatLng? selfPoint,
+  ) {
+    final unresolved = {
+      for (final hop in hops)
+        if (hop.position == null) PathHelper.formatHopHex(hop.hopBytes!),
+    };
+    if (unresolved.isEmpty) return;
+    final anchors = <LatLng>[
+      ?selfPoint,
+      for (final hop in hops)
+        if (hop.position != null) hop.position!,
+    ];
+    if (anchors.isEmpty) return;
+    final key = pathBytes.join(',');
+    if (_onlinePathFetchKey == key) return;
+    _onlinePathFetchKey = key;
+    unawaited(
+      fetchNetworkMapForHops(hopHexes: unresolved, anchors: anchors).then((
+        matches,
+      ) {
+        if (!mounted) return;
+        if (!context
+            .read<AppSettingsService>()
+            .settings
+            .mapUseOnlineMapForPaths) {
+          _onlinePathFetchKey = null;
+          return;
+        }
+        final knownKeys = {
+          ...context.read<MeshCoreConnector>().allContacts.map(
+            (contact) => contact.publicKeyHex,
+          ),
+          ..._onlinePathContacts.map((contact) => contact.publicKeyHex),
+        };
+        final contacts = networkMapFillContacts(
+          matches,
+          fallbackName: context.l10n.map_online,
+        ).where((contact) => knownKeys.add(contact.publicKeyHex));
+        setState(() {
+          _onlinePathContacts = [..._onlinePathContacts, ...contacts];
+          _networkFill = {..._networkFill, ...matches};
+        });
+      }),
+    );
+  }
+
+  List<Contact> _pathContacts(MeshCoreConnector connector) {
+    return mergeNetworkMapContacts(connector.allContacts, _onlinePathContacts);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Consumer<MeshCoreConnector>(
       builder: (context, connector, _) {
+        final settings = context.watch<AppSettingsService>().settings;
         final l10n = context.l10n;
         final primaryPathTmp = _selectPrimaryPath(
           widget.message.pathBytes,
@@ -113,7 +171,7 @@ class _ChannelMessagePathScreenState extends State<ChannelMessagePathScreen> {
         final selfPoint = _selfAnchor(connector);
         final hops = _buildPathHops(
           primaryPath,
-          connector.allContacts,
+          _pathContacts(connector),
           selfPoint,
           l10n,
           hashByteWidth,
@@ -123,7 +181,9 @@ class _ChannelMessagePathScreenState extends State<ChannelMessagePathScreen> {
           anchorAtStart: widget.message.isOutgoing,
         );
         final lastHeardLabel = hops.isEmpty ? null : hops.last.displayLabel;
-        _maybeFetchNetworkFill(primaryPath, hops, selfPoint);
+        if (settings.mapUseOnlineMapForPaths) {
+          _startOnlinePathFill(primaryPath, hops, selfPoint);
+        }
         final hasHopDetails = primaryPath.isNotEmpty;
 
         // Convert observed path byte length to hop count using the packet width.
@@ -171,6 +231,7 @@ class _ChannelMessagePathScreenState extends State<ChannelMessagePathScreen> {
                       flipPathAround: true,
                       reversePathAround: false,
                       pathHashByteWidth: hashByteWidth,
+                      pathContacts: _pathContacts(connector),
                     ),
                   ),
                 ),
@@ -299,6 +360,13 @@ class _ChannelMessagePathScreenState extends State<ChannelMessagePathScreen> {
             _formatTime(context, widget.message.displayTime),
             scheme: scheme,
           ),
+          if (widget.message.repeatCount > 0)
+            _buildDetailRow(
+              context,
+              l10n.channelPath_repeatsLabel,
+              widget.message.repeatCount.toString(),
+              scheme: scheme,
+            ),
           if (travelTime != null)
             _buildDetailRow(
               context,
@@ -394,35 +462,6 @@ class _ChannelMessagePathScreenState extends State<ChannelMessagePathScreen> {
     if (message.isOutgoing) return null;
     final travel = message.receivedAt.difference(message.timestamp);
     return travel.isNegative ? null : travel;
-  }
-
-  void _maybeFetchNetworkFill(
-    Uint8List path,
-    List<_PathHop> hops,
-    LatLng? selfPoint,
-  ) {
-    final unresolved = <String>{
-      for (final hop in hops)
-        if (hop.position == null) PathHelper.formatHopHex(hop.hopBytes!),
-    };
-    if (unresolved.isEmpty) return;
-    final anchors = <LatLng>[
-      ?selfPoint,
-      for (final hop in hops)
-        if (hop.position != null) hop.position!,
-    ];
-    if (anchors.isEmpty) return;
-    final key = '${path.join(',')}|${anchors.length}';
-    if (_networkFetchKey == key) return;
-    _networkFetchKey = key;
-    fetchNetworkMapForHops(hopHexes: unresolved, anchors: anchors).then((
-      result,
-    ) {
-      if (!mounted) return;
-      setState(() {
-        _networkFill = result;
-      });
-    });
   }
 
   void _showHopCandidates(BuildContext context, _PathHop hop) {
@@ -903,6 +942,7 @@ class _ChannelMessagePathScreenState extends State<ChannelMessagePathScreen> {
           message: widget.message,
           initialPath: initialPath,
           channelMessage: channelMessage,
+          onlinePathContacts: _onlinePathContacts,
         ),
       ),
     );
@@ -913,12 +953,14 @@ class ChannelMessagePathMapScreen extends StatefulWidget {
   final ChannelMessage message;
   final Uint8List? initialPath;
   final bool channelMessage;
+  final List<Contact> onlinePathContacts;
 
   const ChannelMessagePathMapScreen({
     super.key,
     required this.message,
     this.initialPath,
     this.channelMessage = false,
+    this.onlinePathContacts = const [],
   });
 
   @override
@@ -932,6 +974,9 @@ class _ChannelMessagePathMapScreenState
   static const double _labelZoomThreshold = kPathMapLabelZoomThreshold;
 
   final MapController _mapController = MapController();
+  late List<Contact> _onlinePathContacts = List.of(widget.onlinePathContacts);
+  bool _onlinePathLoading = false;
+  final Set<String> _onlinePathFetchKeys = {};
   Uint8List? _selectedPath;
   bool _showNodeLabels = true;
   bool _didReceivePositionUpdate = false;
@@ -1031,6 +1076,48 @@ class _ChannelMessagePathMapScreenState
     super.dispose();
   }
 
+  void _startOnlinePathFill(
+    Uint8List path,
+    List<_PathHop> hops,
+    List<LatLng> anchors,
+  ) {
+    final unresolved = {
+      for (final hop in hops)
+        if (hop.position == null) PathHelper.formatHopHex(hop.hopBytes!),
+    };
+    if (unresolved.isEmpty || anchors.isEmpty) return;
+    final key = path.join(',');
+    if (!_onlinePathFetchKeys.add(key)) return;
+    _onlinePathLoading = true;
+    unawaited(
+      fetchNetworkMapForHops(hopHexes: unresolved, anchors: anchors).then((
+        matches,
+      ) {
+        if (!mounted) return;
+        final enabled = context
+            .read<AppSettingsService>()
+            .settings
+            .mapUseOnlineMapForPaths;
+        if (!enabled) _onlinePathFetchKeys.remove(key);
+        final onlineContacts = networkMapFillContacts(
+          matches,
+          fallbackName: context.l10n.map_online,
+        );
+        setState(() {
+          if (enabled) {
+            _onlinePathContacts = mergeNetworkMapContacts(
+              _onlinePathContacts,
+              onlineContacts,
+            );
+          }
+          _onlinePathLoading = false;
+          _model = null;
+          _modelKey = null;
+        });
+      }),
+    );
+  }
+
   /// Builds a renderable [DisplayPath] for one observed route, oriented in
   /// the direction the packet traveled (sender first, receiver last).
   DisplayPath? _buildDisplayPath({
@@ -1120,7 +1207,10 @@ class _ChannelMessagePathMapScreenState
         .clamp(1, 4)
         .toInt();
     final selfPoint = _selfAnchor(connector);
-    final contacts = connector.allContacts;
+    final contacts = mergeNetworkMapContacts(
+      connector.allContacts,
+      _onlinePathContacts,
+    );
     final key = (
       widget.message,
       widget.channelMessage,
@@ -1337,6 +1427,9 @@ class _ChannelMessagePathMapScreenState
         final tileCache = context.read<MapTileCacheService>();
         final mapScheme = Theme.of(context).colorScheme;
         final model = _resolveModel(connector);
+        if (settings.mapUseOnlineMapForPaths) {
+          _startOnlinePathFill(model.selectedPath, model.hops, model.points);
+        }
         final observedPaths = model.observedPaths;
         final selectedIndex = model.selectedIndex;
         final width = model.width;
@@ -1469,6 +1562,11 @@ class _ChannelMessagePathMapScreenState
                         return MarkerLayer(markers: markers);
                       },
                     ),
+                    // Last, so it also covers the markers.
+                    const RightClickMenuArea(
+                      behavior: HitTestBehavior.translucent,
+                      child: SizedBox.expand(),
+                    ),
                   ],
                 ),
                 if (isDesktopMapPlatform())
@@ -1513,6 +1611,34 @@ class _ChannelMessagePathMapScreenState
                         border: Border.all(color: mapScheme.outlineVariant),
                       ),
                       child: Text(context.l10n.channelPath_noRepeaterLocations),
+                    ),
+                  ),
+                if (_onlinePathLoading)
+                  Positioned(
+                    top: 12,
+                    left: 16,
+                    right: 16,
+                    child: Card(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
+                        child: Row(
+                          children: [
+                            const SizedBox.square(
+                              dimension: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                context.l10n.channelPath_loadingOnlineMap,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
                 _buildLegendCard(

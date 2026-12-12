@@ -116,7 +116,7 @@ void main() {
           timeout: const Duration(milliseconds: 600),
         );
 
-    expect(firstHops, {'a1', 'b2'});
+    expect(firstHops, {'a1', 'b2', '7a'});
     expect(targetHeardDirect, isTrue, reason: 'target answered its scan');
   });
 

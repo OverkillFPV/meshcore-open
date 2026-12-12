@@ -10,20 +10,7 @@ import 'app_localizations.dart';
 /// `AppLocalizations`. Use these from widgets/screens; for logs and
 /// non-UI export use `Contact.typeLabelRaw`.
 extension ContactLocalization on Contact {
-  String typeLabel(AppLocalizations l10n) {
-    switch (type) {
-      case advTypeChat:
-        return l10n.contact_typeChat;
-      case advTypeRepeater:
-        return l10n.contact_typeRepeater;
-      case advTypeRoom:
-        return l10n.contact_typeRoom;
-      case advTypeSensor:
-        return l10n.contact_typeSensor;
-      default:
-        return l10n.contact_typeUnknown;
-    }
-  }
+  String typeLabel(AppLocalizations l10n) => contactTypeLabel(l10n, type);
 
   String pathLabel(
     AppLocalizations l10n, {
@@ -88,5 +75,21 @@ extension ContactLocalization on Contact {
     return minutes <= 15
         ? l10n.contacts_timeSynced
         : l10n.contacts_timeUnsynced;
+  }
+}
+
+/// The name of a node type (`advType*`), such as "Repeater".
+String contactTypeLabel(AppLocalizations l10n, int type) {
+  switch (type) {
+    case advTypeChat:
+      return l10n.contact_typeChat;
+    case advTypeRepeater:
+      return l10n.contact_typeRepeater;
+    case advTypeRoom:
+      return l10n.contact_typeRoom;
+    case advTypeSensor:
+      return l10n.contact_typeSensor;
+    default:
+      return l10n.contact_typeUnknown;
   }
 }

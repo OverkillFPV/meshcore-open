@@ -23,6 +23,7 @@ import 'screens/connect_screen.dart';
 import 'services/image_chunk_transport.dart';
 import 'services/image_codec_service.dart';
 import 'services/image_codec_settings_store.dart';
+import 'services/mcoimg/mcoimg_message_store.dart';
 import 'services/received_image_blob_store_factory.dart';
 import 'services/received_image_store.dart';
 import 'services/scroll_capture_service.dart';
@@ -46,6 +47,7 @@ import 'services/ui_view_state_service.dart';
 import 'services/chat_background_service.dart';
 import 'services/timeout_prediction_service.dart';
 import 'storage/prefs_manager.dart';
+import 'storage/history_archive.dart';
 import 'storage/history_store.dart';
 import 'theme/mesh_theme.dart';
 import 'utils/app_logger.dart';
@@ -154,6 +156,12 @@ void main() async {
     senderPrefix: 0,
   );
 
+  // MCOimg binary channel images are independent of the AEIC pipeline: pure
+  // Dart codecs, no model download, no web exclusion.
+  final mcoimgMessageStore = McoimgMessageStore(
+    scopeProvider: () => connector.storageKeyHex,
+  );
+
   // Initialize app logger
   appLogger.initialize(
     appDebugLogService,
@@ -216,6 +224,20 @@ void main() async {
     // store together with the channel index (which ImageChunkOutcome itself
     // does not carry), so onImageChunk would be a second, channel-blind path.
     onImageSenderPrefix: (prefix) => imageReassembler.selfPrefix = prefix,
+    // MCOimg decodes straight from the envelope; the store handles dedup and
+    // persistence, and reports whether the image was new (for unread counts
+    // and notifications). An image the message filter hides is not kept
+    // decoded in memory.
+    onMcoimgChannelData: (data) =>
+        mcoimgMessageStore.addIncoming(
+          data,
+          cacheDecode: !connector.isMcoimgImageHidden(
+            data.channelIndex,
+            data.senderName,
+          ),
+        ) !=
+        null,
+    onChannelStorageCleared: mcoimgMessageStore.clearChannel,
   );
 
   final networkMapUploadService = NetworkMapUploadService(
@@ -226,6 +248,9 @@ void main() async {
     link: ConnectorChessLink(connector, settings: appSettingsService),
   );
 
+  // Web only: makes room under the browser's storage limit before any chat
+  // loads.
+  await HistoryArchive.trimOldest(HistoryStore.instance);
   await connector.restoreLastRadio();
 
   // Resume the last connection on launch. No-op when nothing is remembered,
@@ -250,6 +275,7 @@ void main() async {
       imageCodecService: imageCodecService,
       receivedImageStore: receivedImageStore,
       imageReassembler: imageReassembler,
+      mcoimgMessageStore: mcoimgMessageStore,
       networkMapUploadService: networkMapUploadService,
       chessService: chessService,
       chatBackgroundService: chatBackgroundService,
@@ -380,6 +406,38 @@ https://creativecommons.org/licenses/by/4.0/
 ''',
     );
   });
+  // Vendored MCOimg/MCOtxt codecs and model tables (MIT). Full provenance is
+  // in third_party/mcoimg/NOTICE.md.
+  LicenseRegistry.addLicense(() async* {
+    yield const LicenseEntryWithLineBreaks(
+      <String>['MCOimg / MCOtxt (meshcore-open upstream fork)'],
+      '''
+The MCOimg v3/v4 codecs and the MCOtxt runtime and generated language tables
+are vendored from https://github.com/HDDen/meshcore-open at revision
+fe375741226588440e268002b4975349b2e95ffe and are MIT licensed.
+
+Copyright (c) 2025 zjs81
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+''',
+    );
+  });
 }
 
 class MeshCoreApp extends StatefulWidget {
@@ -399,6 +457,7 @@ class MeshCoreApp extends StatefulWidget {
   final ImageCodecService imageCodecService;
   final ReceivedImageStore receivedImageStore;
   final ImageStreamReassembler imageReassembler;
+  final McoimgMessageStore mcoimgMessageStore;
   final NetworkMapUploadService networkMapUploadService;
   final ChessService chessService;
   final ChatBackgroundService chatBackgroundService;
@@ -422,6 +481,7 @@ class MeshCoreApp extends StatefulWidget {
     required this.imageCodecService,
     required this.receivedImageStore,
     required this.imageReassembler,
+    required this.mcoimgMessageStore,
     required this.networkMapUploadService,
     required this.chessService,
     required this.chatBackgroundService,
@@ -537,6 +597,7 @@ class _MeshCoreAppState extends State<MeshCoreApp> with WidgetsBindingObserver {
         ChangeNotifierProvider.value(value: widget.timeoutPredictionService),
         ChangeNotifierProvider.value(value: widget.imageCodecService),
         ChangeNotifierProvider.value(value: widget.receivedImageStore),
+        ChangeNotifierProvider.value(value: widget.mcoimgMessageStore),
         ChangeNotifierProvider.value(value: widget.networkMapUploadService),
         ChangeNotifierProvider.value(value: widget.chessService),
         ChangeNotifierProvider.value(value: widget.chatBackgroundService),
@@ -559,6 +620,7 @@ class _MeshCoreAppState extends State<MeshCoreApp> with WidgetsBindingObserver {
             locale: _localeFromSetting(
               settingsService.settings.languageOverride,
             ),
+            localeListResolutionCallback: resolveAppLocale,
             theme: customTheme != null
                 ? MeshTheme.fromCustom(customTheme)
                 : MeshTheme.light(),

@@ -2488,18 +2488,17 @@ class AppLocalizationsZh extends AppLocalizations {
   String get bookmarks_remove => '移除书签';
 
   @override
-  String get bookmarks_removeConfirmTitle => 'Remove Bookmark';
+  String get bookmarks_removeConfirmTitle => '移除书签';
 
   @override
-  String get bookmarks_removeConfirmMessage =>
-      'Remove this message from your bookmarks?';
+  String get bookmarks_removeConfirmMessage => '要从书签中移除此消息吗？';
 
   @override
-  String get bookmarks_removeSelectedConfirmTitle => 'Remove Bookmarks';
+  String get bookmarks_removeSelectedConfirmTitle => '移除书签';
 
   @override
   String bookmarks_removeSelectedConfirmMessage(int count) {
-    return 'Remove $count messages from your bookmarks?';
+    return '要从书签中移除 $count 条消息吗？';
   }
 
   @override
@@ -2635,15 +2634,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get chat_resend => '重新发送';
 
   @override
-  String get chat_resendSelectedTitle => 'Resend messages?';
+  String get chat_resendSelectedTitle => '重新发送消息？';
 
   @override
   String chat_resendSelectedConfirm(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Resend $count selected outgoing messages to this contact?',
-      one: 'Resend 1 selected outgoing message to this contact?',
+      other: '要将选中的 $count 条已发送消息重新发送给此联系人吗？',
+      one: '要将选中的 1 条已发送消息重新发送给此联系人吗？',
     );
     return '$_temp0';
   }
@@ -4253,171 +4252,163 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get repeater_aclTitle => 'Access control';
+  String get repeater_aclTitle => '访问控制';
 
   @override
-  String get repeater_aclTileSubtitle =>
-      'Companions allowed to log in to this repeater';
+  String get repeater_aclTileSubtitle => '允许登录此中继器的伴侣设备';
 
   @override
-  String get repeater_aclScreenTitle => 'Access control list';
+  String get repeater_aclScreenTitle => '访问控制列表';
 
   @override
-  String get repeater_aclEmpty => 'No companions in the ACL';
+  String get repeater_aclEmpty => 'ACL 中没有伴侣设备';
 
   @override
-  String get repeater_aclLoadHint =>
-      'Tap refresh to load the ACL from the repeater';
+  String get repeater_aclLoadHint => '点按刷新，从中继器加载 ACL';
 
   @override
-  String get repeater_aclRefresh => 'Refresh ACL';
+  String get repeater_aclRefresh => '刷新 ACL';
 
   @override
-  String get repeater_aclUnknownNode => 'Unknown node';
+  String get repeater_aclUnknownNode => '未知节点';
 
   @override
-  String get repeater_aclRole => 'Role';
+  String get repeater_aclRole => '角色';
 
   @override
-  String get repeater_aclRoleGuest => 'Guest';
+  String get repeater_aclRoleGuest => '访客';
 
   @override
-  String get repeater_aclRoleReadOnly => 'Read-only';
+  String get repeater_aclRoleReadOnly => '只读';
 
   @override
-  String get repeater_aclRoleReadWrite => 'Read-write';
+  String get repeater_aclRoleReadWrite => '读写';
 
   @override
-  String get repeater_aclRoleAdmin => 'Admin';
+  String get repeater_aclRoleAdmin => '管理员';
 
   @override
-  String get repeater_aclRemoveTooltip => 'Remove from ACL';
+  String get repeater_aclRemoveTooltip => '从 ACL 中移除';
 
   @override
-  String get repeater_aclRemoveConfirmTitle => 'Remove from ACL';
+  String get repeater_aclRemoveConfirmTitle => '从 ACL 中移除';
 
   @override
   String repeater_aclRemoveConfirmMessage(String name) {
-    return 'Remove $name from the ACL?';
+    return '要将 $name 从 ACL 中移除吗？';
   }
 
   @override
   String repeater_aclRemoveAction(String name) {
-    return 'Remove $name';
+    return '移除 $name';
   }
 
   @override
-  String get repeater_aclAdd => 'Add companion';
+  String get repeater_aclAdd => '添加伴侣设备';
 
   @override
-  String get repeater_aclAddAction => 'Add companion';
+  String get repeater_aclAddAction => '添加伴侣设备';
 
   @override
-  String get repeater_aclSearch => 'Search companions';
+  String get repeater_aclSearch => '搜索伴侣设备';
 
   @override
-  String get repeater_aclNoCompanionsFound => 'No companions found';
+  String get repeater_aclNoCompanionsFound => '未找到伴侣设备';
 
   @override
-  String get repeater_aclManualEntry => 'Public key';
+  String get repeater_aclManualEntry => '公钥';
 
   @override
-  String get repeater_aclManualEntryHelper =>
-      'Full public key in hex (64 characters)';
+  String get repeater_aclManualEntryHelper => '完整的十六进制公钥（64 个字符）';
 
   @override
-  String get repeater_aclManualAdd => 'Add';
+  String get repeater_aclManualAdd => '添加';
 
   @override
-  String get repeater_aclInvalidPubkey =>
-      'Enter the full public key (64 hex characters)';
+  String get repeater_aclInvalidPubkey => '请输入完整的公钥（64 位十六进制字符）';
 
   @override
   String repeater_aclLoadFailed(String error) {
-    return 'Could not load the ACL: $error';
+    return '无法加载 ACL：$error';
   }
 
   @override
-  String get repeater_accessRegionsTitle => 'Access and regions';
+  String get repeater_accessRegionsTitle => '访问与区域';
 
   @override
-  String get repeater_regionsTitle => 'Regions';
+  String get repeater_regionsTitle => '区域';
 
   @override
-  String get repeater_regionsTileSubtitle =>
-      'Flood regions and home region for this repeater';
+  String get repeater_regionsTileSubtitle => '此中继器的泛洪区域和所属区域';
 
   @override
-  String get repeater_regionsScreenTitle => 'Repeater regions';
+  String get repeater_regionsScreenTitle => '中继器区域';
 
   @override
-  String get repeater_regionsRefresh => 'Refresh regions';
+  String get repeater_regionsRefresh => '刷新区域';
 
   @override
-  String get repeater_regionsLoadHint =>
-      'Tap refresh to load regions from the repeater';
+  String get repeater_regionsLoadHint => '点按刷新，从中继器加载区域';
 
   @override
   String repeater_regionsLoadFailed(String error) {
-    return 'Could not load regions: $error';
+    return '无法加载区域：$error';
   }
 
   @override
-  String get repeater_regionsEmpty => 'No regions defined';
+  String get repeater_regionsEmpty => '尚未定义区域';
 
   @override
-  String get repeater_regionsAdd => 'Add region';
+  String get repeater_regionsAdd => '添加区域';
 
   @override
-  String get repeater_regionsAddAction => 'Add region';
+  String get repeater_regionsAddAction => '添加区域';
 
   @override
-  String get repeater_regionsRemoveTooltip => 'Remove region';
+  String get repeater_regionsRemoveTooltip => '移除区域';
 
   @override
-  String get repeater_regionsRemoveConfirmTitle => 'Remove region';
+  String get repeater_regionsRemoveConfirmTitle => '移除区域';
 
   @override
   String repeater_regionsRemoveConfirmMessage(String name) {
-    return 'Remove $name from the repeater?';
+    return '要从中继器中移除 $name 吗？';
   }
 
   @override
   String repeater_regionsRemoveAction(String name) {
-    return 'Remove $name';
+    return '移除 $name';
   }
 
   @override
-  String get repeater_regionsFloodAllowTooltip => 'Allow flooding';
+  String get repeater_regionsFloodAllowTooltip => '允许泛洪';
 
   @override
-  String get repeater_regionsFloodDenyTooltip => 'Deny flooding';
+  String get repeater_regionsFloodDenyTooltip => '禁止泛洪';
 
   @override
-  String get repeater_regionsFloodAllowed => 'Flood allowed';
+  String get repeater_regionsFloodAllowed => '允许泛洪';
 
   @override
-  String get repeater_regionsFloodDenied => 'Flood denied';
+  String get repeater_regionsFloodDenied => '禁止泛洪';
 
   @override
-  String get repeater_regionsWildcard => 'Unscoped (*)';
+  String get repeater_regionsWildcard => '不限范围 (*)';
 
   @override
-  String get repeater_regionsHome => 'Home region';
+  String get repeater_regionsHome => '所属区域';
 
   @override
-  String get repeater_regionsHomeHelper =>
-      'Where this repeater sits in the region tree';
+  String get repeater_regionsHomeHelper => '此中继器在区域树中的位置';
 
   @override
-  String get repeater_regionsDefault => 'Default region';
+  String get repeater_regionsDefault => '默认区域';
 
   @override
-  String get repeater_regionsDefaultHelper =>
-      'Scope used for this repeater\'s own traffic';
+  String get repeater_regionsDefaultHelper => '用于此中继器自身流量的范围';
 
   @override
-  String get repeater_regionsDefaultNone => 'None';
+  String get repeater_regionsDefaultNone => '无';
 
   @override
   String get repeater_settingsSavedRebootNeeded => '设置已保存 — 重启发射器以应用';
@@ -5232,53 +5223,50 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get neighbors_tabList => 'List';
+  String get neighbors_tabList => '列表';
 
   @override
-  String get neighbors_tabMap => 'Map';
+  String get neighbors_tabMap => '地图';
 
   @override
-  String get neighbors_discoverTooltip => 'Send discovery request';
+  String get neighbors_discoverTooltip => '发送发现请求';
 
   @override
-  String get neighbors_discoverySent =>
-      'Discovery request sent to the repeater.';
+  String get neighbors_discoverySent => '已向中继器发送发现请求。';
 
   @override
   String neighbors_discoveryFailed(String error) {
-    return 'Discovery failed: $error';
+    return '发现失败：$error';
   }
 
   @override
-  String get neighbors_eraseTooltip => 'Erase all neighbors';
+  String get neighbors_eraseTooltip => '清除所有邻居';
 
   @override
-  String get neighbors_eraseConfirm =>
-      'This removes every neighbor from the repeater. They will reappear as adverts are heard.';
+  String get neighbors_eraseConfirm => '这将移除中继器上的所有邻居。收到广播后它们会重新出现。';
 
   @override
-  String get neighbors_erased => 'All neighbors erased.';
+  String get neighbors_erased => '已清除所有邻居。';
 
   @override
   String neighbors_eraseFailed(String error) {
-    return 'Failed to erase neighbors: $error';
+    return '清除邻居失败：$error';
   }
 
   @override
   String neighbors_fetchedOfTotal(int fetched, int total) {
-    return '$fetched of $total fetched';
+    return '已获取 $fetched/$total';
   }
 
   @override
-  String get neighbors_retryRemaining => 'Retry remaining';
+  String get neighbors_retryRemaining => '重试剩余项';
 
   @override
-  String get neighbors_mapNoNeighborLocations =>
-      'No neighbors have a location to map.';
+  String get neighbors_mapNoNeighborLocations => '没有带位置的邻居可显示在地图上。';
 
   @override
   String neighbors_mapHiddenWithoutLocation(int count) {
-    return '$count neighbors without location hidden.';
+    return '已隐藏 $count 个没有位置的邻居。';
   }
 
   @override
@@ -5292,6 +5280,22 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get channelPath_repeaterHops => '转发节点跳数';
+
+  @override
+  String get channelPath_repeatsLabel => '重复';
+
+  @override
+  String get channelPath_observedLabel => '观察到的';
+
+  @override
+  String channelPath_observedZeroOf(int total) {
+    return '0 / $total 跳';
+  }
+
+  @override
+  String channelPath_observedSomeOf(int observed, int total) {
+    return '$observed / $total 跳';
+  }
 
   @override
   String get channelPath_noHopDetails => '此数据包未提供详细信息';
@@ -7484,10 +7488,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get repeater_cliTranscriptCopied => '记录已复制';
 
   @override
-  String get repeater_cliCommandCopied => 'Command copied';
+  String get repeater_cliCommandCopied => '命令已复制';
 
   @override
-  String get repeater_cliResendCommand => 'Resend command';
+  String get repeater_cliResendCommand => '重新发送命令';
 
   @override
   String get repeater_cliClearHistoryConfirm => '清除命令历史?此操作无法撤销。';
@@ -8758,7 +8762,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get messageUrlImageLoadFailed => 'Unable to load image';
+  String get messageUrlImageLoadFailed => '无法加载图片';
 
   @override
   String deviceInfo_lastConnectedAgo(String time) {
@@ -9032,4 +9036,872 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get shareContact_info => '要与某人直接聊天，双方的联系人中都必须有对方。';
+
+  @override
+  String get appSettings_batteryLipoCurve => '锂聚合物电池（放电曲线）';
+
+  @override
+  String get appSettings_batteryFullReference => '满电参考值';
+
+  @override
+  String get appSettings_batteryFullReferenceUnset => '未设置，读数按原样使用';
+
+  @override
+  String appSettings_batteryFullReferenceValue(int millivolts) {
+    return '$millivolts mV 视为 100%';
+  }
+
+  @override
+  String get appSettings_batteryFullReferenceSet => '使用当前读数';
+
+  @override
+  String get appSettings_batteryFullReferenceClearTitle => '清除满电参考值';
+
+  @override
+  String get appSettings_batteryFullReferenceClearConfirm =>
+      '清除参考值？只有在充满电后才能重新设置。';
+
+  @override
+  String get appSettings_useOnlineMapForPaths => '路径使用在线地图';
+
+  @override
+  String get appSettings_useOnlineMapForPathsSubtitle => '还原消息路径时使用在线地图中的中继器位置';
+
+  @override
+  String get channelPath_loadingOnlineMap => '正在从在线地图加载中继器位置...';
+
+  @override
+  String get contacts_clipboardReadFailed => '无法读取剪贴板。请在浏览器中允许访问剪贴板，然后重试。';
+
+  @override
+  String get qr_cameraUnavailableTitle => '相机不可用';
+
+  @override
+  String get qr_cameraUnavailableDesktop =>
+      '在 Windows 和 Linux 上，应用无法使用相机。请改为从图片中扫描二维码。';
+
+  @override
+  String get qr_flash => '闪光灯';
+
+  @override
+  String get qr_switchCamera => '切换相机';
+
+  @override
+  String chat_joinHashtagTitle(String tag) {
+    return '加入 #$tag？';
+  }
+
+  @override
+  String get chat_joinHashtagPublicBody => '这将添加一个公开标签频道。任何人都可以加入。';
+
+  @override
+  String chat_joinHashtagCommunityBody(String community) {
+    return '这将为$community添加一个社区标签频道。只有该社区的成员可以加入。';
+  }
+
+  @override
+  String get chat_joinHashtagAction => '加入';
+
+  @override
+  String chat_joinHashtagFailed(String tag) {
+    return '无法加入 #$tag';
+  }
+
+  @override
+  String get mention_suggestions => '提及建议';
+
+  @override
+  String get mention_recent => '最近';
+
+  @override
+  String get repeater_deviceInfoSubtitle => '固件和运营者信息';
+
+  @override
+  String get repeaterInfo_operatorInfo => '运营者信息';
+
+  @override
+  String get repeaterInfo_firmwareCopied => '固件版本已复制';
+
+  @override
+  String get repeaterInfo_operatorInfoCopied => '运营者信息已复制';
+
+  @override
+  String get repeaterInfo_ownerInfoFailed => '转发节点无响应';
+
+  @override
+  String get repeaterInfo_needsFirmware =>
+      '此转发节点的固件不提供版本或运营者信息。需要 v1.12 或更高版本。';
+
+  @override
+  String get repeaterInfo_adminDetails => '管理员详情';
+
+  @override
+  String get repeaterInfo_adminDetailsDescription => '仅在点按时请求';
+
+  @override
+  String get repeaterInfo_tapToLoad => '点按加载';
+
+  @override
+  String get repeaterInfo_lastReset => '上次复位';
+
+  @override
+  String repeaterInfo_shutdownReason(String reason) {
+    return '关机：$reason';
+  }
+
+  @override
+  String get repeaterInfo_notOnFirmware => '此固件不支持';
+
+  @override
+  String get repeaterInfo_notOnBoard => '此开发板不支持';
+
+  @override
+  String get repeaterInfo_power => '电源';
+
+  @override
+  String repeaterInfo_powerUsb(String state) {
+    return 'USB：$state';
+  }
+
+  @override
+  String repeaterInfo_powerSolar(String state) {
+    return '太阳能：$state';
+  }
+
+  @override
+  String repeaterInfo_powerExternal(String state) {
+    return '外部电源：$state';
+  }
+
+  @override
+  String repeaterInfo_powerCharger(String state) {
+    return '充电：$state';
+  }
+
+  @override
+  String repeaterInfo_noReply(String item) {
+    return '$item：无响应';
+  }
+
+  @override
+  String get common_yes => '是';
+
+  @override
+  String get common_no => '否';
+
+  @override
+  String get repeaterInfo_operatorInfoNotSet => '未设置';
+
+  @override
+  String get mcoimg_drawAction => '绘制图片 (MCOimg)';
+
+  @override
+  String get mcoimg_received => '已收到图片';
+
+  @override
+  String get mcoimg_cannotSend => 'MCOimg 无法放入单个数据包';
+
+  @override
+  String get mcoimg_saved => '图片已保存';
+
+  @override
+  String get mcoimg_startTitle => '发送绘图';
+
+  @override
+  String get mcoimg_drawNew => '绘制新的 MCOimg';
+
+  @override
+  String get mcoimg_drawShapes => '用形状和文字绘制';
+
+  @override
+  String get mcoimg_importPicture => '导入图片';
+
+  @override
+  String get mcoimg_couldNotReadImage => '无法读取该图片';
+
+  @override
+  String mcoimg_versionSizeChoice(String version, int bytes) {
+    return '$version (${bytes}B)';
+  }
+
+  @override
+  String get mcoimg_importTitle => '导入图片';
+
+  @override
+  String get mcoimg_size => '大小';
+
+  @override
+  String get mcoimg_palette => '调色板';
+
+  @override
+  String get mcoimg_paletteMonochrome => '单色';
+
+  @override
+  String mcoimg_paletteMaster(int colors) {
+    return 'Master $colors';
+  }
+
+  @override
+  String get mcoimg_dither => '抖动';
+
+  @override
+  String mcoimg_dimensions(int width, int height) {
+    return '$width × $height';
+  }
+
+  @override
+  String mcoimg_usingProfileToFit(String profile, int width, int height) {
+    return '为放入单个数据包，使用 $profile，$width × $height';
+  }
+
+  @override
+  String mcoimg_encodingSummary(
+    String version,
+    String transport,
+    int bytes,
+    int budget,
+  ) {
+    return '$version · $transport\n$bytes / $budget 字节 · 1 个数据包';
+  }
+
+  @override
+  String mcoimg_encodingSummaryDoesNotFit(
+    String version,
+    String transport,
+    int bytes,
+    int budget,
+  ) {
+    return '$version · $transport\n$bytes / $budget 字节 · 1 个数据包 · 放不下';
+  }
+
+  @override
+  String get mcoimg_useInEditor => '在编辑器中使用';
+
+  @override
+  String get mcoimg_transportChannelData => '频道数据';
+
+  @override
+  String get mcoimg_transportChannelText => '频道文本';
+
+  @override
+  String get mcoimg_transportDirectMessage => '私信';
+
+  @override
+  String get mcoimg_sendTitle => '发送 MCOimg';
+
+  @override
+  String mcoimg_formatLabel(String version) {
+    return 'MCOimg $version';
+  }
+
+  @override
+  String mcoimg_bytesUsed(int bytes, int budget) {
+    return '$bytes / $budget 字节';
+  }
+
+  @override
+  String get mcoimg_airtime => '播出时间';
+
+  @override
+  String get mcoimg_airtimeUnknown => '未知';
+
+  @override
+  String get mcoimg_conversionWarning => '此编码会转换绘图，颜色或可编辑性可能改变。';
+
+  @override
+  String get mcoimg_doesNotFit => '放不下';
+
+  @override
+  String get mcoimg_saveAsPng => '保存为 PNG';
+
+  @override
+  String get mcoimg_copyPayload => '复制载荷';
+
+  @override
+  String get mcoimg_payloadCopied => '图片载荷已复制';
+
+  @override
+  String get mcoimg_unsupportedFormat => '不支持的图片格式';
+
+  @override
+  String get mcoimg_decodeFailed => '无法显示此图片';
+
+  @override
+  String get mcoimg_editorTitle => '绘制 MCOimg';
+
+  @override
+  String get mcoimg_textTitle => '文字';
+
+  @override
+  String get mcoimg_textHint => '要绘制的文字';
+
+  @override
+  String get mcoimg_canvasSize => '画布大小';
+
+  @override
+  String get mcoimg_previewAndSend => '预览并发送';
+
+  @override
+  String get mcoimg_toolPencil => '铅笔';
+
+  @override
+  String get mcoimg_toolEraser => '橡皮擦';
+
+  @override
+  String get mcoimg_toolFill => '填充';
+
+  @override
+  String get mcoimg_toolPickColor => '取色';
+
+  @override
+  String get mcoimg_toolDot => '点';
+
+  @override
+  String get mcoimg_toolLine => '直线';
+
+  @override
+  String get mcoimg_toolRectangle => '矩形';
+
+  @override
+  String get mcoimg_toolEllipse => '椭圆';
+
+  @override
+  String get mcoimg_redo => '重做';
+
+  @override
+  String mcoimg_bytesOver(int bytes) {
+    return '超出 $bytes 字节';
+  }
+
+  @override
+  String get mcoimg_airtimeOnePacket => '预计播出时间（1 个数据包，此电台）';
+
+  @override
+  String get mcoimg_encoding => '正在编码…';
+
+  @override
+  String get mcoimg_compressingFurther => '正在寻找更小的编码。你现在也可以发送。';
+
+  @override
+  String get mcoimg_senderNameUnknown => '获知电台名称后才能发送。';
+
+  @override
+  String get mcoimg_radioDisconnected => '请连接电台以发送此图片。';
+
+  @override
+  String get mcoimg_previewFailed => '此编码无法正确还原，因此无法发送。';
+
+  @override
+  String get mcoimg_encodeFailed => '无法对此绘图编码。请减少颜色或文字。';
+
+  @override
+  String get mcoimg_flattenToV3 => '合并为 v3（不可编辑，文字变为像素）';
+
+  @override
+  String get mcoimg_flattenWarning => '线条、形状和文字会变成像素，接收方无法编辑。';
+
+  @override
+  String get mcoimg_keepEditing => '继续编辑';
+
+  @override
+  String get mcoimg_sendFailed => '图片未发送。你的绘图已保留。';
+
+  @override
+  String get mcoimg_sendUnconfirmed => '电台未确认，图片可能没有发出。你的绘图已保留。';
+
+  @override
+  String get mcoimg_sendNoLongerFits => '图片已无法放入单个数据包。你的绘图已保留。';
+
+  @override
+  String get mcoimg_sendConnectionChanged => '连接已改变。请检查预览后重新发送。';
+
+  @override
+  String get mcoimg_imagePreview => '图片';
+
+  @override
+  String mcoimg_snr(String snr) {
+    return 'SNR $snr dB';
+  }
+
+  @override
+  String get mcoimg_unsupportedTokenText => '原始文本';
+
+  @override
+  String get mcoimg_sendFailedRow => '未发送';
+
+  @override
+  String get mcoimg_sendUnconfirmedRow => '未确认';
+
+  @override
+  String get mcoimg_toolSelect => '选择并移动';
+
+  @override
+  String get mcoimg_toolPan => '移动视图';
+
+  @override
+  String get mcoimg_toolPath => '折线';
+
+  @override
+  String get mcoimg_toolWave => '曲线';
+
+  @override
+  String get mcoimg_strokeColor => '线条颜色';
+
+  @override
+  String get mcoimg_fillColor => '填充颜色';
+
+  @override
+  String get mcoimg_noFill => '无填充';
+
+  @override
+  String mcoimg_strokeWidthValue(int width) {
+    return '线宽 $width';
+  }
+
+  @override
+  String get mcoimg_thinner => '线条变细';
+
+  @override
+  String get mcoimg_thicker => '线条变粗';
+
+  @override
+  String get mcoimg_closedShape => '闭合形状';
+
+  @override
+  String get mcoimg_finishPath => '完成折线';
+
+  @override
+  String get mcoimg_layers => '图层';
+
+  @override
+  String get mcoimg_pixelLayer => '像素图层';
+
+  @override
+  String mcoimg_layerText(String text) {
+    return '文字：$text';
+  }
+
+  @override
+  String get mcoimg_layerGroup => '组';
+
+  @override
+  String get mcoimg_bringForward => '上移一层';
+
+  @override
+  String get mcoimg_sendBackward => '下移一层';
+
+  @override
+  String get mcoimg_showLayer => '显示图层';
+
+  @override
+  String get mcoimg_hideLayer => '隐藏图层';
+
+  @override
+  String get mcoimg_hiddenNotSent => '隐藏的图层会保留在此处，但不会被发送。';
+
+  @override
+  String get mcoimg_applyStyle => '使用当前颜色和线宽';
+
+  @override
+  String get mcoimg_editText => '编辑文字';
+
+  @override
+  String get mcoimg_deeperCurve => '加大弯曲';
+
+  @override
+  String get mcoimg_shallowerCurve => '减小弯曲';
+
+  @override
+  String get mcoimg_flipCurve => '翻转曲线';
+
+  @override
+  String get mcoimg_zoomIn => '放大';
+
+  @override
+  String get mcoimg_zoomOut => '缩小';
+
+  @override
+  String get mcoimg_fitToView => '适应视图';
+
+  @override
+  String get mcoimg_pixelGrid => '像素网格';
+
+  @override
+  String get mcoimg_customSize => '自定义大小';
+
+  @override
+  String get mcoimg_width => '宽度';
+
+  @override
+  String get mcoimg_height => '高度';
+
+  @override
+  String get mcoimg_sizeRange => '1 到 256';
+
+  @override
+  String get mcoimg_apply => '应用';
+
+  @override
+  String get mcoimg_pixelPresets => '像素绘图';
+
+  @override
+  String get mcoimg_vectorPresets => '形状和文字';
+
+  @override
+  String mcoimg_paletteGrayscale(int colors) {
+    return '灰度 $colors';
+  }
+
+  @override
+  String mcoimg_paletteDynamic(int colors) {
+    return '宽色域 $colors';
+  }
+
+  @override
+  String get mcoimg_paletteCurrent => '当前调色板';
+
+  @override
+  String get mcoimg_paletteRemapNote => '已绘制的颜色会变为新调色板中最接近的颜色。';
+
+  @override
+  String get mcoimg_customColor => '自定义颜色';
+
+  @override
+  String get mcoimg_customColorRequested => '所选颜色';
+
+  @override
+  String get mcoimg_customColorNearest => '调色板中最接近的颜色';
+
+  @override
+  String get mcoimg_red => '红';
+
+  @override
+  String get mcoimg_green => '绿';
+
+  @override
+  String get mcoimg_blue => '蓝';
+
+  @override
+  String get mcoimg_useColor => '使用此颜色';
+
+  @override
+  String mcoimg_colorSwatch(String hex) {
+    return '颜色 $hex';
+  }
+
+  @override
+  String get mcoimg_transparent => '透明';
+
+  @override
+  String get mcoimg_clearTitle => '清空画布？';
+
+  @override
+  String get mcoimg_clearMessage => '你绘制的所有内容都将被清除。';
+
+  @override
+  String get mcoimg_discardTitle => '放弃此绘图？';
+
+  @override
+  String get mcoimg_discardMessage => '对此绘图的更改将会丢失。';
+
+  @override
+  String get mcoimg_discard => '放弃';
+
+  @override
+  String get mcoimg_tooManyColors => '此绘图已使用 64 种颜色。请选择已使用的颜色。';
+
+  @override
+  String get mcoimg_noTransparentColor => '此调色板的所有颜色都已在图片中使用，没有可用作透明的颜色。';
+
+  @override
+  String get mcoimg_transparencyDropped => '此调色板没有多余颜色用于透明，因此透明部分现在变为白色。';
+
+  @override
+  String get mcoimg_textUnsupported => '此文字包含无法发送的字符。';
+
+  @override
+  String mcoimg_fontSize(int size) {
+    return '文字大小 $size';
+  }
+
+  @override
+  String get mcoimg_textBoxFullWidth => '文本框延伸到右边缘';
+
+  @override
+  String mcoimg_textBoxWidth(int width) {
+    return '文本框宽度 $width';
+  }
+
+  @override
+  String get mcoimg_alignLeft => '左对齐';
+
+  @override
+  String get mcoimg_alignCenter => '居中';
+
+  @override
+  String get mcoimg_alignRight => '右对齐';
+
+  @override
+  String get mcoimg_sizePending => '正在测量大小…';
+
+  @override
+  String mcoimg_sizeFits(String version, int bytes, int budget) {
+    return 'MCOimg $version · $bytes / $budget 字节 · 可以放下';
+  }
+
+  @override
+  String mcoimg_sizeOver(String version, int bytes, int budget, int over) {
+    return 'MCOimg $version · $bytes / $budget 字节 · 超出 $over';
+  }
+
+  @override
+  String mcoimg_canvasLabel(int width, int height) {
+    return '绘图画布，$width × $height';
+  }
+
+  @override
+  String get mcoimg_moreOptions => '更多选项';
+
+  @override
+  String get mcoimg_textSheetTitle => '文字';
+
+  @override
+  String get mcoimg_importTooLarge => '该图片过大，无法导入';
+
+  @override
+  String get mcoimg_importCrop => '裁剪';
+
+  @override
+  String get mcoimg_cropAspectOriginal => '原始比例';
+
+  @override
+  String get mcoimg_cropAspectSquare => '正方形';
+
+  @override
+  String get mcoimg_cropAspectFree => '自由';
+
+  @override
+  String get mcoimg_cropReset => '重置裁剪';
+
+  @override
+  String get mcoimg_cropAreaLabel => '裁剪区域。拖动可移动，拖动角可调整大小。';
+
+  @override
+  String get mcoimg_importPreview => '预览';
+
+  @override
+  String get mcoimg_importOriginal => '原图';
+
+  @override
+  String get mcoimg_importResult => '发送效果';
+
+  @override
+  String get mcoimg_importQuality => '大小和颜色';
+
+  @override
+  String get mcoimg_scaling => '缩放方式';
+
+  @override
+  String get mcoimg_scalingPixelArt => '像素画';
+
+  @override
+  String get mcoimg_scalingPhoto => '照片';
+
+  @override
+  String get mcoimg_scalingHelp => '像素画保留清晰边缘和准确颜色。照片会混合相邻像素，使明暗更平滑。';
+
+  @override
+  String mcoimg_paletteColors(int count) {
+    return '$count 色';
+  }
+
+  @override
+  String mcoimg_paletteGrays(int count) {
+    return '$count 级灰度';
+  }
+
+  @override
+  String mcoimg_paletteExtended(int count) {
+    return '$count 色（扩展色集）';
+  }
+
+  @override
+  String get mcoimg_paletteExact => '此调色板包含图片中的所有颜色。';
+
+  @override
+  String get mcoimg_transparency => '透明度';
+
+  @override
+  String get mcoimg_transparencyHelp =>
+      'MCOimg 的像素要么完全透明，要么不透明。半透明像素会变为透明，或与背景色混合。';
+
+  @override
+  String get mcoimg_transparencyKeep => '保持透明';
+
+  @override
+  String get mcoimg_transparencyFill => '填充背景';
+
+  @override
+  String mcoimg_transparencyThreshold(int percent) {
+    return '不透明度低于 $percent% 时变透明';
+  }
+
+  @override
+  String get mcoimg_backgroundColor => '背景颜色';
+
+  @override
+  String get mcoimg_colorWhite => '白色';
+
+  @override
+  String get mcoimg_colorLightGray => '浅灰色';
+
+  @override
+  String get mcoimg_colorDarkGray => '深灰色';
+
+  @override
+  String get mcoimg_colorBlack => '黑色';
+
+  @override
+  String get mcoimg_colorRed => '红色';
+
+  @override
+  String get mcoimg_colorGreen => '绿色';
+
+  @override
+  String get mcoimg_colorBlue => '蓝色';
+
+  @override
+  String get mcoimg_colorYellow => '黄色';
+
+  @override
+  String get mcoimg_bytesLabel => '字节';
+
+  @override
+  String get mcoimg_format => '格式';
+
+  @override
+  String mcoimg_formatValue(String version, String transport) {
+    return 'MCOimg $version · $transport';
+  }
+
+  @override
+  String get mcoimg_updatingPreview => '正在更新预览…';
+
+  @override
+  String get mcoimg_tryHarder => '深入尝试';
+
+  @override
+  String get mcoimg_tryHarderHelp => '花更长时间寻找更小的编码，可能需要一些时间。';
+
+  @override
+  String get mcoimg_tryingHarder => '正在深入尝试…';
+
+  @override
+  String get mcoimg_tooBigTitle => '太大，无法直接发送';
+
+  @override
+  String mcoimg_tooBigBody(int over) {
+    return '超出单个数据包上限 $over 字节。你仍可在编辑器中打开并简化，或选择更小的尺寸或调色板。';
+  }
+
+  @override
+  String get mcoimg_sendAsPhoto => '改为作为照片发送';
+
+  @override
+  String get mcoimg_optimizeToFit => '优化以放入';
+
+  @override
+  String get mcoimg_optimizeToFitHelp =>
+      '此绘图无法放入单个数据包。请选择一个能放下的版本。在你选择之前不会有任何改变。';
+
+  @override
+  String get mcoimg_optimizeToFitCurrent => '当前';
+
+  @override
+  String get mcoimg_fitExactPalette => '相同颜色，更小的调色板';
+
+  @override
+  String mcoimg_fitPalette(String palette) {
+    return '减少颜色：$palette';
+  }
+
+  @override
+  String mcoimg_fitSize(int width, int height) {
+    return '缩小：$width × $height';
+  }
+
+  @override
+  String mcoimg_fitSizeAndPalette(int width, int height, String palette) {
+    return '$width × $height，$palette';
+  }
+
+  @override
+  String get mcoimg_fitNone => '没有能放下的更小版本。请简化绘图或减少颜色。';
+
+  @override
+  String get mcoimg_fitSearching => '正在寻找能放下的版本…';
+
+  @override
+  String get mcoimg_useThisVersion => '使用此版本';
+
+  @override
+  String mcoimg_sizeBody(String version, int bytes) {
+    return 'MCOimg $version · $bytes 字节';
+  }
+
+  @override
+  String chess_noticeStarted(String name, String opponent) {
+    return '$name 与 $opponent 开始了一盘国际象棋';
+  }
+
+  @override
+  String chess_noticePlayed(String name, String move) {
+    return '$name 走了 $move';
+  }
+
+  @override
+  String chess_noticeResigned(String name) {
+    return '$name 认输了';
+  }
+
+  @override
+  String get chess_noticeWatch => '观战';
+
+  @override
+  String get appSettings_gameNotices => '频道中的对局提示';
+
+  @override
+  String get appSettings_gameNoticesSubtitle =>
+      '在频道聊天中显示国际象棋对局。可以在某个频道的菜单里单独隐藏。隐藏不会中断对局。';
+
+  @override
+  String get channels_gameNotices => '对局提示';
+
+  @override
+  String get channels_gameNoticesShown => '在此频道显示';
+
+  @override
+  String get channels_gameNoticesHidden => '在此频道隐藏';
+
+  @override
+  String get channels_gameNoticesDefault => '使用应用默认设置';
+
+  @override
+  String get chess_moveConfirmTitle => '走这一步？';
+
+  @override
+  String chess_moveConfirmBody(String move) {
+    return '确定要走 $move 吗？';
+  }
+
+  @override
+  String get chess_moveConfirmPlay => '走棋';
+
+  @override
+  String get companionCli_requiresFirmware =>
+      'Requires firmware v1.18+ (ver code 14+)';
+
+  @override
+  String get settings_companionCliSubtitle =>
+      'Run commands on this companion radio';
 }

@@ -33,6 +33,7 @@ import '../utils/contact_search.dart';
 import '../utils/radio_guard.dart';
 import '../utils/battery_utils.dart';
 import '../utils/route_transitions.dart';
+import '../widgets/chat_send_pipeline.dart';
 import '../widgets/connect_sheet.dart';
 import '../widgets/map_poi_cluster.dart';
 import '../widgets/marker_label_dialog.dart';
@@ -49,6 +50,7 @@ import '../widgets/mesh_ui.dart';
 import '../widgets/mesh_nav_tile.dart';
 import '../widgets/node_info_sheet.dart';
 import '../widgets/set_my_location_dialog.dart';
+import '../widgets/right_click_menu_area.dart';
 import '../helpers/guessed_location_estimator.dart';
 import '../helpers/marker_message.dart';
 import '../helpers/path_hop_resolver.dart';
@@ -1115,7 +1117,9 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                     maxZoom: _mapMaxZoom,
                     interactionOptions: InteractionOptions(
                       flags: ~InteractiveFlag.rotate,
-                      scrollWheelVelocity: isDesktop ? 0.012 : 0.005,
+                      scrollZoomOptions: ScrollZoomOptions.snap(
+                        zoomRate: isDesktop ? 0.012 : 0.005,
+                      ),
                       cursorKeyboardRotationOptions:
                           CursorKeyboardRotationOptions.disabled(),
                       keyboardOptions: isDesktop
@@ -1287,6 +1291,11 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                             label: context.l10n.pathTrace_you,
                           ),
                       ],
+                    ),
+                    // Last, so it also covers the markers.
+                    const RightClickMenuArea(
+                      behavior: HitTestBehavior.translucent,
+                      child: SizedBox.expand(),
                     ),
                   ],
                 ),
@@ -3893,9 +3902,12 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                                       liveConnector.selfName,
                                     ),
                                   )) {
-                                liveConnector.sendChannelMessage(
-                                  channel,
-                                  markerText,
+                                dispatchChatSend(
+                                  liveConnector.sendChannelMessage(
+                                    channel,
+                                    markerText,
+                                  ),
+                                  logTag: 'Map',
                                 );
                               }
                             },
@@ -4175,6 +4187,8 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                             min: 0,
                             max: 100,
                             divisions: 100,
+                            semanticFormatterCallback: (value) =>
+                                _getTimeFilterLabel(_sliderValueToHours(value)),
                             onChanged: (value) {
                               final hours = _sliderValueToHours(value);
                               service.setMapTimeFilterHours(hours);

@@ -527,6 +527,44 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('Reboot drops its colour while offline', (tester) async {
+    final connector = MeshCoreConnector();
+    addTearDown(connector.dispose);
+    await tester.pumpWidget(_app(connector, const SettingsScreen()));
+    await tester.pump();
+    final scheme = Theme.of(
+      tester.element(find.byType(SettingsScreen)),
+    ).colorScheme;
+    final title = find.text(_l10n.settings_rebootDevice);
+    await tester.scrollUntilVisible(
+      title,
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byType(ListView),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.pump();
+
+    final row = tester.widget<MeshNavTile>(
+      find.widgetWithText(MeshNavTile, _l10n.settings_rebootDevice),
+    );
+    expect(row.onTap, isNull);
+    expect(row.titleColor, isNull);
+    expect(row.iconColor, isNull);
+    expect(tester.widget<Text>(title).style?.color, isNot(scheme.tertiary));
+    final icon = tester.widget<Icon>(
+      find.descendant(
+        of: find.widgetWithText(MeshNavTile, _l10n.settings_rebootDevice),
+        matching: find.byIcon(Icons.restart_alt),
+      ),
+    );
+    expect(icon.color, isNot(scheme.tertiary));
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('Sync Time and Refresh Contacts end with a message', (
     tester,
   ) async {
@@ -672,6 +710,55 @@ void main() {
     await tester.enterText(txField, original);
     await tester.pump();
     expect(_saveAction, findsNothing);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('India preset fills frequency, bandwidth, SF and CR', (
+    tester,
+  ) async {
+    final connector = await _connectedConnector(tester);
+    await tester.pumpWidget(
+      _app(connector, RadioSettingsScreen(connector: connector)),
+    );
+    await tester.pumpAndSettle();
+    // Review radio matches USA/Canada, so the picker is showing another preset.
+    expect(find.text('India'), findsNothing);
+
+    await tester.tap(find.text('USA/Canada'));
+    await tester.pumpAndSettle();
+    final india = find.text('India');
+    await tester.scrollUntilVisible(
+      india,
+      -48,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(india.last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('India'), findsOneWidget);
+    expect(find.text('62.5 kHz'), findsOneWidget);
+    expect(find.text('SF7'), findsOneWidget);
+    expect(find.text('4/5'), findsOneWidget);
+    final frequency = tester
+        .widget<TextField>(
+          find.widgetWithText(TextField, _l10n.settings_frequency),
+        )
+        .controller!
+        .text;
+    final txPower = tester
+        .widget<TextField>(
+          find.widgetWithText(TextField, _l10n.settings_txPower),
+        )
+        .controller!
+        .text;
+    expect(double.parse(frequency), closeTo(867.200, 0.0001));
+    expect((double.parse(frequency) * 1000).round(), 867200);
+    expect(txPower, '22');
+    expect(_saveAction, findsOneWidget);
+    // The radio screen's `get radio.rxgain` CLI read has a 5 s reply timeout;
+    // flush it so the widget-test invariant sees no pending timer.
+    await tester.pump(const Duration(seconds: 6));
     await tester.pumpWidget(const SizedBox());
   });
 

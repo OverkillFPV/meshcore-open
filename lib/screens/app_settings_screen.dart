@@ -20,6 +20,7 @@ import '../services/notification_service.dart';
 import '../utils/platform_info.dart';
 import '../widgets/adaptive_app_bar_title.dart';
 import '../widgets/image_codec_models_section.dart';
+import '../widgets/confirm_clear_dialog.dart';
 import '../widgets/cyr2lat_profile_dialog.dart';
 import '../widgets/language_picker_sheet.dart';
 import '../widgets/mesh_nav_tile.dart';
@@ -394,6 +395,18 @@ class AppSettingsScreen extends StatelessWidget {
           value: settingsService.settings.usePhoneGpsForPathAnchor,
           onChanged: settingsService.setUsePhoneGpsForPathAnchor,
         ),
+        const Divider(height: 1, indent: 16),
+        SwitchListTile(
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 4,
+          ),
+          secondary: const Icon(Icons.extension_outlined, size: 24),
+          title: Text(context.l10n.appSettings_gameNotices),
+          subtitle: Text(context.l10n.appSettings_gameNoticesSubtitle),
+          value: settingsService.settings.showChannelGameNotices,
+          onChanged: settingsService.setShowChannelGameNotices,
+        ),
       ],
     );
   }
@@ -666,49 +679,53 @@ class AppSettingsScreen extends StatelessWidget {
           subtitle: context.l10n.appSettings_ipfsImageLinksSubtitle,
           onTap: () => _showIpfsImageLinksDialog(context, settingsService),
         ),
-        const Divider(height: 1, indent: 16),
-        _ScrollIntoViewOnce(
-          enabled: focusImageMessages,
-          child: SwitchListTile(
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: 4,
-            ),
-            secondary: const Icon(Icons.image_outlined, size: 24),
-            title: Text(context.l10n.imageMessages_enableTitle),
-            subtitle: Text(context.l10n.imageMessages_enableSubtitle),
-            value: settingsService.settings.imageMessagesEnabled,
-            onChanged: (value) async {
-              // ImageCodecService.availability requires BOTH the app-level
-              // toggle and its own `enabled` preference; one switch drives both
-              // so the user is never left with a silently half-on feature.
-              final codec = _imageCodecService(context);
-              await settingsService.setImageMessagesEnabled(value);
-              await codec?.setEnabled(value);
-            },
-          ),
-        ),
-        SettingsReveal(
-          visible: settingsService.settings.imageMessagesEnabled,
-          children: [
-            SwitchListTile(
+        // Web: the image model is too big for a browser (image-messages.md).
+        if (!PlatformInfo.isWeb) ...[
+          const Divider(height: 1, indent: 16),
+          _ScrollIntoViewOnce(
+            enabled: focusImageMessages,
+            child: SwitchListTile(
               contentPadding: const EdgeInsets.symmetric(
                 horizontal: 16,
                 vertical: 4,
               ),
-              secondary: const Icon(Icons.auto_awesome_outlined, size: 24),
-              title: Text(context.l10n.imageMessages_autoProcessTitle),
-              subtitle: Text(context.l10n.imageMessages_autoProcessSubtitle),
-              value: settingsService.settings.imageProcessAutomatically,
-              onChanged: (value) =>
-                  settingsService.setImageProcessAutomatically(value),
+              secondary: const Icon(Icons.image_outlined, size: 24),
+              title: Text(context.l10n.imageMessages_enableTitle),
+              subtitle: Text(context.l10n.imageMessages_enableSubtitle),
+              value: settingsService.settings.imageMessagesEnabled,
+              onChanged: (value) async {
+                // ImageCodecService.availability requires BOTH the app-level
+                // toggle and its own `enabled` preference; one switch drives
+                // both so the user is never left with a silently half-on
+                // feature.
+                final codec = _imageCodecService(context);
+                await settingsService.setImageMessagesEnabled(value);
+                await codec?.setEnabled(value);
+              },
             ),
-            if (_imageCodecService(context) != null) ...[
-              const Divider(height: 1, indent: 16),
-              const ImageCodecModelsSection(),
+          ),
+          SettingsReveal(
+            visible: settingsService.settings.imageMessagesEnabled,
+            children: [
+              SwitchListTile(
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 4,
+                ),
+                secondary: const Icon(Icons.auto_awesome_outlined, size: 24),
+                title: Text(context.l10n.imageMessages_autoProcessTitle),
+                subtitle: Text(context.l10n.imageMessages_autoProcessSubtitle),
+                value: settingsService.settings.imageProcessAutomatically,
+                onChanged: (value) =>
+                    settingsService.setImageProcessAutomatically(value),
+              ),
+              if (_imageCodecService(context) != null) ...[
+                const Divider(height: 1, indent: 16),
+                const ImageCodecModelsSection(),
+              ],
             ],
-          ],
-        ),
+          ),
+        ],
       ],
     );
   }
@@ -737,9 +754,14 @@ class AppSettingsScreen extends StatelessWidget {
     AppSettingsService settingsService,
   ) {
     // Only the three connector fields this card shows trigger a rebuild.
-    final (deviceId, connected, deviceName) = context
-        .select<MeshCoreConnector, (String?, bool, String)>(
-          (c) => (c.batteryDeviceKey, c.isConnected, c.deviceDisplayName),
+    final (deviceId, connected, deviceName, batteryMv) = context
+        .select<MeshCoreConnector, (String?, bool, String, int?)>(
+          (c) => (
+            c.batteryDeviceKey,
+            c.isConnected,
+            c.deviceDisplayName,
+            c.batteryMillivolts,
+          ),
         );
     final isConnected = connected && deviceId != null;
     final selection = isConnected
@@ -826,6 +848,10 @@ class AppSettingsScreen extends StatelessWidget {
               child: Text(context.l10n.appSettings_batteryLipoHv),
             ),
             DropdownMenuItem(
+              value: 'lipo_curve',
+              child: Text(context.l10n.appSettings_batteryLipoCurve),
+            ),
+            DropdownMenuItem(
               value: 'lead_acid',
               child: Text(context.l10n.appSettings_batteryLeadAcid),
             ),
@@ -839,7 +865,81 @@ class AppSettingsScreen extends StatelessWidget {
             ),
           ],
         ),
+        if (isConnected)
+          _buildBatteryFullReference(
+            context,
+            settingsService,
+            deviceId,
+            batteryMv,
+          ),
       ],
+    );
+  }
+
+  Widget _buildBatteryFullReference(
+    BuildContext context,
+    AppSettingsService settingsService,
+    String deviceId,
+    int? batteryMv,
+  ) {
+    final fullMv = settingsService.batteryFullMvForDevice(deviceId);
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            context.l10n.appSettings_batteryFullReference,
+            style: textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            fullMv == null
+                ? context.l10n.appSettings_batteryFullReferenceUnset
+                : context.l10n.appSettings_batteryFullReferenceValue(fullMv),
+            style: textTheme.bodyMedium?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+          Wrap(
+            spacing: 8,
+            children: [
+              TextButton(
+                onPressed: batteryMv == null
+                    ? null
+                    : () => settingsService.setBatteryFullMvForDevice(
+                        deviceId,
+                        batteryMv,
+                      ),
+                child: Text(context.l10n.appSettings_batteryFullReferenceSet),
+              ),
+              if (fullMv != null)
+                TextButton(
+                  onPressed: () async {
+                    final confirmed = await showConfirmClearDialog(
+                      context,
+                      title: context
+                          .l10n
+                          .appSettings_batteryFullReferenceClearTitle,
+                      message: context
+                          .l10n
+                          .appSettings_batteryFullReferenceClearConfirm,
+                    );
+                    if (confirmed) {
+                      await settingsService.setBatteryFullMvForDevice(
+                        deviceId,
+                        null,
+                      );
+                    }
+                  },
+                  child: Text(context.l10n.common_clear),
+                ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 
@@ -885,6 +985,16 @@ class AppSettingsScreen extends StatelessWidget {
           subtitle: Text(context.l10n.appSettings_showOnlineLinksSubtitle),
           value: settings.mapShowOnlineLinks,
           onChanged: (value) => settingsService.setMapShowOnlineLinks(value),
+        ),
+        const Divider(height: 1, indent: 16),
+        SwitchListTile(
+          contentPadding: tilePadding,
+          secondary: const Icon(Icons.route_outlined, size: 24),
+          title: Text(context.l10n.appSettings_useOnlineMapForPaths),
+          subtitle: Text(context.l10n.appSettings_useOnlineMapForPathsSubtitle),
+          value: settings.mapUseOnlineMapForPaths,
+          onChanged: (value) =>
+              settingsService.setMapUseOnlineMapForPaths(value),
         ),
         const Divider(height: 1, indent: 16),
         MeshNavTile(

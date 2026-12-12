@@ -244,7 +244,9 @@
   "backupRestore_failed": "Backup operation failed: {error}",
   "@backupRestore_failed": {
     "placeholders": {
-      "error": {"type": "String"}
+      "error": {
+        "type": "String"
+      }
     }
   },
   "backupRestore_fileTooLarge": "Backup file is larger than the 100 MB limit.",
@@ -1714,7 +1716,7 @@
   "chat_publicKey": "Public Key",
   "chat_floodForced": "Flood (forced)",
   "chat_directForced": "Direct (forced)",
-  "chat_hopsForced": "{count} hops (forced)",
+  "chat_hopsForced": "{count} {count, plural, =1{hop} other{hops}} (forced)",
   "@chat_hopsForced": {
     "placeholders": {
       "count": {
@@ -3055,6 +3057,27 @@
   "channelPath_viewMap": "View map",
   "channelPath_otherObservedPaths": "Other Observed Paths",
   "channelPath_repeaterHops": "Repeater Hops",
+  "channelPath_repeatsLabel": "Repeats",
+  "channelPath_observedLabel": "Observed",
+  "channelPath_observedZeroOf": "0 of {total} hops",
+  "@channelPath_observedZeroOf": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "channelPath_observedSomeOf": "{observed} of {total} hops",
+  "@channelPath_observedSomeOf": {
+    "placeholders": {
+      "observed": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "channelPath_noHopDetails": "Hop details are not provided for this packet.",
   "channelPath_hashWidthLabel": "Width",
   "channelPath_hashWidthValue": "{width}-byte",
@@ -3706,7 +3729,11 @@
   "snrIndicator_snrOverTime": "SNR over time",
   "snrIndicator_packetCount": "{count, plural, =1{1 packet} other{{count} packets}}",
   "@snrIndicator_packetCount": {
-    "placeholders": { "count": { "type": "int" } }
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "contactsSettings_title": "Contacts settings",
   "contactsSettings_autoAddTitle": "Auto-add contacts",
@@ -4270,27 +4297,59 @@
     }
   },
   "reviewMode_dialogTitle": "Enter review mode?",
-  "@reviewMode_dialogTitle": {"description": "Title of the review mode confirmation dialog"},
+  "@reviewMode_dialogTitle": {
+    "description": "Title of the review mode confirmation dialog"
+  },
   "reviewMode_dialogBody": "Review mode connects to a simulated radio with sample contacts, channels and messages. No real radio is needed.",
-  "@reviewMode_dialogBody": {"description": "Body of the review mode confirmation dialog"},
+  "@reviewMode_dialogBody": {
+    "description": "Body of the review mode confirmation dialog"
+  },
   "reviewMode_confirm": "Enter",
-  "@reviewMode_confirm": {"description": "Confirm button of the review mode dialog"},
+  "@reviewMode_confirm": {
+    "description": "Confirm button of the review mode dialog"
+  },
   "reviewMode_cancel": "Cancel",
-  "@reviewMode_cancel": {"description": "Cancel button of the review mode dialog"},
+  "@reviewMode_cancel": {
+    "description": "Cancel button of the review mode dialog"
+  },
   "reviewMode_banner": "Review mode — simulated data",
-  "@reviewMode_banner": {"description": "Label of the banner shown while review mode is active"},
+  "@reviewMode_banner": {
+    "description": "Label of the banner shown while review mode is active"
+  },
   "reviewMode_sendTest": "Send test message",
-  "@reviewMode_sendTest": {"description": "Banner action that makes the simulated radio deliver a message"},
+  "@reviewMode_sendTest": {
+    "description": "Banner action that makes the simulated radio deliver a message"
+  },
   "reviewMode_testSent": "A test message will arrive shortly.",
-  "@reviewMode_testSent": {"description": "Snackbar shown after requesting a test message"},
+  "@reviewMode_testSent": {
+    "description": "Snackbar shown after requesting a test message"
+  },
   "reviewMode_exit": "Exit",
-  "@reviewMode_exit": {"description": "Banner action that leaves review mode"},
+  "@reviewMode_exit": {
+    "description": "Banner action that leaves review mode"
+  },
   "reviewMode_connectFailed": "Could not start review mode: {error}",
-  "@reviewMode_connectFailed": {"description": "Snackbar shown when review mode fails to connect", "placeholders": {"error": {"type": "String"}}},
+  "@reviewMode_connectFailed": {
+    "description": "Snackbar shown when review mode fails to connect",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "channels_waitForSync": "Channels are still loading from the radio. Try again when the sync finishes.",
-  "@channels_waitForSync": {"description": "Snackbar when the user tries to add a channel before the channel list has fully synced"},
+  "@channels_waitForSync": {
+    "description": "Snackbar when the user tries to add a channel before the channel list has fully synced"
+  },
   "channels_nameTooLong": "Name is too long (max {maxBytes} bytes).",
-  "@channels_nameTooLong": {"description": "Snackbar when a channel name would not fit on the radio", "placeholders": {"maxBytes": {"type": "int"}}},
+  "@channels_nameTooLong": {
+    "description": "Snackbar when a channel name would not fit on the radio",
+    "placeholders": {
+      "maxBytes": {
+        "type": "int"
+      }
+    }
+  },
   "repeater_valueRequired": "{field}: enter a value",
   "repeater_floodMaxAdvert": "Advert flood max hops",
   "repeater_floodMaxAdvertHelper": "Maximum hops a flooded advert may travel (0-64, default 8)",
@@ -4307,7 +4366,14 @@
   "repeater_extraSf": "Extra spreading factors",
   "repeater_extraSfHelper": "Up to 3 more spreading factors to listen on at the same time, separated by commas (for example 9,10). Leave empty to turn off.",
   "repeater_lr2021Only": "Only for repeaters with an LR2021 radio. Other repeaters don't have this setting and reject it.",
-  "@repeater_valueRequired": {"description": "Save error when a changed repeater setting was left empty", "placeholders": {"field": {"type": "String"}}},
+  "@repeater_valueRequired": {
+    "description": "Save error when a changed repeater setting was left empty",
+    "placeholders": {
+      "field": {
+        "type": "String"
+      }
+    }
+  },
   "losMapDetailTooltip": "Map detail",
   "losUnitsTooltip": "Units",
   "losDistance": "Distance",
@@ -4315,104 +4381,306 @@
   "losBlockedBy": "Blocked by",
   "losObstruction": "Obstruction",
   "losDistanceFromA": "{distance} from A",
-  "@losDistanceFromA": {"description": "Distance of the worst obstruction from point A, e.g. \"1.2 km from A\"", "placeholders": {"distance": {"type": "String"}}},
+  "@losDistanceFromA": {
+    "description": "Distance of the worst obstruction from point A, e.g. \"1.2 km from A\"",
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      }
+    }
+  },
   "losWorstBadge": "WORST",
-  "@losWorstBadge": {"description": "Badge on the worst obstruction in the list"},
+  "@losWorstBadge": {
+    "description": "Badge on the worst obstruction in the list"
+  },
   "losBlockedAmount": "Blocked {amount}",
-  "@losBlockedAmount": {"description": "How much an obstruction blocks the beam, e.g. \"Blocked 12 m\"", "placeholders": {"amount": {"type": "String"}}},
+  "@losBlockedAmount": {
+    "description": "How much an obstruction blocks the beam, e.g. \"Blocked 12 m\"",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "losFromA": "From A",
   "losFromB": "From B",
   "losElevation": "Elevation",
   "losCenterOnMap": "Center on map",
   "losStatusClear": "Clear",
-  "@losStatusClear": {"description": "Line-of-sight status"},
+  "@losStatusClear": {
+    "description": "Line-of-sight status"
+  },
   "losStatusMarginal": "Marginal",
-  "@losStatusMarginal": {"description": "Line-of-sight status"},
+  "@losStatusMarginal": {
+    "description": "Line-of-sight status"
+  },
   "losStatusBlocked": "Blocked",
-  "@losStatusBlocked": {"description": "Line-of-sight status and legend entry"},
+  "@losStatusBlocked": {
+    "description": "Line-of-sight status and legend entry"
+  },
   "losStatusCheckingShort": "Checking",
-  "@losStatusCheckingShort": {"description": "Line-of-sight status while the check runs"},
+  "@losStatusCheckingShort": {
+    "description": "Line-of-sight status while the check runs"
+  },
   "losStatusNoResult": "No result",
-  "@losStatusNoResult": {"description": "Line-of-sight status when there is no result"},
+  "@losStatusNoResult": {
+    "description": "Line-of-sight status when there is no result"
+  },
   "losSelectedPill": "Selected",
-  "@losSelectedPill": {"description": "Label drawn on the elevation chart at the selected point"},
+  "@losSelectedPill": {
+    "description": "Label drawn on the elevation chart at the selected point"
+  },
   "gif_tapToLoad": "Tap to load GIF",
   "gif_loadFailedRetry": "Can't load GIF\nTap to retry",
   "qr_cameraPermissionDenied": "Camera permission denied.\nPlease enable camera access in settings.",
   "qr_cameraUnsupported": "Camera not supported on this device.",
   "qr_cameraStartFailed": "Failed to start camera.\n{details}",
-  "@qr_cameraStartFailed": {"placeholders": {"details": {"type": "String"}}},
+  "@qr_cameraStartFailed": {
+    "placeholders": {
+      "details": {
+        "type": "String"
+      }
+    }
+  },
   "imageMessages_downloadFailedWithError": "The image model could not be downloaded: {error}",
-  "@imageMessages_downloadFailedWithError": {"placeholders": {"error": {"type": "String"}}},
+  "@imageMessages_downloadFailedWithError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "map_nodeId": "ID",
   "map_markerHideHint": "Hide: hidden until you leave the map.",
   "map_markerRemoveHint": "Remove: stays hidden until you restore it from the filter menu.",
   "map_markerRemoved": "Marker removed",
   "map_restoreRemovedMarkers": "Restore removed markers",
   "map_restoreRemovedMarkersSubtitle": "{count} removed",
-  "@map_restoreRemovedMarkersSubtitle": {"placeholders": {"count": {"type": "int"}}},
+  "@map_restoreRemovedMarkersSubtitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "map_markersRestored": "Restored {count} markers",
-  "@map_markersRestored": {"placeholders": {"count": {"type": "int"}}},
+  "@map_markersRestored": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "map_setLocationConfirmTitle": "Set as your location?",
   "map_setLocationConfirmBody": "Your node will advertise this position:\n{lat}, {lon}",
-  "@map_setLocationConfirmBody": {"placeholders": {"lat": {"type": "String"}, "lon": {"type": "String"}}},
+  "@map_setLocationConfirmBody": {
+    "placeholders": {
+      "lat": {
+        "type": "String"
+      },
+      "lon": {
+        "type": "String"
+      }
+    }
+  },
   "map_setLocationAction": "Set location",
   "map_locationSetSuccess": "Node location updated",
   "map_locationSetFailed": "The device did not confirm the new location. Try again.",
   "map_poiClusterTitle": "{count} markers here",
-  "@map_poiClusterTitle": {"placeholders": {"count": {"type": "int"}}},
+  "@map_poiClusterTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "map_poiClusterSemantics": "{count} shared markers. Tap to list them.",
-  "@map_poiClusterSemantics": {"placeholders": {"count": {"type": "int"}}},
+  "@map_poiClusterSemantics": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "map_youWithMarkers": "You and {count} markers",
-  "@map_youWithMarkers": {"placeholders": {"count": {"type": "int"}}},
+  "@map_youWithMarkers": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "map_sharedMarkerSemantics": "Shared marker: {label}",
-  "@map_sharedMarkerSemantics": {"placeholders": {"label": {"type": "String"}}},
+  "@map_sharedMarkerSemantics": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
   "map_nodeMarkerSemantics": "{name}, {type}, {status}",
-  "@map_nodeMarkerSemantics": {"placeholders": {"name": {"type": "String"}, "type": {"type": "String"}, "status": {"type": "String"}}},
+  "@map_nodeMarkerSemantics": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "type": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
   "map_requestLocation": "Update location",
   "map_locationUpdated": "Location updated",
   "map_locationNotShared": "{name} replied without a location",
-  "@map_locationNotShared": {"placeholders": {"name": {"type": "String"}}},
+  "@map_locationNotShared": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "map_locationRequestFailed": "No reply from {name}",
-  "@map_locationRequestFailed": {"placeholders": {"name": {"type": "String"}}},
+  "@map_locationRequestFailed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "mapCache_zoomLevel": "Zoom {zoom}",
-  "@mapCache_zoomLevel": {"placeholders": {"zoom": {"type": "int"}}},
+  "@mapCache_zoomLevel": {
+    "placeholders": {
+      "zoom": {
+        "type": "int"
+      }
+    }
+  },
   "mapCache_sizeBytes": "{size} B",
-  "@mapCache_sizeBytes": {"placeholders": {"size": {"type": "String"}}},
+  "@mapCache_sizeBytes": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "mapCache_sizeKilobytes": "{size} KB",
-  "@mapCache_sizeKilobytes": {"placeholders": {"size": {"type": "String"}}},
+  "@mapCache_sizeKilobytes": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "mapCache_sizeMegabytes": "{size} MB",
-  "@mapCache_sizeMegabytes": {"placeholders": {"size": {"type": "String"}}},
+  "@mapCache_sizeMegabytes": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "mapCache_sizeGigabytes": "{size} GB",
-  "@mapCache_sizeGigabytes": {"placeholders": {"size": {"type": "String"}}},
+  "@mapCache_sizeGigabytes": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "mapCache_downloadCancelled": "Download cancelled. Cached {count} tiles.",
-  "@mapCache_downloadCancelled": {"placeholders": {"count": {"type": "int"}}},
+  "@mapCache_downloadCancelled": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "mapCache_tooManyTilesTitle": "Area too large",
   "mapCache_tooManyTiles": "This area needs {count} tiles, more than the limit of {max}. Pick a smaller area or lower the maximum zoom.",
-  "@mapCache_tooManyTiles": {"placeholders": {"count": {"type": "int"}, "max": {"type": "int"}}},
+  "@mapCache_tooManyTiles": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
   "chat_clearChatConfirm": "This erases every message in this conversation from this device. It cannot be undone.",
   "channels_clearChatConfirm": "This erases every message in this channel from this device, including received images. It cannot be undone.",
   "channels_timeNow": "now",
   "channels_timeMinutes": "{minutes}m",
-  "@channels_timeMinutes": {"placeholders": {"minutes": {"type": "int"}}},
+  "@channels_timeMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
   "channels_timeHours": "{hours}h",
-  "@channels_timeHours": {"placeholders": {"hours": {"type": "int"}}},
+  "@channels_timeHours": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
   "channels_timeDays": "{days}d",
-  "@channels_timeDays": {"placeholders": {"days": {"type": "int"}}},
+  "@channels_timeDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
   "channels_indexChip": "CH {index}",
-  "@channels_indexChip": {"placeholders": {"index": {"type": "int"}}},
+  "@channels_indexChip": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      }
+    }
+  },
   "reaction_unknownSender": "Unknown",
   "pathMap_noSelfGpsFix": "Local node has no GPS fix",
   "pathTrace_sendFailed": "Could not send the path trace: {error}",
-  "@pathTrace_sendFailed": {"placeholders": {"error": {"type": "String"}}},
+  "@pathTrace_sendFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "losErrorNoInternet": "Elevation data needs an internet connection",
   "losResultStale": "Out of date: antenna height changed",
   "losSnrValue": "{snr} dB",
-  "@losSnrValue": {"placeholders": {"snr": {"type": "String"}}},
+  "@losSnrValue": {
+    "placeholders": {
+      "snr": {
+        "type": "String"
+      }
+    }
+  },
   "losFrequencyValue": "{frequency} MHz",
-  "@losFrequencyValue": {"placeholders": {"frequency": {"type": "String"}}},
+  "@losFrequencyValue": {
+    "placeholders": {
+      "frequency": {
+        "type": "String"
+      }
+    }
+  },
   "losKFactorValue": "k={kFactor}",
-  "@losKFactorValue": {"placeholders": {"kFactor": {"type": "String"}}},
+  "@losKFactorValue": {
+    "placeholders": {
+      "kFactor": {
+        "type": "String"
+      }
+    }
+  },
   "losEndpointA": "A",
   "losEndpointB": "B",
   "units_km": "km",
@@ -4421,27 +4689,90 @@
   "units_ft": "ft",
   "telemetry_loading": "Loading telemetry…",
   "telemetry_axisValue": "X: {x}, Y: {y}, Z: {z}",
-  "@telemetry_axisValue": {"placeholders": {"x": {"type": "String"}, "y": {"type": "String"}, "z": {"type": "String"}}},
+  "@telemetry_axisValue": {
+    "placeholders": {
+      "x": {
+        "type": "String"
+      },
+      "y": {
+        "type": "String"
+      },
+      "z": {
+        "type": "String"
+      }
+    }
+  },
   "telemetry_colourValue": "R: {red}, G: {green}, B: {blue}",
-  "@telemetry_colourValue": {"placeholders": {"red": {"type": "String"}, "green": {"type": "String"}, "blue": {"type": "String"}}},
+  "@telemetry_colourValue": {
+    "placeholders": {
+      "red": {
+        "type": "String"
+      },
+      "green": {
+        "type": "String"
+      },
+      "blue": {
+        "type": "String"
+      }
+    }
+  },
   "telemetry_altitudeValueFeet": "{feet} ft",
-  "@telemetry_altitudeValueFeet": {"placeholders": {"feet": {"type": "String"}}},
+  "@telemetry_altitudeValueFeet": {
+    "placeholders": {
+      "feet": {
+        "type": "String"
+      }
+    }
+  },
   "telemetry_distanceValueFeet": "{feet} ft",
-  "@telemetry_distanceValueFeet": {"placeholders": {"feet": {"type": "String"}}},
+  "@telemetry_distanceValueFeet": {
+    "placeholders": {
+      "feet": {
+        "type": "String"
+      }
+    }
+  },
   "settings_notConnectedError": "Not connected to a radio. Connect and try again.",
   "settings_requiresConnection": "Connect to a radio to use this",
   "settings_txPowerInvalidRange": "Invalid TX power ({min} to {max} dBm)",
-  "@settings_txPowerInvalidRange": {"placeholders": {"min": {"type": "int"}, "max": {"type": "int"}}},
+  "@settings_txPowerInvalidRange": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
   "settings_contactSettingsSaved": "Contact settings saved",
   "settings_locationClearHelper": "Leave both fields empty to remove your location.",
   "settings_locationCleared": "Location removed",
   "settings_regionFetchDiscovering": "Looking for nearby repeaters…",
   "settings_regionFetchProgress": "Asking repeater {current} of {total}…",
-  "@settings_regionFetchProgress": {"placeholders": {"current": {"type": "int"}, "total": {"type": "int"}}},
+  "@settings_regionFetchProgress": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "settings_regionFetchNoRepeaters": "No repeaters are known yet. Add a repeater as a contact or wait for one to advertise, then try again.",
   "settings_regionFetchNoneResponded": "No nearby repeaters answered. Move closer to a repeater and try again.",
   "appSettings_sourceSummary": "{label} - {description}",
-  "@appSettings_sourceSummary": {"placeholders": {"label": {"type": "String"}, "description": {"type": "String"}}},
+  "@appSettings_sourceSummary": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "description": {
+        "type": "String"
+      }
+    }
+  },
   "appSettings_routingSection": "Routing",
   "appSettings_resetRoutingToDefault": "Reset routing settings to defaults",
   "appSettings_resetRoutingToDefaultSubtitle": "Restore the routing settings in this section to their defaults",
@@ -4451,11 +4782,44 @@
   "appSettings_hideApiKey": "Hide API key",
   "translation_defaultModelName": "Model",
   "translation_downloadProgressBytes": "{fileName}: {current} MB",
-  "@translation_downloadProgressBytes": {"placeholders": {"fileName": {"type": "String"}, "current": {"type": "String"}}},
+  "@translation_downloadProgressBytes": {
+    "placeholders": {
+      "fileName": {
+        "type": "String"
+      },
+      "current": {
+        "type": "String"
+      }
+    }
+  },
   "translation_downloadProgressTotal": "{fileName}: {current} / {total} MB ({percent}%)",
-  "@translation_downloadProgressTotal": {"placeholders": {"fileName": {"type": "String"}, "current": {"type": "String"}, "total": {"type": "String"}, "percent": {"type": "String"}}},
+  "@translation_downloadProgressTotal": {
+    "placeholders": {
+      "fileName": {
+        "type": "String"
+      },
+      "current": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
   "translation_downloadedModelDetails": "{size} MB • {source}",
-  "@translation_downloadedModelDetails": {"placeholders": {"size": {"type": "String"}, "source": {"type": "String"}}},
+  "@translation_downloadedModelDetails": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      },
+      "source": {
+        "type": "String"
+      }
+    }
+  },
   "repeater_radioDisconnected": "Radio disconnected",
   "repeater_radioDisconnectedHint": "Reconnect to your radio to send commands, refresh or save changes.",
   "repeater_cliSend": "Send command",
@@ -4472,28 +4836,94 @@
   "repeater_unsavedChangesMessage": "You have changes that haven't been saved to the repeater.",
   "repeater_discardChanges": "Discard",
   "repeater_actionSentNoReply": "{action}: command sent. The repeater does not reply to this command.",
-  "@repeater_actionSentNoReply": {"placeholders": {"action": {"type": "String"}}},
+  "@repeater_actionSentNoReply": {
+    "placeholders": {
+      "action": {
+        "type": "String"
+      }
+    }
+  },
   "repeater_invalidSettingValue": "{setting}: {value} is not valid",
-  "@repeater_invalidSettingValue": {"placeholders": {"setting": {"type": "String"}, "value": {"type": "String"}}},
+  "@repeater_invalidSettingValue": {
+    "placeholders": {
+      "setting": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "repeater_prvKeyLengthError": "Private key must be exactly {length} hex characters",
-  "@repeater_prvKeyLengthError": {"placeholders": {"length": {"type": "int"}}},
+  "@repeater_prvKeyLengthError": {
+    "placeholders": {
+      "length": {
+        "type": "int"
+      }
+    }
+  },
   "contacts_advertFailed": "Couldn't send advertisement",
   "contacts_manageGroups": "Manage groups",
   "contacts_keyPrefixSemantics": "Key prefix {prefix}",
-  "@contacts_keyPrefixSemantics": {"placeholders": {"prefix": {"type": "String"}}},
+  "@contacts_keyPrefixSemantics": {
+    "placeholders": {
+      "prefix": {
+        "type": "String"
+      }
+    }
+  },
   "community_shortId": "ID: {id}…",
-  "@community_shortId": {"placeholders": {"id": {"type": "String"}}},
+  "@community_shortId": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
   "tcpConnectedToHeader": "Connected to",
   "tcpHistoryHeader": "Recent connections",
   "usbChooseSerialPort": "Choose serial port",
   "neighbors_durationSeconds": "{seconds}s",
-  "@neighbors_durationSeconds": {"placeholders": {"seconds": {"type": "String"}}},
+  "@neighbors_durationSeconds": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
   "neighbors_durationMinutes": "{minutes}m {seconds}s",
-  "@neighbors_durationMinutes": {"placeholders": {"minutes": {"type": "int"}, "seconds": {"type": "String"}}},
+  "@neighbors_durationMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      },
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
   "neighbors_durationHours": "{hours}h {minutes}m",
-  "@neighbors_durationHours": {"placeholders": {"hours": {"type": "int"}, "minutes": {"type": "int"}}},
+  "@neighbors_durationHours": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
   "neighbors_durationDays": "{days}d {hours}h",
-  "@neighbors_durationDays": {"placeholders": {"days": {"type": "int"}, "hours": {"type": "int"}}},
+  "@neighbors_durationDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
   "networkMap_settingsSection": "Network map",
   "networkMap_uploadTitle": "Share what my radio hears",
   "networkMap_uploadExplanation": "When this is on and your radio is connected, the app sends a short summary of the packets your radio hears to the MeshCore Open network map, so everyone can see which repeaters exist and how they link up. It sends each packet's type, route, hops, signal strength and size, plus repeater names and rough locations from their own adverts. It never sends message text, who is talking to whom, channel names, your contacts or your exact position: locations are rounded to about 2 km, and your app gets a new random ID every day.",
@@ -4507,7 +4937,16 @@
   "networkMap_statusWaiting": "On. Waiting for a radio connection.",
   "networkMap_statusNothingSent": "On. Nothing sent yet.",
   "networkMap_statusLastSent": "Last sent {time}. {count} packets today.",
-  "@networkMap_statusLastSent": {"placeholders": {"time": {"type": "String"}, "count": {"type": "int"}}},
+  "@networkMap_statusLastSent": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "networkMap_sourceLocal": "Local",
   "networkMap_sourceOnline": "Online",
   "networkMap_sourceBoth": "Both",
@@ -4550,7 +4989,6 @@
   "@holidayGreeting_newYear": {
     "description": "Holiday greeting that plays the New Year's fireworks animation when it appears in a chat message. Matched in every app language and ignoring case and punctuation, so translate it as people actually write the greeting. Separate alternative phrasings with |."
   },
-  "chat_resend": "Resend",
   "chat_resendingMessage": "Resending message",
   "chat_hashtagAddChannelTitle": "Add hashtag channel",
   "chat_hashtagAddChannelConfirm": "Add \"{name}\" as a channel?",
@@ -5003,23 +5441,59 @@
   "map_coverage": "Estimated Coverage",
   "map_coverageScreenTitle": "Estimated Coverage",
   "coverageCustomPointLabel": "Repeater {index}",
-  "@coverageCustomPointLabel": {"placeholders": {"index": {"type": "int"}}},
+  "@coverageCustomPointLabel": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      }
+    }
+  },
   "coverageAddHint": "Long-press or right-click the map to add repeater points.",
   "coverageAntenna": "Antenna: {value} {unit}",
-  "@coverageAntenna": {"placeholders": {"value": {"type": "String"}, "unit": {"type": "String"}}},
+  "@coverageAntenna": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
   "coverageComputing": "Computing coverage…",
   "coverageSummary": "{count} repeaters shown",
-  "@coverageSummary": {"placeholders": {"count": {"type": "int"}}},
+  "@coverageSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "coverageLegendExcellent": "Excellent",
   "coverageLegendGood": "Good",
   "coverageLegendMarginal": "Marginal",
   "coverageLegendNone": "No coverage",
   "coverageRunFailed": "Coverage calculation failed: {error}",
-  "@coverageRunFailed": {"placeholders": {"error": {"type": "String"}}},
+  "@coverageRunFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "coverageShowPanelTooltip": "Show coverage panel",
   "coverageHidePanelTooltip": "Hide coverage panel",
   "coverageHorizon": "Horizon: {value} {distanceUnit}",
-  "@coverageHorizon": {"placeholders": {"value": {"type": "String"}, "distanceUnit": {"type": "String"}}},
+  "@coverageHorizon": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      },
+      "distanceUnit": {
+        "type": "String"
+      }
+    }
+  },
   "coverageShowRepeaters": "Show repeaters",
   "coverageHideRepeaters": "Hide repeaters",
   "map_rssiTriangulation": "RSSI Triangulation",
@@ -5033,27 +5507,90 @@
   "rssiTriPinging": "Pinging target… ping {done} of {total}",
   "rssiTriPingNoReply": "No replies from the target. Repeaters and sensors answer pings; use a typed RSSI reading for other nodes.",
   "rssiTriPingCountValue": "{count} pings",
-  "@rssiTriPingCountValue": {"placeholders": {"count": {"type": "int"}}},
+  "@rssiTriPingCountValue": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "rssiTriPointLabel": "Point {index}",
-  "@rssiTriPointLabel": {"placeholders": {"index": {"type": "int"}}},
+  "@rssiTriPointLabel": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      }
+    }
+  },
   "rssiTriPointStats": "{coords} • avg {rssi} dBm • {count} pings • spread {spread} dB",
-  "@rssiTriPointStats": {"placeholders": {"coords": {"type": "String"}, "rssi": {"type": "String"}, "count": {"type": "int"}, "spread": {"type": "String"}}},
+  "@rssiTriPointStats": {
+    "placeholders": {
+      "coords": {
+        "type": "String"
+      },
+      "rssi": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      },
+      "spread": {
+        "type": "String"
+      }
+    }
+  },
   "rssiTriPointManual": "{coords} • {rssi} dBm (typed)",
-  "@rssiTriPointManual": {"placeholders": {"coords": {"type": "String"}, "rssi": {"type": "String"}}},
+  "@rssiTriPointManual": {
+    "placeholders": {
+      "coords": {
+        "type": "String"
+      },
+      "rssi": {
+        "type": "String"
+      }
+    }
+  },
   "rssiTriRepintTooltip": "Re-ping this point",
   "rssiTriMeasuredRssiTitle": "Measured RSSI",
   "rssiTriMeasuredRssiHint": "RSSI (dBm)",
   "rssiTriMeasuredPoints": "{count} measured points",
-  "@rssiTriMeasuredPoints": {"placeholders": {"count": {"type": "int"}}},
+  "@rssiTriMeasuredPoints": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "rssiTriNeedPoints": "At least 3 measured points are needed to solve.",
   "rssiTriSolving": "Solving triangulation…",
   "rssiTriSolve": "Solve",
   "rssiTriPeak": "Peak: {lat}, {lon}",
-  "@rssiTriPeak": {"placeholders": {"lat": {"type": "String"}, "lon": {"type": "String"}}},
+  "@rssiTriPeak": {
+    "placeholders": {
+      "lat": {
+        "type": "String"
+      },
+      "lon": {
+        "type": "String"
+      }
+    }
+  },
   "rssiTriTxPower": "TX power: {value} dBm",
-  "@rssiTriTxPower": {"placeholders": {"value": {"type": "int"}}},
+  "@rssiTriTxPower": {
+    "placeholders": {
+      "value": {
+        "type": "int"
+      }
+    }
+  },
   "rssiTriSigma": "Sigma: {value} dB",
-  "@rssiTriSigma": {"placeholders": {"value": {"type": "int"}}},
+  "@rssiTriSigma": {
+    "placeholders": {
+      "value": {
+        "type": "int"
+      }
+    }
+  },
   "rssiTriTerrainToggle": "Terrain",
   "rssiTriBuildingsToggle": "Buildings",
   "rssiTriLegendPeak": "Peak",
@@ -5062,9 +5599,24 @@
   "rssiTriLegendPoints": "Test point",
   "rssiTriSavedSessions": "Saved surveys",
   "rssiTriSessionSummary": "{points} points • {date}",
-  "@rssiTriSessionSummary": {"placeholders": {"points": {"type": "int"}, "date": {"type": "String"}}},
+  "@rssiTriSessionSummary": {
+    "placeholders": {
+      "points": {
+        "type": "int"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "rssiTriRunFailed": "Triangulation failed: {error}",
-  "@rssiTriRunFailed": {"placeholders": {"error": {"type": "String"}}},
+  "@rssiTriRunFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "modelDownload_notDownloaded": "Not downloaded",
   "modelDownload_downloading": "Downloading",
   "modelDownload_active": "Active",
@@ -5076,14 +5628,22 @@
   "modelDownload_progress": "{current} / {total} MB ({percent}%)",
   "@modelDownload_removeFailed": {
     "placeholders": {
-      "error": {"type": "String"}
+      "error": {
+        "type": "String"
+      }
     }
   },
   "@modelDownload_progress": {
     "placeholders": {
-      "current": {"type": "String"},
-      "total": {"type": "String"},
-      "percent": {"type": "String"}
+      "current": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "String"
+      }
     }
   },
   "chatCompression_title": "Compression",
@@ -5489,121 +6049,61 @@
   "@messageUrlImageLoadFailed": {
     "description": "Shown in a message bubble when a linked image fails to load"
   },
-  "repeater_accessRegionsTitle": "Access and regions",
-  "repeater_aclAdd": "Add companion",
-  "repeater_aclAddAction": "Add companion",
-  "repeater_aclEmpty": "No companions in the ACL",
-  "repeater_aclInvalidPubkey": "Enter the full public key (64 hex characters)",
-  "repeater_aclLoadFailed": "Could not load the ACL: {error}",
-  "@repeater_aclLoadFailed":     {
-        "placeholders":  {
-                             "error":  {
-                                           "type":  "String"
-                                       }
-                         }
-    },
-  "repeater_aclLoadHint": "Tap refresh to load the ACL from the repeater",
-  "repeater_aclManualAdd": "Add",
-  "repeater_aclManualEntry": "Public key",
-  "repeater_aclManualEntryHelper": "Full public key in hex (64 characters)",
-  "repeater_aclNoCompanionsFound": "No companions found",
-  "repeater_aclRefresh": "Refresh ACL",
-  "repeater_aclRemoveAction": "Remove {name}",
-  "@repeater_aclRemoveAction":     {
-        "placeholders":  {
-                             "name":  {
-                                          "type":  "String"
-                                      }
-                         }
-    },
-  "repeater_aclRemoveConfirmMessage": "Remove {name} from the ACL?",
-  "@repeater_aclRemoveConfirmMessage":     {
-        "placeholders":  {
-                             "name":  {
-                                          "type":  "String"
-                                      }
-                         }
-    },
-  "repeater_aclRemoveConfirmTitle": "Remove from ACL",
-  "repeater_aclRemoveTooltip": "Remove from ACL",
-  "repeater_aclRole": "Role",
-  "repeater_aclRoleAdmin": "Admin",
-  "repeater_aclRoleGuest": "Guest",
-  "repeater_aclRoleReadOnly": "Read-only",
-  "repeater_aclRoleReadWrite": "Read-write",
-  "repeater_aclScreenTitle": "Access control list",
-  "repeater_aclSearch": "Search companions",
-  "repeater_aclTileSubtitle": "Companions allowed to log in to this repeater",
-  "repeater_aclTitle": "Access control",
-  "repeater_aclUnknownNode": "Unknown node",
-  "repeater_cliCommandCopied": "Command copied",
-  "repeater_cliResendCommand": "Resend command",
-  "repeater_regionsAdd": "Add region",
-  "repeater_regionsAddAction": "Add region",
-  "repeater_regionsDefault": "Default region",
-  "repeater_regionsDefaultHelper": "Scope used for this repeater's own traffic",
-  "repeater_regionsDefaultNone": "None",
-  "repeater_regionsEmpty": "No regions defined",
-  "repeater_regionsFloodAllowed": "Flood allowed",
-  "repeater_regionsFloodAllowTooltip": "Allow flooding",
-  "repeater_regionsFloodDenied": "Flood denied",
-  "repeater_regionsFloodDenyTooltip": "Deny flooding",
-  "repeater_regionsHome": "Home region",
-  "repeater_regionsHomeHelper": "Where this repeater sits in the region tree",
-  "repeater_regionsLoadFailed": "Could not load regions: {error}",
-  "@repeater_regionsLoadFailed":     {
-        "placeholders":  {
-                             "error":  {
-                                           "type":  "String"
-                                       }
-                         }
-    },
-  "repeater_regionsLoadHint": "Tap refresh to load regions from the repeater",
-  "repeater_regionsRefresh": "Refresh regions",
-  "repeater_regionsRemoveAction": "Remove {name}",
-  "@repeater_regionsRemoveAction":     {
-        "placeholders":  {
-                             "name":  {
-                                          "type":  "String"
-                                      }
-                         }
-    },
-  "repeater_regionsRemoveConfirmMessage": "Remove {name} from the repeater?",
-  "@repeater_regionsRemoveConfirmMessage":     {
-        "placeholders":  {
-                             "name":  {
-                                          "type":  "String"
-                                      }
-                         }
-    },
-  "repeater_regionsRemoveConfirmTitle": "Remove region",
-  "repeater_regionsRemoveTooltip": "Remove region",
-  "repeater_regionsScreenTitle": "Repeater regions",
-  "repeater_regionsTileSubtitle": "Flood regions and home region for this repeater",
-  "repeater_regionsTitle": "Regions",
-  "repeater_regionsWildcard": "Unscoped (*)",
-  "repeater_startOta": "Start OTA",
-  "repeater_startOtaConfirm": "This will put the repeater into OTA mode. Continue?",
-  "repeater_startOtaSubtitle": "This will put the repeater into OTA mode",
   "deviceInfo_lastConnectedAgo": "Last connected {time}",
-  "@deviceInfo_lastConnectedAgo": {"placeholders": {"time": {"type": "String"}}},
+  "@deviceInfo_lastConnectedAgo": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "deviceInfo_lastConnectedJustNow": "Last connected just now",
   "deviceInfo_storage": "Storage",
   "deviceInfo_storageOf": "/ {total}KB",
-  "@deviceInfo_storageOf": {"placeholders": {"total": {"type": "String"}}},
+  "@deviceInfo_storageOf": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      }
+    }
+  },
   "deviceInfo_ofMax": "/ {max}",
-  "@deviceInfo_ofMax": {"placeholders": {"max": {"type": "String"}}},
+  "@deviceInfo_ofMax": {
+    "placeholders": {
+      "max": {
+        "type": "String"
+      }
+    }
+  },
   "deviceInfo_volts": "{volts}V",
-  "@deviceInfo_volts": {"placeholders": {"volts": {"type": "String"}}},
+  "@deviceInfo_volts": {
+    "placeholders": {
+      "volts": {
+        "type": "String"
+      }
+    }
+  },
   "deviceInfo_device": "Device",
   "deviceInfo_model": "Model",
   "deviceInfo_buildDate": "Build Date",
   "deviceInfo_runningSince": "Running Since",
   "deviceInfo_radioClock": "Radio Clock",
   "deviceInfo_clockBehind": "{duration} behind",
-  "@deviceInfo_clockBehind": {"placeholders": {"duration": {"type": "String"}}},
+  "@deviceInfo_clockBehind": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
   "deviceInfo_clockAhead": "{duration} ahead",
-  "@deviceInfo_clockAhead": {"placeholders": {"duration": {"type": "String"}}},
+  "@deviceInfo_clockAhead": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
   "deviceInfo_clockInSync": "In sync",
   "deviceInfo_connection": "Connection",
   "deviceInfo_link": "Link",
@@ -5612,7 +6112,13 @@
   "deviceInfo_signal": "Signal",
   "deviceInfo_signalUpdated": "Updated every 10s",
   "deviceInfo_dbm": "{dbm} dBm",
-  "@deviceInfo_dbm": {"placeholders": {"dbm": {"type": "int"}}},
+  "@deviceInfo_dbm": {
+    "placeholders": {
+      "dbm": {
+        "type": "int"
+      }
+    }
+  },
   "deviceInfo_blePin": "Bluetooth PIN",
   "deviceInfo_pinFixed": "Fixed",
   "deviceInfo_pinNotFixed": "Not fixed",
@@ -5624,7 +6130,13 @@
   "deviceInfo_hidePin": "Hide PIN",
   "deviceInfo_frequency": "Frequency",
   "deviceInfo_khz": "{khz} kHz",
-  "@deviceInfo_khz": {"placeholders": {"khz": {"type": "String"}}},
+  "@deviceInfo_khz": {
+    "placeholders": {
+      "khz": {
+        "type": "String"
+      }
+    }
+  },
   "deviceInfo_txPower": "TX Power",
   "deviceInfo_hashSize": "Hash Size",
   "deviceInfo_repeat": "Repeat",
@@ -5647,33 +6159,1344 @@
   "deviceInfo_lastRssi": "Last RSSI",
   "deviceInfo_lastSnr": "Last SNR",
   "deviceInfo_db": "{db} dB",
-  "@deviceInfo_db": {"placeholders": {"db": {"type": "String"}}},
+  "@deviceInfo_db": {
+    "placeholders": {
+      "db": {
+        "type": "String"
+      }
+    }
+  },
   "deviceInfo_durationDays": "{days}d {hours}h",
-  "@deviceInfo_durationDays": {"placeholders": {"days": {"type": "int"}, "hours": {"type": "int"}}},
+  "@deviceInfo_durationDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
   "deviceInfo_durationHours": "{hours}h {minutes}m",
-  "@deviceInfo_durationHours": {"placeholders": {"hours": {"type": "int"}, "minutes": {"type": "int"}}},
+  "@deviceInfo_durationHours": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
   "deviceInfo_durationMinutes": "{minutes}m {seconds}s",
-  "@deviceInfo_durationMinutes": {"placeholders": {"minutes": {"type": "int"}, "seconds": {"type": "int"}}},
+  "@deviceInfo_durationMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      },
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
   "deviceInfo_durationSeconds": "{seconds}s",
-  "@deviceInfo_durationSeconds": {"placeholders": {"seconds": {"type": "int"}}},
+  "@deviceInfo_durationSeconds": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
   "deviceInfo_forDays": "{days, plural, =1{1 day} other{{days} days}} {hours, plural, =1{1 hour} other{{hours} hours}}",
-  "@deviceInfo_forDays": {"placeholders": {"days": {"type": "int"}, "hours": {"type": "int"}}},
+  "@deviceInfo_forDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
   "deviceInfo_forDaysOnly": "{days, plural, =1{1 day} other{{days} days}}",
-  "@deviceInfo_forDaysOnly": {"placeholders": {"days": {"type": "int"}}},
+  "@deviceInfo_forDaysOnly": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
   "deviceInfo_forHours": "{hours, plural, =1{1 hour} other{{hours} hours}}",
-  "@deviceInfo_forHours": {"placeholders": {"hours": {"type": "int"}}},
+  "@deviceInfo_forHours": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
   "deviceInfo_forMinutes": "{minutes} min",
-  "@deviceInfo_forMinutes": {"placeholders": {"minutes": {"type": "int"}}},
+  "@deviceInfo_forMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
   "deviceInfo_forSeconds": "{seconds} sec",
-  "@deviceInfo_forSeconds": {"placeholders": {"seconds": {"type": "int"}}},
+  "@deviceInfo_forSeconds": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
   "deviceInfo_dayTime": "{day}, {time}",
-  "@deviceInfo_dayTime": {"placeholders": {"day": {"type": "String"}, "time": {"type": "String"}}},
+  "@deviceInfo_dayTime": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "deviceInfo_valueWithDetail": "{value} ({detail})",
-  "@deviceInfo_valueWithDetail": {"placeholders": {"value": {"type": "String"}, "detail": {"type": "String"}}},
+  "@deviceInfo_valueWithDetail": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      },
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
   "deviceInfo_app": "App",
   "shareContact_title": "Share Contact",
   "shareContact_scanHint": "Scan to add this contact",
   "shareContact_copyKey": "Copy Key",
   "shareContact_shareFailed": "Couldn't share the contact",
-  "shareContact_info": "To chat directly with someone, they must have you in their contacts and you must have them in yours."
+  "shareContact_info": "To chat directly with someone, they must have you in their contacts and you must have them in yours.",
+  "appSettings_batteryLipoCurve": "LiPo (discharge curve)",
+  "appSettings_batteryFullReference": "Full Charge Reference",
+  "appSettings_batteryFullReferenceUnset": "Not set, readings are used as reported",
+  "appSettings_batteryFullReferenceValue": "{millivolts} mV counts as 100%",
+  "@appSettings_batteryFullReferenceValue": {
+    "placeholders": {
+      "millivolts": {
+        "type": "int"
+      }
+    }
+  },
+  "appSettings_batteryFullReferenceSet": "Use current reading",
+  "appSettings_batteryFullReferenceClearTitle": "Clear full charge reference",
+  "appSettings_batteryFullReferenceClearConfirm": "Clear the full charge reference? A new one can only be taken right after a full charge.",
+  "appSettings_useOnlineMapForPaths": "Use Online Map for Paths",
+  "appSettings_useOnlineMapForPathsSubtitle": "Use repeater locations from the online map when reconstructing message paths",
+  "channelPath_loadingOnlineMap": "Loading repeater locations from the online map...",
+  "contacts_clipboardReadFailed": "Couldn't read the clipboard. Allow clipboard access in the browser and try again.",
+  "@contacts_clipboardReadFailed": {
+    "description": "Snackbar on Add Contact when Add Contact from Clipboard cannot read the clipboard. Mostly web: the browser refused the read (permission denied or not given). Also shown in the rare case Windows cannot open the clipboard."
+  },
+  "qr_cameraUnavailableTitle": "Camera not available",
+  "qr_cameraUnavailableDesktop": "The app can't use the camera on Windows and Linux. Scan a QR code from a picture instead.",
+  "qr_flash": "Flash",
+  "@qr_flash": {
+    "description": "QR scanner: tooltip and screen-reader name of the camera flash (torch) button"
+  },
+  "qr_switchCamera": "Switch camera",
+  "@qr_switchCamera": {
+    "description": "QR scanner: tooltip and screen-reader name of the button that switches between the front and back camera"
+  },
+  "chat_joinHashtagTitle": "Join #{tag}?",
+  "@chat_joinHashtagTitle": {
+    "description": "Confirmation title when joining a hashtag mentioned in a message. tag does not include #.",
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "chat_joinHashtagPublicBody": "This adds a public hashtag channel. Anyone can join it.",
+  "@chat_joinHashtagPublicBody": {
+    "description": "Confirmation body when the hashtag will be a public channel"
+  },
+  "chat_joinHashtagCommunityBody": "This adds a community hashtag channel for {community}. Only members of that community can join.",
+  "@chat_joinHashtagCommunityBody": {
+    "description": "Confirmation body when the hashtag will be a community channel",
+    "placeholders": {
+      "community": {
+        "type": "String"
+      }
+    }
+  },
+  "chat_joinHashtagAction": "Join",
+  "@chat_joinHashtagAction": {
+    "description": "Confirms joining the hashtag channel"
+  },
+  "chat_joinHashtagFailed": "Couldn't join #{tag}",
+  "@chat_joinHashtagFailed": {
+    "description": "Snackbar when adding the hashtag channel fails. tag does not include #.",
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "mention_suggestions": "Mention suggestions",
+  "@mention_suggestions": {
+    "description": "Accessibility label for the nickname list above the message composer"
+  },
+  "mention_recent": "Recent",
+  "@mention_recent": {
+    "description": "Subtitle on a mention suggestion for someone who recently posted in this chat"
+  },
+  "repeater_deviceInfoSubtitle": "Firmware and operator info",
+  "repeaterInfo_operatorInfo": "Operator Info",
+  "repeaterInfo_firmwareCopied": "Firmware version copied",
+  "repeaterInfo_operatorInfoCopied": "Operator info copied",
+  "repeaterInfo_ownerInfoFailed": "No reply from the repeater",
+  "repeaterInfo_needsFirmware": "This repeater's firmware doesn't share its version or operator info. It needs v1.12 or newer.",
+  "repeaterInfo_adminDetails": "Admin Details",
+  "repeaterInfo_adminDetailsDescription": "Asked only when you tap one",
+  "repeaterInfo_tapToLoad": "Tap to load",
+  "repeaterInfo_lastReset": "Last Reset",
+  "repeaterInfo_shutdownReason": "Shutdown: {reason}",
+  "@repeaterInfo_shutdownReason": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "repeaterInfo_notOnFirmware": "Not on this firmware",
+  "repeaterInfo_notOnBoard": "Not available on this board",
+  "repeaterInfo_power": "Power",
+  "@repeaterInfo_power": {
+    "description": "The repeater's power supply: USB, solar, external power and charger"
+  },
+  "repeaterInfo_powerUsb": "USB: {state}",
+  "@repeaterInfo_powerUsb": {
+    "placeholders": {
+      "state": {
+        "type": "String",
+        "example": "Yes"
+      }
+    }
+  },
+  "repeaterInfo_powerSolar": "Solar: {state}",
+  "@repeaterInfo_powerSolar": {
+    "placeholders": {
+      "state": {
+        "type": "String",
+        "example": "Yes"
+      }
+    }
+  },
+  "repeaterInfo_powerExternal": "External: {state}",
+  "@repeaterInfo_powerExternal": {
+    "description": "External power supply",
+    "placeholders": {
+      "state": {
+        "type": "String",
+        "example": "Yes"
+      }
+    }
+  },
+  "repeaterInfo_powerCharger": "Charging: {state}",
+  "@repeaterInfo_powerCharger": {
+    "description": "Whether the battery is charging",
+    "placeholders": {
+      "state": {
+        "type": "String",
+        "example": "Yes"
+      }
+    }
+  },
+  "repeaterInfo_noReply": "{item}: no reply",
+  "@repeaterInfo_noReply": {
+    "placeholders": {
+      "item": {
+        "type": "String",
+        "example": "Power"
+      }
+    }
+  },
+  "common_yes": "Yes",
+  "common_no": "No",
+  "repeaterInfo_operatorInfoNotSet": "Not set",
+  "@repeaterInfo_operatorInfoNotSet": {
+    "description": "Value of the Operator Info cell when the node's owner never set any"
+  },
+  "mcoimg_drawAction": "Draw image (MCOimg)",
+  "@mcoimg_drawAction": {
+    "description": "Composer action that opens the MCOimg drawing editor"
+  },
+  "mcoimg_received": "Image received",
+  "@mcoimg_received": {
+    "description": "Notification summary for a received MCOimg image"
+  },
+  "mcoimg_cannotSend": "MCOimg does not fit in one packet",
+  "@mcoimg_cannotSend": {
+    "description": "Shown when an MCOimg image is too large to send"
+  },
+  "mcoimg_saved": "Image saved",
+  "@mcoimg_saved": {
+    "description": "Confirmation after saving an MCOimg image as PNG"
+  },
+  "mcoimg_startTitle": "Send a drawing",
+  "mcoimg_drawNew": "Draw a new MCOimg",
+  "mcoimg_drawShapes": "Draw with shapes and text",
+  "@mcoimg_drawNew": {
+    "description": "Option to start a blank MCOimg drawing"
+  },
+  "mcoimg_importPicture": "Import a picture",
+  "@mcoimg_importPicture": {
+    "description": "Option to import a picture as an MCOimg"
+  },
+  "mcoimg_couldNotReadImage": "Could not read that image",
+  "@mcoimg_couldNotReadImage": {
+    "description": "Shown when a picked image cannot be decoded"
+  },
+  "mcoimg_versionSizeChoice": "{version} ({bytes}B)",
+  "@mcoimg_versionSizeChoice": {
+    "description": "Encoding choice label: format version and byte size",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      },
+      "bytes": {
+        "type": "int"
+      }
+    }
+  },
+  "mcoimg_importTitle": "Import image",
+  "@mcoimg_importTitle": {
+    "description": "Import dialog title"
+  },
+  "mcoimg_size": "Size",
+  "@mcoimg_size": {
+    "description": "Label for image dimensions or byte size"
+  },
+  "mcoimg_palette": "Palette",
+  "@mcoimg_palette": {
+    "description": "Label for the color palette"
+  },
+  "mcoimg_paletteMonochrome": "Monochrome",
+  "@mcoimg_paletteMonochrome": {
+    "description": "Monochrome palette option"
+  },
+  "mcoimg_paletteMaster": "Master {colors}",
+  "@mcoimg_paletteMaster": {
+    "description": "Master palette option with color count",
+    "placeholders": {
+      "colors": {
+        "type": "int"
+      }
+    }
+  },
+  "mcoimg_dither": "Dither",
+  "@mcoimg_dither": {
+    "description": "Dithering switch label"
+  },
+  "mcoimg_dimensions": "{width} × {height}",
+  "@mcoimg_dimensions": {
+    "description": "Image dimensions",
+    "placeholders": {
+      "width": {
+        "type": "int"
+      },
+      "height": {
+        "type": "int"
+      }
+    }
+  },
+  "mcoimg_usingProfileToFit": "Using {profile}, {width} × {height} to fit one packet",
+  "@mcoimg_usingProfileToFit": {
+    "description": "Note that the palette or size was reduced to fit one packet",
+    "placeholders": {
+      "profile": {
+        "type": "String"
+      },
+      "width": {
+        "type": "int"
+      },
+      "height": {
+        "type": "int"
+      }
+    }
+  },
+  "mcoimg_encodingSummary": "{version} · {transport}\n{bytes} / {budget} bytes · 1 packet",
+  "@mcoimg_encodingSummary": {
+    "description": "Encoding summary in the import dialog",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      },
+      "transport": {
+        "type": "String"
+      },
+      "bytes": {
+        "type": "int"
+      },
+      "budget": {
+        "type": "int"
+      }
+    }
+  },
+  "mcoimg_encodingSummaryDoesNotFit": "{version} · {transport}\n{bytes} / {budget} bytes · 1 packet · DOES NOT FIT",
+  "@mcoimg_encodingSummaryDoesNotFit": {
+    "description": "Encoding summary when the image is too large",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      },
+      "transport": {
+        "type": "String"
+      },
+      "bytes": {
+        "type": "int"
+      },
+      "budget": {
+        "type": "int"
+      }
+    }
+  },
+  "mcoimg_useInEditor": "Use in editor",
+  "@mcoimg_useInEditor": {
+    "description": "Accept the imported image and open it in the editor"
+  },
+  "mcoimg_transportChannelData": "Channel data",
+  "@mcoimg_transportChannelData": {
+    "description": "Transport label for binary channel messages"
+  },
+  "mcoimg_transportChannelText": "Channel text",
+  "@mcoimg_transportChannelText": {
+    "description": "Transport label for text channel messages"
+  },
+  "mcoimg_transportDirectMessage": "Direct message",
+  "@mcoimg_transportDirectMessage": {
+    "description": "Transport label for direct messages"
+  },
+  "mcoimg_sendTitle": "Send MCOimg",
+  "@mcoimg_sendTitle": {
+    "description": "Title of the send preview sheet"
+  },
+  "mcoimg_formatLabel": "MCOimg {version}",
+  "@mcoimg_formatLabel": {
+    "description": "Format row label",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "mcoimg_bytesUsed": "{bytes} / {budget} bytes",
+  "@mcoimg_bytesUsed": {
+    "description": "Byte usage of the encoded image",
+    "placeholders": {
+      "bytes": {
+        "type": "int"
+      },
+      "budget": {
+        "type": "int"
+      }
+    }
+  },
+  "mcoimg_airtime": "Airtime",
+  "@mcoimg_airtime": {
+    "description": "Estimated radio airtime label"
+  },
+  "mcoimg_airtimeUnknown": "unknown",
+  "@mcoimg_airtimeUnknown": {
+    "description": "Shown when airtime cannot be estimated"
+  },
+  "mcoimg_conversionWarning": "This encoding converts the drawing; colors or editability may change.",
+  "@mcoimg_conversionWarning": {
+    "description": "Warning shown when the chosen encoding is not equivalent to the drawing"
+  },
+  "mcoimg_doesNotFit": "Does not fit",
+  "@mcoimg_doesNotFit": {
+    "description": "Send button label when the image is too large"
+  },
+  "mcoimg_saveAsPng": "Save as PNG",
+  "@mcoimg_saveAsPng": {
+    "description": "Tooltip for saving an image as PNG"
+  },
+  "mcoimg_copyPayload": "Copy payload",
+  "@mcoimg_copyPayload": {
+    "description": "Tooltip for copying the raw image payload"
+  },
+  "mcoimg_payloadCopied": "Image payload copied",
+  "@mcoimg_payloadCopied": {
+    "description": "Confirmation after copying the payload"
+  },
+  "mcoimg_unsupportedFormat": "Unsupported image format",
+  "@mcoimg_unsupportedFormat": {
+    "description": "Placeholder for an image format that cannot be shown"
+  },
+  "mcoimg_decodeFailed": "Couldn't show this image",
+  "@mcoimg_decodeFailed": {
+    "description": "Placeholder for a received image whose decoding timed out or failed; a Retry button follows"
+  },
+  "mcoimg_editorTitle": "Draw MCOimg",
+  "@mcoimg_editorTitle": {
+    "description": "Title of the drawing editor"
+  },
+  "mcoimg_textTitle": "Text",
+  "@mcoimg_textTitle": {
+    "description": "Title of the text prompt and the text tool"
+  },
+  "mcoimg_textHint": "Text to draw",
+  "@mcoimg_textHint": {
+    "description": "Hint in the text prompt"
+  },
+  "mcoimg_canvasSize": "Canvas size",
+  "@mcoimg_canvasSize": {
+    "description": "Canvas size menu item and dialog title"
+  },
+  "mcoimg_previewAndSend": "Preview & send",
+  "@mcoimg_previewAndSend": {
+    "description": "Button that opens the send preview"
+  },
+  "mcoimg_toolPencil": "Pencil",
+  "@mcoimg_toolPencil": {
+    "description": "Pencil tool"
+  },
+  "mcoimg_toolEraser": "Eraser",
+  "@mcoimg_toolEraser": {
+    "description": "Eraser tool"
+  },
+  "mcoimg_toolFill": "Fill",
+  "@mcoimg_toolFill": {
+    "description": "Fill tool"
+  },
+  "mcoimg_toolPickColor": "Pick color",
+  "@mcoimg_toolPickColor": {
+    "description": "Color picker tool"
+  },
+  "mcoimg_toolDot": "Dot",
+  "@mcoimg_toolDot": {
+    "description": "Dot tool"
+  },
+  "mcoimg_toolLine": "Line",
+  "@mcoimg_toolLine": {
+    "description": "Line tool"
+  },
+  "mcoimg_toolRectangle": "Rectangle",
+  "@mcoimg_toolRectangle": {
+    "description": "Rectangle tool"
+  },
+  "mcoimg_toolEllipse": "Ellipse",
+  "@mcoimg_toolEllipse": {
+    "description": "Ellipse tool"
+  },
+  "mcoimg_redo": "Redo",
+  "@mcoimg_redo": {
+    "description": "Redo action tooltip"
+  },
+  "mcoimg_bytesOver": "{bytes} bytes over",
+  "@mcoimg_bytesOver": {
+    "description": "How many bytes an image is over its one-packet budget",
+    "placeholders": {
+      "bytes": {
+        "type": "int"
+      }
+    }
+  },
+  "mcoimg_airtimeOnePacket": "Estimated airtime (1 packet, this radio)",
+  "@mcoimg_airtimeOnePacket": {
+    "description": "Label for the local one-packet airtime estimate of an image"
+  },
+  "mcoimg_encoding": "Encoding…",
+  "mcoimg_compressingFurther": "Looking for a smaller encoding. You can send now.",
+  "@mcoimg_encoding": {
+    "description": "Shown while the image send preview is being encoded"
+  },
+  "@mcoimg_compressingFurther": {
+    "description": "Send preview: a slower, stronger compression is running in the background while the current result can already be sent"
+  },
+  "mcoimg_senderNameUnknown": "Send is available once the radio's name is known.",
+  "@mcoimg_senderNameUnknown": {
+    "description": "Why image Send is disabled while the radio name is unknown"
+  },
+  "mcoimg_radioDisconnected": "Connect a radio to send this image.",
+  "@mcoimg_radioDisconnected": {
+    "description": "Why image Send is disabled while disconnected"
+  },
+  "mcoimg_previewFailed": "This encoding didn't decode back correctly, so it can't be sent.",
+  "@mcoimg_previewFailed": {
+    "description": "Why image Send is disabled when the encoded image fails its decode check"
+  },
+  "mcoimg_encodeFailed": "This drawing can't be encoded. Try fewer colors or less text.",
+  "@mcoimg_encodeFailed": {
+    "description": "Shown when no image encoding could be made from the drawing"
+  },
+  "mcoimg_flattenToV3": "Flatten to v3 (not editable, text becomes pixels)",
+  "@mcoimg_flattenToV3": {
+    "description": "Explicit choice to send a drawing with lines, shapes or text as a flattened v3 raster"
+  },
+  "mcoimg_flattenWarning": "Lines, shapes and text become pixels. Receivers can't edit them.",
+  "@mcoimg_flattenWarning": {
+    "description": "Warning under the flattened v3 image choice"
+  },
+  "mcoimg_keepEditing": "Keep editing",
+  "@mcoimg_keepEditing": {
+    "description": "Button that closes the image send preview and returns to the editor"
+  },
+  "mcoimg_sendFailed": "The image wasn't sent. Your drawing is kept.",
+  "@mcoimg_sendFailed": {
+    "description": "Snackbar when sending an image failed"
+  },
+  "mcoimg_sendUnconfirmed": "The radio didn't confirm the image, so it may not have been sent. Your drawing is kept.",
+  "@mcoimg_sendUnconfirmed": {
+    "description": "Snackbar when the radio did not confirm an image send in time"
+  },
+  "mcoimg_sendNoLongerFits": "The image no longer fits one packet. Your drawing is kept.",
+  "@mcoimg_sendNoLongerFits": {
+    "description": "Snackbar when an image no longer fits its packet at send time"
+  },
+  "mcoimg_sendConnectionChanged": "The connection changed. Check the preview and send again.",
+  "@mcoimg_sendConnectionChanged": {
+    "description": "Snackbar when the radio connection or transport changed before an image was sent"
+  },
+  "mcoimg_imagePreview": "Image",
+  "@mcoimg_imagePreview": {
+    "description": "Channel list preview and viewer title for an MCOimg image message"
+  },
+  "mcoimg_snr": "SNR {snr} dB",
+  "@mcoimg_snr": {
+    "description": "Signal-to-noise ratio of a received image packet",
+    "placeholders": {
+      "snr": {
+        "type": "String"
+      }
+    }
+  },
+  "mcoimg_unsupportedTokenText": "Original text",
+  "@mcoimg_unsupportedTokenText": {
+    "description": "Label above the original text of an image message this app cannot show"
+  },
+  "mcoimg_sendFailedRow": "Not sent",
+  "mcoimg_sendUnconfirmedRow": "Not confirmed",
+  "@mcoimg_sendUnconfirmedRow": {
+    "description": "Under an image the radio did not confirm sending; it may or may not have gone out"
+  },
+  "@mcoimg_sendFailedRow": {
+    "description": "Shown on an outgoing image whose send failed"
+  },
+  "mcoimg_toolSelect": "Select and move",
+  "@mcoimg_toolSelect": {
+    "description": "Editor tool that selects and moves shapes"
+  },
+  "mcoimg_toolPan": "Move view",
+  "@mcoimg_toolPan": {
+    "description": "Editor tool that pans the zoomed canvas"
+  },
+  "mcoimg_toolPath": "Path",
+  "@mcoimg_toolPath": {
+    "description": "Editor tool that draws a polyline by tapping its corners"
+  },
+  "mcoimg_toolWave": "Curve",
+  "@mcoimg_toolWave": {
+    "description": "Editor tool that draws a curved line"
+  },
+  "mcoimg_strokeColor": "Line color",
+  "@mcoimg_strokeColor": {
+    "description": "Style button for the outline color of new shapes; also the pencil color"
+  },
+  "mcoimg_fillColor": "Fill color",
+  "@mcoimg_fillColor": {
+    "description": "Style button for the inside color of new shapes"
+  },
+  "mcoimg_noFill": "No fill",
+  "@mcoimg_noFill": {
+    "description": "Fill choice that leaves the inside of a shape empty"
+  },
+  "mcoimg_strokeWidthValue": "Line width {width}",
+  "@mcoimg_strokeWidthValue": {
+    "description": "Current outline width of new shapes",
+    "placeholders": {
+      "width": {
+        "type": "int"
+      }
+    }
+  },
+  "mcoimg_thinner": "Thinner line",
+  "@mcoimg_thinner": {
+    "description": "Button that makes the line width smaller"
+  },
+  "mcoimg_thicker": "Thicker line",
+  "@mcoimg_thicker": {
+    "description": "Button that makes the line width larger"
+  },
+  "mcoimg_closedShape": "Closed shape",
+  "@mcoimg_closedShape": {
+    "description": "Option that joins the last corner of a path or curve back to the first"
+  },
+  "mcoimg_finishPath": "Finish path",
+  "@mcoimg_finishPath": {
+    "description": "Button that ends the path being drawn"
+  },
+  "mcoimg_layers": "Layers",
+  "@mcoimg_layers": {
+    "description": "Title of the editor layers panel"
+  },
+  "mcoimg_pixelLayer": "Pixel layer",
+  "@mcoimg_pixelLayer": {
+    "description": "Name of the raster layer in the layers panel"
+  },
+  "mcoimg_layerText": "Text: {text}",
+  "@mcoimg_layerText": {
+    "description": "Name of a text layer in the layers panel",
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "mcoimg_layerGroup": "Group",
+  "@mcoimg_layerGroup": {
+    "description": "Name of a group of shapes in the layers panel"
+  },
+  "mcoimg_bringForward": "Bring forward",
+  "@mcoimg_bringForward": {
+    "description": "Moves the selected layer one step up"
+  },
+  "mcoimg_sendBackward": "Send backward",
+  "@mcoimg_sendBackward": {
+    "description": "Moves the selected layer one step down"
+  },
+  "mcoimg_showLayer": "Show layer",
+  "@mcoimg_showLayer": {
+    "description": "Makes a hidden layer visible"
+  },
+  "mcoimg_hideLayer": "Hide layer",
+  "@mcoimg_hideLayer": {
+    "description": "Hides a layer; hidden layers are not sent"
+  },
+  "mcoimg_hiddenNotSent": "Hidden layers stay here but are not sent.",
+  "@mcoimg_hiddenNotSent": {
+    "description": "Note in the layers panel"
+  },
+  "mcoimg_applyStyle": "Use current colors and width",
+  "@mcoimg_applyStyle": {
+    "description": "Applies the current line color, fill and width to the selected shape"
+  },
+  "mcoimg_editText": "Edit text",
+  "@mcoimg_editText": {
+    "description": "Edits the selected text"
+  },
+  "mcoimg_deeperCurve": "Deeper curve",
+  "@mcoimg_deeperCurve": {
+    "description": "Makes the selected curve bend more"
+  },
+  "mcoimg_shallowerCurve": "Shallower curve",
+  "@mcoimg_shallowerCurve": {
+    "description": "Makes the selected curve bend less"
+  },
+  "mcoimg_flipCurve": "Flip curve",
+  "@mcoimg_flipCurve": {
+    "description": "Bends the selected curve to the other side"
+  },
+  "mcoimg_zoomIn": "Zoom in",
+  "@mcoimg_zoomIn": {
+    "description": "Editor zoom button"
+  },
+  "mcoimg_zoomOut": "Zoom out",
+  "@mcoimg_zoomOut": {
+    "description": "Editor zoom button"
+  },
+  "mcoimg_fitToView": "Fit to view",
+  "@mcoimg_fitToView": {
+    "description": "Shows the whole canvas"
+  },
+  "mcoimg_pixelGrid": "Pixel grid",
+  "@mcoimg_pixelGrid": {
+    "description": "Shows or hides grid lines between pixels"
+  },
+  "mcoimg_customSize": "Custom size",
+  "@mcoimg_customSize": {
+    "description": "Heading for entering any canvas width and height"
+  },
+  "mcoimg_width": "Width",
+  "@mcoimg_width": {
+    "description": "Canvas width field"
+  },
+  "mcoimg_height": "Height",
+  "@mcoimg_height": {
+    "description": "Canvas height field"
+  },
+  "mcoimg_sizeRange": "1 to 256",
+  "@mcoimg_sizeRange": {
+    "description": "Allowed range for a canvas width or height"
+  },
+  "mcoimg_apply": "Apply",
+  "@mcoimg_apply": {
+    "description": "Applies the entered canvas size"
+  },
+  "mcoimg_pixelPresets": "Pixel drawing",
+  "@mcoimg_pixelPresets": {
+    "description": "Heading for small canvas sizes suited to pixel art"
+  },
+  "mcoimg_vectorPresets": "Shapes and text",
+  "@mcoimg_vectorPresets": {
+    "description": "Heading for large canvas sizes suited to shapes and text"
+  },
+  "mcoimg_paletteGrayscale": "Grayscale {colors}",
+  "@mcoimg_paletteGrayscale": {
+    "description": "Grayscale palette with this many shades",
+    "placeholders": {
+      "colors": {
+        "type": "int"
+      }
+    }
+  },
+  "mcoimg_paletteDynamic": "Wide range {colors}",
+  "@mcoimg_paletteDynamic": {
+    "description": "Palette picked from a wide range of colors, with this many colors",
+    "placeholders": {
+      "colors": {
+        "type": "int"
+      }
+    }
+  },
+  "mcoimg_paletteCurrent": "Current palette",
+  "@mcoimg_paletteCurrent": {
+    "description": "Marks the palette the drawing uses"
+  },
+  "mcoimg_paletteRemapNote": "Colors already drawn change to the nearest color in the new palette.",
+  "@mcoimg_paletteRemapNote": {
+    "description": "Note in the palette picker"
+  },
+  "mcoimg_customColor": "Custom color",
+  "@mcoimg_customColor": {
+    "description": "Opens the custom color picker"
+  },
+  "mcoimg_customColorRequested": "Requested",
+  "@mcoimg_customColorRequested": {
+    "description": "Label of the color the user mixed"
+  },
+  "mcoimg_customColorNearest": "Nearest in palette",
+  "@mcoimg_customColorNearest": {
+    "description": "Label of the palette color that will be used"
+  },
+  "mcoimg_red": "Red",
+  "@mcoimg_red": {
+    "description": "Red slider"
+  },
+  "mcoimg_green": "Green",
+  "@mcoimg_green": {
+    "description": "Green slider"
+  },
+  "mcoimg_blue": "Blue",
+  "@mcoimg_blue": {
+    "description": "Blue slider"
+  },
+  "mcoimg_useColor": "Use color",
+  "@mcoimg_useColor": {
+    "description": "Picks the nearest palette color"
+  },
+  "mcoimg_colorSwatch": "Color {hex}",
+  "@mcoimg_colorSwatch": {
+    "description": "Screen-reader label of a color swatch",
+    "placeholders": {
+      "hex": {
+        "type": "String"
+      }
+    }
+  },
+  "mcoimg_transparent": "Transparent",
+  "@mcoimg_transparent": {
+    "description": "Label of the transparent color"
+  },
+  "mcoimg_clearTitle": "Clear the canvas?",
+  "@mcoimg_clearTitle": {
+    "description": "Title of the clear canvas confirmation"
+  },
+  "mcoimg_clearMessage": "Everything you drew will be removed.",
+  "@mcoimg_clearMessage": {
+    "description": "Body of the clear canvas confirmation"
+  },
+  "mcoimg_discardTitle": "Discard this drawing?",
+  "@mcoimg_discardTitle": {
+    "description": "Title of the leave-editor confirmation"
+  },
+  "mcoimg_discardMessage": "Your changes to this drawing will be lost.",
+  "@mcoimg_discardMessage": {
+    "description": "Body of the leave-editor confirmation"
+  },
+  "mcoimg_discard": "Discard",
+  "@mcoimg_discard": {
+    "description": "Leaves the editor without keeping the drawing"
+  },
+  "mcoimg_tooManyColors": "This drawing already uses 64 colors. Pick a color it already uses.",
+  "@mcoimg_tooManyColors": {
+    "description": "Shown when a drawing with shapes or text would go over 64 colors"
+  },
+  "mcoimg_noTransparentColor": "Every color of this palette is in the picture, so none is left to mark as transparent.",
+  "@mcoimg_noTransparentColor": {
+    "description": "Shown when the eraser cannot reserve a transparent color"
+  },
+  "mcoimg_transparencyDropped": "This palette has no color to spare for transparency, so see-through parts are now white.",
+  "@mcoimg_transparencyDropped": {
+    "description": "Shown when a palette change has to fill transparent pixels because the new palette has no free color"
+  },
+  "mcoimg_textUnsupported": "This text has characters that can't be sent.",
+  "@mcoimg_textUnsupported": {
+    "description": "Error under the text field when MCOtxt cannot encode the text"
+  },
+  "mcoimg_fontSize": "Text size {size}",
+  "@mcoimg_fontSize": {
+    "description": "Current text size in canvas cells",
+    "placeholders": {
+      "size": {
+        "type": "int"
+      }
+    }
+  },
+  "mcoimg_textBoxFullWidth": "Box reaches the right edge",
+  "@mcoimg_textBoxFullWidth": {
+    "description": "Option that makes the text box run to the right edge of the canvas"
+  },
+  "mcoimg_textBoxWidth": "Box width {width}",
+  "@mcoimg_textBoxWidth": {
+    "description": "Width of the text box in canvas cells",
+    "placeholders": {
+      "width": {
+        "type": "int"
+      }
+    }
+  },
+  "mcoimg_alignLeft": "Left",
+  "@mcoimg_alignLeft": {
+    "description": "Text alignment"
+  },
+  "mcoimg_alignCenter": "Center",
+  "@mcoimg_alignCenter": {
+    "description": "Text alignment"
+  },
+  "mcoimg_alignRight": "Right",
+  "@mcoimg_alignRight": {
+    "description": "Text alignment"
+  },
+  "mcoimg_sizePending": "Measuring size…",
+  "@mcoimg_sizePending": {
+    "description": "Shown while the drawing's encoded size is being measured"
+  },
+  "mcoimg_sizeFits": "MCOimg {version} · {bytes} / {budget} bytes · fits",
+  "@mcoimg_sizeFits": {
+    "description": "Live encoded size of the drawing when it fits one packet",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      },
+      "bytes": {
+        "type": "int"
+      },
+      "budget": {
+        "type": "int"
+      }
+    }
+  },
+  "mcoimg_sizeOver": "MCOimg {version} · {bytes} / {budget} bytes · {over} over",
+  "@mcoimg_sizeOver": {
+    "description": "Live encoded size of the drawing when it is too large",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      },
+      "bytes": {
+        "type": "int"
+      },
+      "budget": {
+        "type": "int"
+      },
+      "over": {
+        "type": "int"
+      }
+    }
+  },
+  "mcoimg_canvasLabel": "Drawing canvas, {width} × {height}",
+  "@mcoimg_canvasLabel": {
+    "description": "Screen-reader label of the editor canvas",
+    "placeholders": {
+      "width": {
+        "type": "int"
+      },
+      "height": {
+        "type": "int"
+      }
+    }
+  },
+  "mcoimg_moreOptions": "More options",
+  "@mcoimg_moreOptions": {
+    "description": "Editor overflow menu"
+  },
+  "mcoimg_textSheetTitle": "Text",
+  "@mcoimg_textSheetTitle": {
+    "description": "Title of the add or edit text sheet"
+  },
+  "mcoimg_importTooLarge": "That picture is too large to import",
+  "@mcoimg_importTooLarge": {
+    "description": "Snackbar when an imported picture is over the file size or pixel limit"
+  },
+  "mcoimg_importCrop": "Crop",
+  "@mcoimg_importCrop": {
+    "description": "Section header for the crop controls in the import screen"
+  },
+  "mcoimg_cropAspectOriginal": "Original",
+  "@mcoimg_cropAspectOriginal": {
+    "description": "Crop aspect ratio option: same shape as the picture"
+  },
+  "mcoimg_cropAspectSquare": "Square",
+  "@mcoimg_cropAspectSquare": {
+    "description": "Crop aspect ratio option: 1:1"
+  },
+  "mcoimg_cropAspectFree": "Free",
+  "@mcoimg_cropAspectFree": {
+    "description": "Crop aspect ratio option: any shape"
+  },
+  "mcoimg_cropReset": "Reset crop",
+  "@mcoimg_cropReset": {
+    "description": "Button that selects the whole picture again"
+  },
+  "mcoimg_cropAreaLabel": "Crop area. Drag to move it, or drag a corner to resize it.",
+  "@mcoimg_cropAreaLabel": {
+    "description": "Screen reader label for the crop rectangle"
+  },
+  "mcoimg_importPreview": "Preview",
+  "@mcoimg_importPreview": {
+    "description": "Section header for the original and result previews"
+  },
+  "mcoimg_importOriginal": "Original",
+  "@mcoimg_importOriginal": {
+    "description": "Caption under the original picture"
+  },
+  "mcoimg_importResult": "As sent",
+  "@mcoimg_importResult": {
+    "description": "Caption under the decoded MCOimg result"
+  },
+  "mcoimg_importQuality": "Size and colors",
+  "@mcoimg_importQuality": {
+    "description": "Section header for size, palette and scaling controls"
+  },
+  "mcoimg_scaling": "Scaling",
+  "@mcoimg_scaling": {
+    "description": "Label for the pixel art / photo scaling choice"
+  },
+  "mcoimg_scalingPixelArt": "Pixel art",
+  "@mcoimg_scalingPixelArt": {
+    "description": "Scaling option that keeps hard edges"
+  },
+  "mcoimg_scalingPhoto": "Photo",
+  "@mcoimg_scalingPhoto": {
+    "description": "Scaling option that blends pixels smoothly"
+  },
+  "mcoimg_scalingHelp": "Pixel art keeps hard edges and exact colors. Photo blends neighboring pixels for smoother shading.",
+  "@mcoimg_scalingHelp": {
+    "description": "Explains the scaling options"
+  },
+  "mcoimg_paletteColors": "{count} colors",
+  "@mcoimg_paletteColors": {
+    "description": "Palette name: standard color palette",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mcoimg_paletteGrays": "{count} shades of gray",
+  "@mcoimg_paletteGrays": {
+    "description": "Palette name: grayscale palette",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mcoimg_paletteExtended": "{count} colors, extended set",
+  "@mcoimg_paletteExtended": {
+    "description": "Palette name: color set taken from the 512-color table",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mcoimg_paletteExact": "This palette has every color in the picture.",
+  "@mcoimg_paletteExact": {
+    "description": "Note under the palette when no color changes"
+  },
+  "mcoimg_transparency": "Transparency",
+  "@mcoimg_transparency": {
+    "description": "Section header for transparency controls"
+  },
+  "mcoimg_transparencyHelp": "MCOimg pixels are either fully see-through or solid. Partly see-through pixels become transparent or are blended onto a background color.",
+  "@mcoimg_transparencyHelp": {
+    "description": "Explains how partial transparency is handled"
+  },
+  "mcoimg_transparencyKeep": "Keep transparent",
+  "@mcoimg_transparencyKeep": {
+    "description": "Transparency option: keep see-through pixels"
+  },
+  "mcoimg_transparencyFill": "Fill background",
+  "@mcoimg_transparencyFill": {
+    "description": "Transparency option: blend onto a background color"
+  },
+  "mcoimg_transparencyThreshold": "Transparent below {percent}% opacity",
+  "@mcoimg_transparencyThreshold": {
+    "description": "Slider title for the transparency threshold",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "mcoimg_backgroundColor": "Background color",
+  "@mcoimg_backgroundColor": {
+    "description": "Label for the background color swatches"
+  },
+  "mcoimg_colorWhite": "White",
+  "@mcoimg_colorWhite": {
+    "description": "Color name"
+  },
+  "mcoimg_colorLightGray": "Light gray",
+  "@mcoimg_colorLightGray": {
+    "description": "Color name"
+  },
+  "mcoimg_colorDarkGray": "Dark gray",
+  "@mcoimg_colorDarkGray": {
+    "description": "Color name"
+  },
+  "mcoimg_colorBlack": "Black",
+  "@mcoimg_colorBlack": {
+    "description": "Color name"
+  },
+  "mcoimg_colorRed": "Red",
+  "@mcoimg_colorRed": {
+    "description": "Color name"
+  },
+  "mcoimg_colorGreen": "Green",
+  "@mcoimg_colorGreen": {
+    "description": "Color name"
+  },
+  "mcoimg_colorBlue": "Blue",
+  "@mcoimg_colorBlue": {
+    "description": "Color name"
+  },
+  "mcoimg_colorYellow": "Yellow",
+  "@mcoimg_colorYellow": {
+    "description": "Color name"
+  },
+  "mcoimg_bytesLabel": "Bytes",
+  "@mcoimg_bytesLabel": {
+    "description": "Label for the encoded size in bytes"
+  },
+  "mcoimg_format": "Format",
+  "@mcoimg_format": {
+    "description": "Label for the MCOimg version and transport"
+  },
+  "mcoimg_formatValue": "MCOimg {version} · {transport}",
+  "@mcoimg_formatValue": {
+    "description": "Version and transport, e.g. MCOimg v3 · Channel data",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      },
+      "transport": {
+        "type": "String"
+      }
+    }
+  },
+  "mcoimg_updatingPreview": "Updating preview…",
+  "@mcoimg_updatingPreview": {
+    "description": "Shown while the preview is being recalculated"
+  },
+  "mcoimg_tryHarder": "Try harder",
+  "@mcoimg_tryHarder": {
+    "description": "Button that runs a slower search for a smaller encoding"
+  },
+  "mcoimg_tryHarderHelp": "Searches longer for a smaller encoding. This can take a while.",
+  "@mcoimg_tryHarderHelp": {
+    "description": "Explains the Try harder button"
+  },
+  "mcoimg_tryingHarder": "Trying harder…",
+  "@mcoimg_tryingHarder": {
+    "description": "Shown while the slower search runs"
+  },
+  "mcoimg_tooBigTitle": "Too big to send as is",
+  "@mcoimg_tooBigTitle": {
+    "description": "Title of the notice when the image does not fit one packet"
+  },
+  "mcoimg_tooBigBody": "It is {over} bytes over the one-packet limit. You can still open it in the editor and simplify it, or pick a smaller size or palette.",
+  "@mcoimg_tooBigBody": {
+    "description": "Explains what to do when the image does not fit",
+    "placeholders": {
+      "over": {
+        "type": "int"
+      }
+    }
+  },
+  "mcoimg_sendAsPhoto": "Send as a photo instead",
+  "@mcoimg_sendAsPhoto": {
+    "description": "Button that switches to the photo image sender"
+  },
+  "mcoimg_optimizeToFit": "Optimize to fit",
+  "@mcoimg_optimizeToFit": {
+    "description": "Title and button for finding a version of the drawing that fits one packet"
+  },
+  "mcoimg_optimizeToFitHelp": "The drawing does not fit in one packet. Pick a version that does. Nothing changes until you choose one.",
+  "@mcoimg_optimizeToFitHelp": {
+    "description": "Explains the Optimize to fit screen"
+  },
+  "mcoimg_optimizeToFitCurrent": "Now",
+  "@mcoimg_optimizeToFitCurrent": {
+    "description": "Caption under the current drawing"
+  },
+  "mcoimg_fitExactPalette": "Same colors, smaller palette",
+  "@mcoimg_fitExactPalette": {
+    "description": "Alternative that keeps every color"
+  },
+  "mcoimg_fitPalette": "Fewer colors: {palette}",
+  "@mcoimg_fitPalette": {
+    "description": "Alternative with a smaller palette",
+    "placeholders": {
+      "palette": {
+        "type": "String"
+      }
+    }
+  },
+  "mcoimg_fitSize": "Smaller: {width} × {height}",
+  "@mcoimg_fitSize": {
+    "description": "Alternative with a smaller canvas",
+    "placeholders": {
+      "width": {
+        "type": "int"
+      },
+      "height": {
+        "type": "int"
+      }
+    }
+  },
+  "mcoimg_fitSizeAndPalette": "{width} × {height}, {palette}",
+  "@mcoimg_fitSizeAndPalette": {
+    "description": "Alternative with a smaller canvas and palette",
+    "placeholders": {
+      "width": {
+        "type": "int"
+      },
+      "height": {
+        "type": "int"
+      },
+      "palette": {
+        "type": "String"
+      }
+    }
+  },
+  "mcoimg_fitNone": "No smaller version fits. Simplify the drawing or use fewer colors.",
+  "@mcoimg_fitNone": {
+    "description": "Shown when no alternative fits"
+  },
+  "mcoimg_fitSearching": "Looking for versions that fit…",
+  "@mcoimg_fitSearching": {
+    "description": "Shown while alternatives are calculated"
+  },
+  "mcoimg_useThisVersion": "Use this version",
+  "@mcoimg_useThisVersion": {
+    "description": "Button that applies the chosen alternative"
+  },
+  "mcoimg_sizeBody": "MCOimg {version} · {bytes} bytes",
+  "@mcoimg_sizeBody": {
+    "description": "Live encoded size of the drawing when the transport is not known yet",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      },
+      "bytes": {
+        "type": "int"
+      }
+    }
+  },
+  "chess_noticeStarted": "{name} started a chess game with {opponent}",
+  "@chess_noticeStarted": {
+    "description": "Channel notice when a chess game begins",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "opponent": {
+        "type": "String"
+      }
+    }
+  },
+  "chess_noticePlayed": "{name} played {move}",
+  "@chess_noticePlayed": {
+    "description": "Channel notice for the latest chess move",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "move": {
+        "type": "String"
+      }
+    }
+  },
+  "chess_noticeResigned": "{name} resigned",
+  "@chess_noticeResigned": {
+    "description": "Channel notice when a player resigns",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chess_noticeWatch": "Watch",
+  "@chess_noticeWatch": {
+    "description": "Button that opens a chess game to watch"
+  },
+  "appSettings_gameNotices": "Game notices in channels",
+  "@appSettings_gameNotices": {
+    "description": "Settings switch for chess notices in channel chats"
+  },
+  "appSettings_gameNoticesSubtitle": "Show chess games in the channel chat. Hide them for one channel from its menu. Hiding them does not stop the game.",
+  "@appSettings_gameNoticesSubtitle": {
+    "description": "Explains the chess notice switch and that hiding notices does not stop the game"
+  },
+  "channels_gameNotices": "Game notices",
+  "@channels_gameNotices": {
+    "description": "Channel menu item that shows or hides chess notices"
+  },
+  "channels_gameNoticesShown": "Shown in this channel",
+  "@channels_gameNoticesShown": {
+    "description": "This channel shows chess notices, overriding the app default"
+  },
+  "channels_gameNoticesHidden": "Hidden in this channel",
+  "@channels_gameNoticesHidden": {
+    "description": "This channel hides chess notices, overriding the app default"
+  },
+  "channels_gameNoticesDefault": "Using the app default",
+  "@channels_gameNoticesDefault": {
+    "description": "This channel follows the app default for chess notices"
+  },
+  "chess_moveConfirmTitle": "Play this move?",
+  "@chess_moveConfirmTitle": {
+    "description": "Title of the dialog shown before a chess move is sent"
+  },
+  "chess_moveConfirmBody": "Are you sure you want to play {move}?",
+  "@chess_moveConfirmBody": {
+    "description": "Asks the player to confirm the chosen chess move",
+    "placeholders": {
+      "move": {
+        "type": "String"
+      }
+    }
+  },
+  "chess_moveConfirmPlay": "Play move",
+  "@chess_moveConfirmPlay": {
+    "description": "Confirms and sends the chosen chess move"
+  },
+  "companionCli_requiresFirmware": "Requires firmware v1.18+ (ver code 14+)",
+  "settings_companionCliSubtitle": "Run commands on this companion radio"
 }

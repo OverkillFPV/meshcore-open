@@ -123,7 +123,7 @@ The web build uses the same lifecycle through `flutter_blue_plus_web`, with thes
 | 39 | CMD_SEND_TELEMETRY_REQ | Request sensor telemetry |
 | 40 | CMD_GET_CUSTOM_VAR | Get custom variables |
 | 41 | CMD_SET_CUSTOM_VAR | Set a custom variable |
-| 50 | CMD_SEND_BINARY_REQ | Send binary request |
+| 50 | CMD_SEND_BINARY_REQ | Send binary request: `[50][pubkey 32][req type][...]`. Types the app sends: 0x03 telemetry, 0x05 access list, 0x06 neighbours, 0x07 owner info (repeater firmware level 2+, v1.12+; reply text "version\nname\nowner info") |
 | 54 | CMD_SET_FLOOD_SCOPE_KEY | Set flood routing scope (v8+; `cmdSetFloodScope` in the app). `[54,0,key16]` sets, `[54,0]` clears the override (radio default scope then applies), `[54,1]` sends unscoped (firmware code 12+) |
 | 55 | CMD_SEND_CONTROL_DATA | Send control data (e.g. zero-hop discovery, v8+) |
 | 56 | CMD_GET_STATS | Request companion radio stats |
@@ -134,7 +134,7 @@ The web build uses the same lifecycle through `flutter_blue_plus_web`, with thes
 | 62 | CMD_SEND_CHANNEL_DATA | Send GRP_DATA image chunks (firmware code 11+) |
 | 63 | CMD_SET_DEFAULT_FLOOD_SCOPE | Store the radio's default flood scope: `[63][name 31, NUL padded][key 16]`, or `[63]` to clear (firmware code 11+) |
 | 64 | CMD_GET_DEFAULT_FLOOD_SCOPE | Read the radio's default flood scope (firmware code 11+) |
-| 66 | CMD_RUN_CLI_COMMAND | Run a local CLI command on the companion: `[66][UTF-8 command]` (firmware code 14+) |
+| 66 | CMD_RUN_CLI_COMMAND | Run a local CLI command: `[66][UTF-8 command bytes]` (firmware code 14+) |
 
 ## Response / Push Codes (Device → App)
 
@@ -162,12 +162,12 @@ The web build uses the same lifecycle through `flutter_blue_plus_web`, with thes
 | 25 | RESP_CODE_AUTO_ADD_CONFIG | Auto-add flags |
 | 27 | RESP_CODE_CHANNEL_DATA_RECV | Received GRP_DATA image chunk |
 | 28 | RESP_CODE_DEFAULT_FLOOD_SCOPE | `[28][name 31][key 16]`, or `[28]` alone when no default is set |
-| 29 | RESP_CODE_CLI_REPLY | `[29][reply text]` from `CMD_RUN_CLI_COMMAND` (firmware code 14+) |
+| 29 | RESP_CODE_CLI_REPLY | Local CLI output as UTF-8 bytes after the response code (optionally NUL-terminated) |
 | 0x80 | PUSH_CODE_ADVERT | Known contact re-seen |
 | 0x81 | PUSH_CODE_PATH_UPDATED | Better path found; carries the 32-byte public key of the updated contact |
 | 0x82 | PUSH_CODE_SEND_CONFIRMED | Delivery ACK from remote; carries ACK hash (4 bytes) + trip time (4 bytes) |
 | 0x83 | PUSH_CODE_MSG_WAITING | Offline messages queued |
-| 0x85 | PUSH_CODE_LOGIN_SUCCESS | Repeater/room login succeeded |
+| 0x85 | PUSH_CODE_LOGIN_SUCCESS | Repeater/room login succeeded: `[0x85][admin][prefix 6][clock 4][ACL permissions][firmware level]` (ACL permissions from companion v1.7.3, firmware level from v1.9.0; older companions send a shorter frame) |
 | 0x86 | PUSH_CODE_LOGIN_FAIL | Repeater/room login failed |
 | 0x87 | PUSH_CODE_STATUS_RESPONSE | Repeater status response |
 | 0x88 | PUSH_CODE_LOG_RX_DATA | Radio RX data with SNR (int8, units 1/4 dB), RSSI, and raw radio packet |

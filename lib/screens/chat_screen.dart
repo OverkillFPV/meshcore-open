@@ -14,6 +14,7 @@ import '../utils/radio_guard.dart';
 import '../connector/meshcore_connector.dart';
 import '../connector/meshcore_protocol.dart';
 import '../helpers/chat_jump.dart';
+import '../helpers/hashtag_channel_join.dart';
 import '../helpers/cyr2lat.dart';
 import '../helpers/message_url_image_helper.dart';
 import '../helpers/path_helper.dart';
@@ -26,6 +27,7 @@ import '../helpers/gif_helper.dart';
 import '../helpers/ipfs_link_attach_flow.dart';
 import '../helpers/contact_share_message.dart';
 import '../helpers/marker_message.dart';
+import '../helpers/mention_autocomplete.dart';
 import '../helpers/message_search.dart';
 import '../widgets/chat_search_results.dart';
 import '../models/channel_message.dart';
@@ -41,9 +43,12 @@ import '../widgets/chat_composer.dart';
 import '../widgets/chat_send_pipeline.dart';
 import '../widgets/chat_zoom_wrapper.dart';
 import '../widgets/message_bubble_frame.dart';
+import '../widgets/message_hover_actions.dart';
 import '../widgets/reaction_chips.dart';
+import '../widgets/right_click_menu_area.dart';
 import '../widgets/chat_day_separator.dart';
 import 'bookmarks_screen.dart';
+import 'channel_chat_screen.dart';
 import 'channel_message_path_screen.dart';
 import 'chat_compression_screen.dart';
 import 'contacts_screen.dart' show confirmRemoveContact;
@@ -68,6 +73,9 @@ import '../widgets/shared_contact_card.dart';
 import 'telemetry_screen.dart';
 import 'rx_log_screen.dart';
 import '../services/chat_background_service.dart';
+import '../services/mcoimg/mcoimg_transport.dart';
+import '../widgets/mcoimg/mcoimg_editor_flow.dart';
+import '../widgets/mcoimg/mcoimg_message_bubble.dart';
 import '../widgets/chat_background.dart';
 import '../widgets/holiday_animations.dart';
 
@@ -133,6 +141,13 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     if (!identical(_activeOwner, this)) return;
     _activeOwner = null;
     _connector?.setActiveContact(null);
+  }
+
+  /// A hashtag in a direct message joins a public hashtag channel.
+  Future<void> _onHashtagTap(String tag) async {
+    final joined = await joinHashtagFromMessage(context, tag: tag);
+    if (!mounted || joined == null) return;
+    await openJoinedHashtagChannel(context, joined);
   }
 
   @override
@@ -894,8 +909,12 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                 textScale: textScale,
                 isBookmarked: message.isBookmarked || _showBookmarkedOnly,
                 onLongPress: () => _showMessageActions(message, contact),
+                onMoreOptions: _selecting
+                    ? null
+                    : () => _showMessageActions(message, contact),
                 onRetryReaction: (msg, emoji) =>
                     _sendReaction(msg, contact, emoji),
+                onHashtagTap: _onHashtagTap,
               );
               final isUnreadAnchor =
                   _unreadDividerMessageId != null &&
@@ -976,6 +995,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       sendTooltip: context.l10n.chat_sendMessageTo(
         _resolveContact(connector).name,
       ),
+      mentionCandidates: () => _mentionCandidates(connector),
       actionsBuilder: () {
         final showIpfsAction = context
             .read<AppSettingsService>()
@@ -996,6 +1016,11 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
               label: context.l10n.chat_sendImageIpfs,
             ),
           ChatComposerAction(
+            id: 'mcoimg',
+            icon: Icons.draw_outlined,
+            label: context.l10n.mcoimg_drawAction,
+          ),
+          ChatComposerAction(
             id: 'send-my-location',
             icon: Icons.my_location,
             label: context.l10n.chat_shareMyLocation,
@@ -1014,6 +1039,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
             showChatGifPicker(context, _textController);
           case 'ipfs-image':
             _sendImageViaIpfs();
+          case 'mcoimg':
+            _openMcoimgEditor();
           case 'send-my-location':
             _shareMyLocation(context.read<MeshCoreConnector>());
           case 'share-contact':
@@ -1037,6 +1064,16 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       maxBytes: maxContactMessageBytes(),
       encodeOutbound: (text) =>
           connector.prepareContactOutboundText(contact, text),
+    );
+  }
+
+  Future<void> _openMcoimgEditor() async {
+    final connector = context.read<MeshCoreConnector>();
+    if (!ensureRadioConnected(context)) return;
+    await startMcoimgDirectFlow(
+      context: context,
+      connector: connector,
+      contact: _resolveContact(connector),
     );
   }
 
@@ -1126,6 +1163,30 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   }
 
   int _resolveContactIndex = -1;
+
+  List<MentionCandidate> _mentionCandidates(MeshCoreConnector connector) {
+    final current = _resolveContact(connector);
+    final preferred = <String>[];
+    if (current.type == advTypeRoom) {
+      final seen = <String>{};
+      for (final message in connector.getMessages(current).reversed) {
+        if (message.isOutgoing) continue;
+        final name = _roomAuthorOf(connector, message)?.name.trim() ?? '';
+        if (name.isEmpty || !seen.add(name.toLowerCase())) continue;
+        preferred.add(name);
+        if (preferred.length >= 24) break;
+      }
+    }
+    if (preferred.isEmpty) preferred.add(current.name);
+    return buildMentionCandidates(
+      preferred: preferred,
+      others: [for (final contact in connector.contacts) contact.name],
+      excludeName: connector.selfName,
+      preferredSubtitle: current.type == advTypeRoom
+          ? context.l10n.mention_recent
+          : null,
+    );
+  }
 
   Contact _resolveContact(MeshCoreConnector connector) {
     if (_resolveContactIndex >= 0 &&
@@ -1890,7 +1951,9 @@ class _MessageBubble extends StatelessWidget {
   final int maxSendAttempts;
   final String senderName;
   final VoidCallback? onLongPress;
+  final VoidCallback? onMoreOptions;
   final void Function(Message message, String emoji)? onRetryReaction;
+  final ValueChanged<String>? onHashtagTap;
   final double textScale;
   final String sourceId;
   final bool isBookmarked;
@@ -1903,7 +1966,9 @@ class _MessageBubble extends StatelessWidget {
     required this.textScale,
     required this.isBookmarked,
     this.onLongPress,
+    this.onMoreOptions,
     this.onRetryReaction,
+    this.onHashtagTap,
   });
 
   @override
@@ -1917,6 +1982,7 @@ class _MessageBubble extends StatelessWidget {
     final gifId = GifHelper.parseGif(message.text);
     final poi = parseMarkerText(message.text);
     final contactShare = parseContactShare(message.text);
+    final mcoimgToken = tryParseMcoimgTextToken(message.text);
     final isFailed = message.status == MessageStatus.failed;
     final urlImagesEnabled = context.select<MeshCoreConnector, bool>(
       (connector) => connector.isContactUrlImagesEnabled(sourceId),
@@ -1982,7 +2048,10 @@ class _MessageBubble extends StatelessWidget {
                 fontSize: bodyFontSize * textScale,
               ),
               backgroundColor: colors.background,
-              onSecondaryTap: PlatformInfo.isDesktop ? onLongPress : null,
+              onSecondaryTap: PlatformInfo.usesDesktopInput
+                  ? onLongPress
+                  : null,
+              onHashtagTap: onHashtagTap,
             ),
           ),
         ],
@@ -1999,7 +2068,7 @@ class _MessageBubble extends StatelessWidget {
           LayoutBuilder(
             builder: (context, constraints) => GestureDetector(
               onLongPress: onLongPress,
-              onSecondaryTapUp: PlatformInfo.isDesktop
+              onSecondaryTapUp: PlatformInfo.usesDesktopInput
                   ? (_) => onLongPress?.call()
                   : null,
               child: Row(
@@ -2009,264 +2078,289 @@ class _MessageBubble extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   if (!isOutgoing) ...[
-                    _buildAvatar(senderName),
+                    RightClickMenuArea(child: _buildAvatar(senderName)),
                     const SizedBox(width: 6),
                   ],
                   Flexible(
-                    child: MessageBubbleFrame(
+                    child: MessageHoverActions(
                       isOutgoing: isOutgoing,
-                      isFailed: isFailed,
-                      isBookmarked: isBookmarked,
-                      compact: gifId != null,
-                      maxWidth: constraints.maxWidth,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          if (!isOutgoing) ...[
-                            Padding(
-                              padding: gifId != null
-                                  ? const EdgeInsets.only(
-                                      left: 8,
-                                      top: 4,
-                                      bottom: 4,
-                                    )
-                                  : EdgeInsets.zero,
-                              child: Text(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      onMoreOptions: onMoreOptions,
+                      child: MessageBubbleFrame(
+                        isOutgoing: isOutgoing,
+                        isFailed: isFailed,
+                        isBookmarked: isBookmarked,
+                        compact: gifId != null,
+                        maxWidth: constraints.maxWidth,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (!isOutgoing) ...[
+                              Padding(
+                                padding: gifId != null
+                                    ? const EdgeInsets.only(
+                                        left: 8,
+                                        top: 4,
+                                        bottom: 4,
+                                      )
+                                    : EdgeInsets.zero,
+                                child: Text(
+                                  senderName,
+                                  style: MeshTheme.mono(
+                                    fontSize: 13 * textScale,
+                                    fontWeight: FontWeight.w700,
+                                    color: senderNameColor(senderName),
+                                  ),
+                                ),
+                              ),
+                              if (gifId == null) const SizedBox(height: 2),
+                            ],
+                            if (contactShare != null)
+                              SharedContactCard(
+                                share: contactShare,
+                                isOutgoing: isOutgoing,
+                                textScale: textScale,
+                                textColor: textColor,
+                                metaColor: metaColor,
+                              )
+                            else if (poi != null)
+                              _buildPoiMessage(
+                                context,
+                                poi,
+                                textColor,
+                                metaColor,
+                                textScale,
                                 senderName,
-                                style: MeshTheme.mono(
-                                  fontSize: 13 * textScale,
-                                  fontWeight: FontWeight.w700,
-                                  color: senderNameColor(senderName),
-                                ),
-                              ),
-                            ),
-                            if (gifId == null) const SizedBox(height: 2),
-                          ],
-                          if (contactShare != null)
-                            SharedContactCard(
-                              share: contactShare,
-                              isOutgoing: isOutgoing,
-                              textScale: textScale,
-                              textColor: textColor,
-                              metaColor: metaColor,
-                            )
-                          else if (poi != null)
-                            _buildPoiMessage(
-                              context,
-                              poi,
-                              textColor,
-                              metaColor,
-                              textScale,
-                              senderName,
-                            )
-                          else if (gifId != null)
-                            Stack(
-                              children: [
-                                ClipRRect(
-                                  borderRadius: BorderRadius.circular(12),
-                                  child: GifMessage(
-                                    url:
-                                        'https://media.giphy.com/media/$gifId/giphy.gif',
-                                    backgroundColor: Colors.transparent,
-                                    fallbackTextColor: textColor.withValues(
-                                      alpha: 0.7,
+                              )
+                            else if (gifId != null)
+                              Stack(
+                                children: [
+                                  ClipRRect(
+                                    borderRadius: BorderRadius.circular(12),
+                                    child: GifMessage(
+                                      url:
+                                          'https://media.giphy.com/media/$gifId/giphy.gif',
+                                      backgroundColor: Colors.transparent,
+                                      fallbackTextColor: textColor.withValues(
+                                        alpha: 0.7,
+                                      ),
                                     ),
                                   ),
-                                ),
-                              ],
-                            )
-                          else if (urlImagesEnabled)
-                            MessageUrlImageFutureBuilder(
-                              messageId: message.messageId,
-                              text: message.text,
-                              publicGateway: publicIpfsGateway,
-                              builder: (context, snapshot) {
-                                final imageAttachment = snapshot.data;
+                                ],
+                              )
+                            else if (mcoimgToken != null)
+                              McoimgMessageBubble(
+                                textToken: message.text,
+                                isOutgoing: isOutgoing,
+                                maxSize: 200,
+                                title: isOutgoing ? null : senderName,
+                                textScale: textScale,
+                                metaColor: metaColor,
+                              )
+                            else if (urlImagesEnabled)
+                              MessageUrlImageFutureBuilder(
+                                messageId: message.messageId,
+                                text: message.text,
+                                publicGateway: publicIpfsGateway,
+                                builder: (context, snapshot) {
+                                  final imageAttachment = snapshot.data;
 
-                                if (imageAttachment != null) {
-                                  return Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Padding(
-                                        padding: const EdgeInsets.symmetric(
-                                          vertical: 4,
-                                        ),
-                                        child: Align(
-                                          alignment: isOutgoing
-                                              ? Alignment.centerRight
-                                              : Alignment.centerLeft,
-                                          child: MessageUrlImagePreview(
-                                            imageUrl: imageAttachment,
+                                  if (imageAttachment != null) {
+                                    return Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                            vertical: 4,
                                           ),
-                                        ),
-                                      ),
-                                      Padding(
-                                        padding: const EdgeInsets.only(top: 8),
-                                        child: TranslatedMessageContent(
-                                          displayText: translatedDisplayText,
-                                          originalText: originalDisplayText,
-                                          style: TextStyle(
-                                            color: textColor,
-                                            fontSize: bodyFontSize * textScale,
-                                          ),
-                                          originalStyle: TextStyle(
-                                            color: textColor.withValues(
-                                              alpha: 0.72,
+                                          child: Align(
+                                            alignment: isOutgoing
+                                                ? Alignment.centerRight
+                                                : Alignment.centerLeft,
+                                            child: MessageUrlImagePreview(
+                                              imageUrl: imageAttachment,
                                             ),
-                                            fontSize: bodyFontSize * textScale,
                                           ),
-                                          backgroundColor: colors.background,
-                                          onSecondaryTap: PlatformInfo.isDesktop
-                                              ? onLongPress
-                                              : null,
+                                        ),
+                                        Padding(
+                                          padding: const EdgeInsets.only(
+                                            top: 8,
+                                          ),
+                                          child: TranslatedMessageContent(
+                                            displayText: translatedDisplayText,
+                                            originalText: originalDisplayText,
+                                            style: TextStyle(
+                                              color: textColor,
+                                              fontSize:
+                                                  bodyFontSize * textScale,
+                                            ),
+                                            originalStyle: TextStyle(
+                                              color: textColor.withValues(
+                                                alpha: 0.72,
+                                              ),
+                                              fontSize:
+                                                  bodyFontSize * textScale,
+                                            ),
+                                            backgroundColor: colors.background,
+                                            onSecondaryTap:
+                                                PlatformInfo.usesDesktopInput
+                                                ? onLongPress
+                                                : null,
+                                            onHashtagTap: onHashtagTap,
+                                          ),
+                                        ),
+                                      ],
+                                    );
+                                  }
+
+                                  return buildTextContent();
+                                },
+                              )
+                            else
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  if (settingsService.settings.loadLinkImages &&
+                                      MessageUrlImageHelper.hasPotentialImageUrl(
+                                        message.text,
+                                      ))
+                                    Padding(
+                                      padding: const EdgeInsets.only(bottom: 4),
+                                      child: Text(
+                                        context.l10n.urlImage_possible,
+                                        style: TextStyle(
+                                          color: metaColor,
+                                          fontSize: 12 * textScale,
                                         ),
                                       ),
-                                    ],
-                                  );
-                                }
-
-                                return buildTextContent();
-                              },
-                            )
-                          else
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                if (settingsService.settings.loadLinkImages &&
-                                    MessageUrlImageHelper.hasPotentialImageUrl(
-                                      message.text,
-                                    ))
-                                  Padding(
-                                    padding: const EdgeInsets.only(bottom: 4),
-                                    child: Text(
-                                      context.l10n.urlImage_possible,
-                                      style: TextStyle(
-                                        color: metaColor,
-                                        fontSize: 12 * textScale,
-                                      ),
                                     ),
-                                  ),
-                                buildTextContent(),
-                              ],
-                            ),
-                          if (enableTracing &&
-                              isOutgoing &&
-                              message.retryCount > 0) ...[
-                            const SizedBox(height: 3),
-                            Padding(
-                              padding: gifId != null
-                                  ? const EdgeInsets.symmetric(horizontal: 8)
-                                  : EdgeInsets.zero,
-                              child: Text(
-                                context.l10n.chat_retryCount(
-                                  message.retryCount,
-                                  maxSendAttempts,
-                                ),
-                                style: MeshTheme.mono(
-                                  fontSize: 12 * textScale,
-                                  color: metaColor,
-                                ),
+                                  buildTextContent(),
+                                ],
                               ),
-                            ),
-                          ],
-                          const SizedBox(height: 3),
-                          // Meta row: timestamp + status icon + optional tracing
-                          Padding(
-                            padding: gifId != null
-                                ? const EdgeInsets.only(
-                                    left: 8,
-                                    right: 8,
-                                    bottom: 4,
-                                  )
-                                : EdgeInsets.zero,
-                            child: Wrap(
-                              spacing: 4,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              children: [
-                                Text(
-                                  formatChatTime(context, message.displayTime),
+                            if (enableTracing &&
+                                isOutgoing &&
+                                message.retryCount > 0) ...[
+                              const SizedBox(height: 3),
+                              Padding(
+                                padding: gifId != null
+                                    ? const EdgeInsets.symmetric(horizontal: 8)
+                                    : EdgeInsets.zero,
+                                child: Text(
+                                  context.l10n.chat_retryCount(
+                                    message.retryCount,
+                                    maxSendAttempts,
+                                  ),
                                   style: MeshTheme.mono(
                                     fontSize: 12 * textScale,
                                     color: metaColor,
                                   ),
                                 ),
-                                if (message.hasFutureTimestamp)
-                                  FutureTimestampIndicator(
-                                    size: 16 * textScale,
-                                  ),
-                                if (showCompressionIndicator &&
-                                    message.isSmazCompressed)
-                                  CompressionIndicator(
-                                    size: 14 * textScale,
-                                    color: metaColor,
-                                  ),
-                                if (isOutgoing) ...[
-                                  const SizedBox(width: 2),
-                                  MessageStatusIcon(
-                                    size: 16 * textScale,
-                                    onColor: metaColor,
-                                    isAcked:
-                                        message.status ==
-                                        MessageStatus.delivered,
-                                    isPending:
-                                        message.status == MessageStatus.pending,
-                                    isFailed:
-                                        message.status == MessageStatus.failed,
-                                  ),
-                                ],
-                                if (enableTracing &&
-                                    message.tripTimeMs != null &&
-                                    message.status ==
-                                        MessageStatus.delivered) ...[
-                                  const SizedBox(width: 2),
-                                  Icon(
-                                    Icons.speed,
-                                    size: 14 * textScale,
-                                    color: isOutgoing
-                                        ? metaColor
-                                        : scheme.tertiary,
-                                  ),
+                              ),
+                            ],
+                            const SizedBox(height: 3),
+                            // Meta row: timestamp + status icon + optional tracing
+                            Padding(
+                              padding: gifId != null
+                                  ? const EdgeInsets.only(
+                                      left: 8,
+                                      right: 8,
+                                      bottom: 4,
+                                    )
+                                  : EdgeInsets.zero,
+                              child: Wrap(
+                                spacing: 4,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
                                   Text(
-                                    '${message.tripTimeMs!}ms',
+                                    formatChatTime(
+                                      context,
+                                      message.displayTime,
+                                    ),
                                     style: MeshTheme.mono(
                                       fontSize: 12 * textScale,
+                                      color: metaColor,
+                                    ),
+                                  ),
+                                  if (message.hasFutureTimestamp)
+                                    FutureTimestampIndicator(
+                                      size: 16 * textScale,
+                                    ),
+                                  if (showCompressionIndicator &&
+                                      message.isSmazCompressed)
+                                    CompressionIndicator(
+                                      size: 14 * textScale,
+                                      color: metaColor,
+                                    ),
+                                  if (isOutgoing) ...[
+                                    const SizedBox(width: 2),
+                                    MessageStatusIcon(
+                                      size: 16 * textScale,
+                                      onColor: metaColor,
+                                      isAcked:
+                                          message.status ==
+                                          MessageStatus.delivered,
+                                      isPending:
+                                          message.status ==
+                                          MessageStatus.pending,
+                                      isFailed:
+                                          message.status ==
+                                          MessageStatus.failed,
+                                    ),
+                                  ],
+                                  if (enableTracing &&
+                                      message.tripTimeMs != null &&
+                                      message.status ==
+                                          MessageStatus.delivered) ...[
+                                    const SizedBox(width: 2),
+                                    Icon(
+                                      Icons.speed,
+                                      size: 14 * textScale,
                                       color: isOutgoing
                                           ? metaColor
                                           : scheme.tertiary,
                                     ),
-                                  ),
-                                ],
-                                if (!isOutgoing &&
-                                    (lastHopHex != null ||
-                                        snrLabel != null)) ...[
-                                  const SizedBox(width: 4),
-                                  if (lastHopHex != null)
                                     Text(
-                                      lastHopHex,
+                                      '${(message.tripTimeMs! / 1000).toStringAsFixed(1)}s',
                                       style: MeshTheme.mono(
                                         fontSize: 12 * textScale,
-                                        color: scheme.tertiary,
-                                      ),
-                                    ),
-                                  if (snrLabel != null) ...[
-                                    if (lastHopHex != null)
-                                      const SizedBox(width: 6),
-                                    Text(
-                                      snrLabel,
-                                      style: MeshTheme.mono(
-                                        fontSize: 12 * textScale,
-                                        color: MeshTheme.signalColor(
-                                          snrDb: message.snrDb,
-                                        ),
+                                        color: isOutgoing
+                                            ? metaColor
+                                            : scheme.tertiary,
                                       ),
                                     ),
                                   ],
+                                  if (!isOutgoing &&
+                                      (lastHopHex != null ||
+                                          snrLabel != null)) ...[
+                                    const SizedBox(width: 4),
+                                    if (lastHopHex != null)
+                                      Text(
+                                        lastHopHex,
+                                        style: MeshTheme.mono(
+                                          fontSize: 12 * textScale,
+                                          color: scheme.tertiary,
+                                        ),
+                                      ),
+                                    if (snrLabel != null) ...[
+                                      if (lastHopHex != null)
+                                        const SizedBox(width: 6),
+                                      Text(
+                                        snrLabel,
+                                        style: MeshTheme.mono(
+                                          fontSize: 12 * textScale,
+                                          color: MeshTheme.signalColor(
+                                            snrDb: message.snrDb,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ],
                                 ],
-                              ],
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),

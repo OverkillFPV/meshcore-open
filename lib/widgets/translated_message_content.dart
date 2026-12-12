@@ -12,6 +12,7 @@ class TranslatedMessageContent extends StatelessWidget {
   final VoidCallback? onSecondaryTap;
   final String? selfMentionName;
   final bool mentionAttention;
+  final ValueChanged<String>? onHashtagTap;
   final bool selectable;
 
   const TranslatedMessageContent({
@@ -25,6 +26,7 @@ class TranslatedMessageContent extends StatelessWidget {
     this.onSecondaryTap,
     this.selfMentionName,
     this.mentionAttention = false,
+    this.onHashtagTap,
     this.selectable = true,
   });
 
@@ -50,6 +52,7 @@ class TranslatedMessageContent extends StatelessWidget {
             onSecondaryTap: onSecondaryTap,
             selfMentionName: selfMentionName,
             mentionAttention: mentionAttention,
+            onHashtagTap: onHashtagTap,
             selectable: selectable,
           )
         : null;
@@ -61,6 +64,7 @@ class TranslatedMessageContent extends StatelessWidget {
       onSecondaryTap: onSecondaryTap,
       selfMentionName: selfMentionName,
       mentionAttention: mentionAttention,
+      onHashtagTap: onHashtagTap,
       selectable: selectable,
     );
 

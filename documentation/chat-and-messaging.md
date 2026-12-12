@@ -19,7 +19,7 @@ From the Contacts screen, tap any Chat-type contact to open the ChatScreen.
 - **Title**: Contact name
 - **Subtitle**: Current routing path label (e.g., "2 hops", "flood (auto)", "direct (forced)") and unread count. Tapping the subtitle shows the full path details.
 - **Action buttons**:
-  - **Search** (magnifier icon): Replaces the title with a search field and lists every message in this conversation's full history whose text (or translation) contains the typed word, newest first, with matches highlighted. Channel search also matches sender names and skips messages caught by the [message filter](message-filter.md). Back, Esc or the arrow closes search. Channel chats have the same button.
+  - **Search** (magnifier icon): Replaces the title with a search field and lists every message in this conversation's full history whose text (or translation) matches the typed word, newest first, with matches highlighted. Matching ignores case, accents and separators (`zrepeater` finds `z-repeater`). Channel search also matches sender names and skips messages caught by the [message filter](message-filter.md). Back, Esc or the arrow closes search. Channel chats have the same button.
   - **Overflow menu** (⋮ icon): Contains Routing, Info, Bookmarks, Telemetry, Settings (link images and telemetry permissions), Chat background, Clear Chat, and Remove from contacts (rooms also have Room Server Management). Routing opens the routing sheet where you can switch between Auto, Direct, and Flood routing and manage recent paths (hop count, round-trip time, age, success count, color-coded by repeater). Info shows a dialog with contact type, path, GPS coordinates, and public key. Chat background sets a color or picture (with a fade slider) behind this chat only; see [Chat backgrounds](themes.md#chat-backgrounds).
 
 ### Compression
@@ -48,13 +48,14 @@ The top-right menu has a **Compression: Off**, **SMAZ** or **Cyr2Lat** item for 
 The composer is a rounded bubble at the bottom of the chat with one round button beside it. With a chat background set, the bubble floats over the background.
 
 - **Round button** (right): shows **+** while the field is empty and **Send** once you type. **+** opens the send action menu: **Send GIF** (GIF picker bottom sheet), **Share my location**, **Share contact**, and, when set up, image uploads
-- **Share my location**: Sends your radio's current position (from the radio, not the phone's GPS) as a location pin. You're asked for a label (default: your node name) before sending; the keyboard's Send key confirms. If the radio reports no usable position (none set, or 0,0), the item is hidden and a snackbar says "Your radio has no location set". Location shares follow the same send cooldown as typed messages and are never sent as a reply. In channel chat the menu also holds **Send low-res image over radio** when image messages are set up
+- **Share my location**: Sends your radio's current position (from the radio, not the phone's GPS) as a location pin. You're asked for a label (default: your node name) before sending; the keyboard's Send key confirms. If the radio reports no usable position (none set, or 0,0), the item is hidden and a snackbar says "Your radio has no location set". Location shares follow the same send cooldown as typed messages and are never sent as a reply. In channel chat the menu also holds **Send low-res image over radio** (not on web) when image messages are set up
 - **Text field**: Auto-capitalization, enforces the UTF-8 byte limit in real time. It grows to five lines (fewer with very large text while the keyboard is open), then scrolls
+- **Mentions**: Typing `@` at the start of a word opens a short list above the field. In a channel the people who recently posted there come first, then contacts. In a direct chat the open contact comes first, then the others. The list uses the same fuzzy ranking as contact search, so `@bigbro` can offer Big Brother and `@zrep` can offer `z-repeater`. Tap a row (or press Enter, on a keyboard) to replace the `@query` with `@[Name] ` — the same token a reply sends, including names that contain spaces or emoji. Space, Esc, or moving the cursor off the `@query` closes the list. The list stays above the field while the soft keyboard is open.
 - **Byte counter**: appears in the bottom-right of the bubble once a message passes 70 % of the limit, and turns red near the limit
 - **Mentions** (channel chat): Typing `@` opens a suggestion list above the field, filtered as you keep typing. Candidates are your contacts plus everyone who has posted in the channel, most recent group message first. Tapping a name replaces the `@query` at the cursor with the MeshCore mention format `@[name] `
 - **Translation button** (inside the bubble, right): Shown only when translation is enabled in App Settings. Tap to configure outgoing-message translation language and on/off toggle.
 - **Reply preview**: In channel chat, replying shows the quoted message at the top of the bubble with a **✕** to cancel and, when the original had a region, the region chip
-- On desktop: Enter/Numpad Enter also submits
+- With a hardware keyboard (browsers, desktop apps, iPhone and iPad): Enter or Numpad Enter sends, Shift+Enter starts a new line. In the Android app, Enter and Shift+Enter both start a new line
 - When a GIF is selected, the bubble shows a GIF preview with a remove button; Enter sends it
 - With no radio connected, the bubble says so and a **Connect** button takes the place of the round button
 
@@ -62,11 +63,13 @@ The composer is a rounded bubble at the bottom of the chat with one round button
 
 | Type | Wire Format | Display |
 |---|---|---|
-| Plain text | Raw UTF-8 string | Inline text with URL and decimal coordinate detection |
+| Plain text | Raw UTF-8 string | Inline text with URL, hashtag, and decimal coordinate detection |
 | URL image preview | Image URL in text (per-contact opt-in; requires internet) | Downloaded inline preview |
 | GIF | `g:<giphy-id>` | Inline GIF image from Giphy CDN |
 | Location pin | `m:<lat>,<lon>\|<label>\|...` | Location icon + label; tap to open map |
 | Reaction | `r:<hash>:<emoji-index>` | Applied to target message as emoji pill |
+
+A `#name` in a direct message is a link to a public hashtag channel. Tapping it opens the channel when it is already on the radio, or asks you to join it. Channel messages do the same, and a message in a community channel joins that community's hashtag instead. See [Channels](channels.md#message-display).
 
 ## Inline GPS Coordinates
 
@@ -82,7 +85,7 @@ Plain-text messages in direct chats, room chats, channel chats, and saved bookma
 ### Tap and Long-Press Behavior
 
 - **Tap**: Opens a dedicated full-screen **Location** map centered on that coordinate at zoom level 15 (zoom range 2–18) with a pin marker and a bottom label card showing the matched coordinate text. Map controls provide **Zoom in** (`+`), **Zoom out** (`-`), and **Center map** buttons (plus arrow/WASD pan and R/F zoom keys on desktop), and the app bar provides **Copy location** and **Open in maps**. Pressing Back returns to the exact same message scroll position. Like the main map, cached tiles work offline while uncached tiles require internet.
-- **Long-press**: Opens a coordinate action sheet with **Copy location** (copies the matched coordinate text to the clipboard) and **Open in maps**, instead of the message bubble context menu. Long-pressing non-coordinate text in the same message (or right-clicking on desktop) still opens the normal message actions menu.
+- **Long-press**: Opens a coordinate action sheet with **Copy location** (copies the matched coordinate text to the clipboard) and **Open in maps**, instead of the message bubble context menu. Long-pressing non-coordinate text in the same message (or right-clicking in a desktop app or desktop browser) still opens the normal message actions menu.
 
 ### Open in Maps Platform Behavior
 
@@ -156,7 +159,7 @@ Long-press a failed message → "Retry" to re-send using the current routing set
 
 Add emoji reactions to incoming messages (not your own):
 
-1. Long-press (or right-click on desktop) a message
+1. Long-press (or right-click in a desktop app or desktop browser) a message
 2. Select "Add reaction" from the context menu
 3. Choose from quick emojis (thumbs up, heart, laugh, party, clap, fire) or browse the full emoji picker
 4. Reactions appear as pills below the message bubble with emoji and count
@@ -181,7 +184,13 @@ Reactions from MeshCore One (`@[sender]` + emoji + newline + 8-character hash, e
 
 In channel chats the menu also offers **Mark as spam**, **Filter this sender** and **Filter messages like this…**; see [Message filter](message-filter.md). Direct messages are never filtered.
 
-Long-pressing directly on a detected GPS coordinate opens the coordinate action sheet (**Copy location** and **Open in maps**) instead of this message menu; long-press non-coordinate text in the message (or right-click on desktop) for message actions.
+Long-pressing directly on a detected GPS coordinate opens the coordinate action sheet (**Copy location** and **Open in maps**) instead of this message menu; long-press non-coordinate text in the message (or right-click in a desktop app or desktop browser) for message actions.
+
+In a desktop app, or in a desktop browser on macOS, Windows or Linux whose main pointer is a mouse or trackpad (not an Android tablet showing desktop sites), message text can be selected with the mouse and copied with Cmd+C or Ctrl+C. In a desktop browser, right-click does what a long-press does on messages, contacts, channels, routes, the maps and the BLE debug log; text fields, empty space and selected message text keep the browser's menu. On a touchscreen computer, a long-press on message text selects a word; long-press the sender name or timestamp for the menu.
+
+### Buttons Beside a Message
+
+On any platform, a mouse, trackpad or hovering pen over a message shows round buttons beside its bubble: **Reply** on channel text messages, yours included, and **More options**, which opens the message menu. Direct chats, rooms, image messages and channels while offline get More options only. Each message shows what fits beside its own bubble: both, More options only, or none; in a desktop app or desktop browser a long bubble narrows instead to keep More options. Touch and Tab never show them, and they hide while dragging and selecting. Screen readers reach them after each message in the desktop apps and all browsers; the phone apps are unchanged.
 
 ## Selecting Several Messages
 

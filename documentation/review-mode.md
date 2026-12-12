@@ -10,11 +10,13 @@ Review mode is a hidden mode for Google Play and App Store reviewers who have no
 
 While review mode is active, a banner at the top of the channel and contact lists shows **Send test message** and **Exit**. Tap **Exit**, or disconnect as usual, to leave review mode. The simulator is shut down, its data is deleted, and the app returns to the Connect screen.
 
+Entering and leaving review mode both close all of the app's notifications, as connecting a different radio does, so a notification from one cannot open, mark read or mute a chat of the other. If the app is killed or quit while in review mode, its notifications stay until a real radio connects.
+
 On Android, swiping the app away from recent apps does not end review mode: the background service keeps running and simulated messages keep arriving. Use **Exit** or disconnect to end it.
 
 ## What the Simulated Radio Provides
 
-- 6 contacts (4 people, the **Hilltop Repeater** and the **Trailhead Room**), the **Public** channel and 2 more channels (**Hiking Group** and **Local Net**), with seeded message history.
+- 8 contacts (Maya, Jordan, Sam, Ranger Pat, Big Brother, the **Hilltop Repeater**, **z-repeater**, and the **Trailhead Room**), the **Public** channel and 2 more channels (**Hiking Group** and **Local Net**), with seeded message history.
 - The room accepts any password. Repeater login always fails, because repeater administration needs real hardware.
 - A new incoming message about every 45 seconds, alternating between direct and channel messages.
 - Automatic replies to messages you send to a person or the room: the ACK arrives after about 1.5 seconds and the reply about 4 seconds later. Channel messages get a reply from a channel member about 4 seconds after sending.

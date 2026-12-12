@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_linkify/flutter_linkify.dart';
 import 'package:provider/provider.dart';
@@ -9,6 +10,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../connector/meshcore_connector.dart';
 import '../helpers/coordinate_parser.dart';
+import '../helpers/hashtag_parser.dart';
 import '../helpers/snack_bar_builder.dart';
 import '../helpers/utf8_length_limiter.dart';
 import '../l10n/l10n.dart';
@@ -18,61 +20,13 @@ import '../screens/coordinate_map_screen.dart';
 import '../theme/mesh_theme.dart';
 import '../utils/platform_info.dart';
 import '../widgets/mesh_ui.dart';
+import '../widgets/right_click_menu_area.dart';
 
 /// Matches a `@[name]` mention and captures just the name.
 final RegExp mentionRegExp = RegExp(r'@\[([^\]]+)\]');
 
 /// Base opacity of the background drawn behind a mention.
 const double mentionBackgroundAlpha = 0.42;
-
-/// Matches a `#word` hashtag and captures the word (without the `#`). The
-/// tag must start with a letter so issue numbers like `#123` stay plain, and
-/// must not continue a preceding word (`abc#def` stays plain too).
-final RegExp hashtagRegExp = RegExp(
-  r'(?<![\p{L}\p{N}_])#(\p{L}[\p{L}\p{N}_]*)',
-  unicode: true,
-);
-
-/// A `#word` hashtag, tappable to offer adding it as a channel.
-class HashtagElement extends LinkifyElement {
-  HashtagElement(super.name);
-
-  @override
-  bool equals(other) => other is HashtagElement && super.equals(other);
-}
-
-/// Splits `#word` hashtags out of text elements.
-class HashtagLinkifier extends Linkifier {
-  const HashtagLinkifier();
-
-  @override
-  List<LinkifyElement> parse(
-    List<LinkifyElement> elements,
-    LinkifyOptions options,
-  ) {
-    final list = <LinkifyElement>[];
-    for (final element in elements) {
-      if (element is TextElement) {
-        var lastEnd = 0;
-        for (final match in hashtagRegExp.allMatches(element.text)) {
-          if (match.start > lastEnd) {
-            list.add(TextElement(element.text.substring(lastEnd, match.start)));
-          }
-          list.add(HashtagElement(match.group(1)!));
-          lastEnd = match.end;
-        }
-        if (lastEnd == 0) {
-          list.add(element);
-        } else if (lastEnd < element.text.length) {
-          list.add(TextElement(element.text.substring(lastEnd)));
-        }
-      } else {
-        list.add(element);
-      }
-    }
-    return list;
-  }
-}
 
 /// A `@[name]` mention, shown as the bare name in the mention style.
 class MentionElement extends LinkifyElement {
@@ -172,6 +126,9 @@ class LinkHandler {
   /// Returns an interactive rich-text widget (selectable on desktop) with URL,
   /// email, GPS coordinate, `#hashtag`, and `@[name]` mention detection.
   ///
+  /// Hashtags use [defaultLinkStyle] and call [onHashtagTap] with the name
+  /// without `#`; with no callback they fall back to [handleHashtagTap].
+  ///
   /// When [selfMentionName] matches a mention, that mention's background
   /// gently pulses. Pass [mentionAttention] (true while the chat first opens)
   /// to flash it a few times before it settles. Animations are skipped when
@@ -186,6 +143,7 @@ class LinkHandler {
     VoidCallback? onSecondaryTap,
     String? selfMentionName,
     bool mentionAttention = false,
+    ValueChanged<String>? onHashtagTap,
     bool selectable = true,
   }) {
     final effectiveLinkStyle = linkStyle ?? defaultLinkStyle(context, style);
@@ -211,18 +169,19 @@ class LinkHandler {
         selfMentionName: selfMentionName,
         attention: mentionAttention,
         onSecondaryTap: onSecondaryTap,
+        onHashtagTap: onHashtagTap ?? (tag) => handleHashtagTap(context, tag),
       );
     }
-    return _buildText(
-      context,
-      elements,
+    return _InteractiveMessageText(
+      text: text,
       style: style,
       linkStyle: effectiveLinkStyle,
       coordinateStyle: coordinateStyle,
       backgroundColor: backgroundColor,
-      selectable: selectable,
       mentionFor: (_) => mentionStyle(context, style),
       onSecondaryTap: onSecondaryTap,
+      onHashtagTap: onHashtagTap ?? (tag) => handleHashtagTap(context, tag),
+      selectable: selectable,
     );
   }
 
@@ -239,6 +198,7 @@ class LinkHandler {
     Color? backgroundColor,
     bool selectable = true,
     VoidCallback? onSecondaryTap,
+    ValueChanged<String>? onHashtagTap,
   }) {
     void onOpen(LinkableElement link) => handleLinkTap(context, link.url);
     final effectiveCoordinateStyle =
@@ -255,10 +215,16 @@ class LinkHandler {
           TextSpan(text: element.text, style: mentionFor(element.text))
         else if (element is HashtagElement)
           TextSpan(
-            text: '#${element.text}',
+            text: element.text,
             style: linkStyle,
             recognizer: TapGestureRecognizer()
-              ..onTap = () => handleHashtagTap(context, element.text),
+              ..onTap = () {
+                if (onHashtagTap != null) {
+                  onHashtagTap(element.tag);
+                } else {
+                  handleHashtagTap(context, element.tag);
+                }
+              },
             mouseCursor: SystemMouseCursors.click,
           )
         else if (element is CoordinateElement)
@@ -594,6 +560,7 @@ class _MentionPulseText extends StatefulWidget {
     this.coordinateStyle,
     this.backgroundColor,
     this.onSecondaryTap,
+    this.onHashtagTap,
   });
 
   final List<LinkifyElement> elements;
@@ -604,6 +571,7 @@ class _MentionPulseText extends StatefulWidget {
   final String selfMentionName;
   final bool attention;
   final VoidCallback? onSecondaryTap;
+  final ValueChanged<String>? onHashtagTap;
 
   @override
   State<_MentionPulseText> createState() => _MentionPulseTextState();
@@ -688,6 +656,7 @@ class _MentionPulseTextState extends State<_MentionPulseText>
             );
           },
           onSecondaryTap: widget.onSecondaryTap,
+          onHashtagTap: widget.onHashtagTap,
         );
       },
     );
@@ -717,5 +686,232 @@ class _CoordinateGestureRecognizer extends TapGestureRecognizer {
   void dispose() {
     _longPress.dispose();
     super.dispose();
+  }
+}
+
+class _InteractiveMessageText extends StatefulWidget {
+  final String text;
+  final TextStyle style;
+  final TextStyle? linkStyle;
+  final TextStyle? coordinateStyle;
+  final Color? backgroundColor;
+  final VoidCallback? onSecondaryTap;
+  final ValueChanged<String>? onHashtagTap;
+  final TextStyle Function(String mentionName) mentionFor;
+  final bool selectable;
+
+  const _InteractiveMessageText({
+    required this.text,
+    required this.style,
+    required this.mentionFor,
+    this.linkStyle,
+    this.coordinateStyle,
+    this.backgroundColor,
+    this.onSecondaryTap,
+    this.onHashtagTap,
+    this.selectable = true,
+  });
+
+  @override
+  State<_InteractiveMessageText> createState() =>
+      _InteractiveMessageTextState();
+}
+
+class _InteractiveMessageTextState extends State<_InteractiveMessageText> {
+  late List<({LinkifyElement element, GestureRecognizer? recognizer})> _items;
+  bool _hasSelection = false;
+  bool _rightPress = false;
+  int? _menuPointer;
+  FocusNode? _focusNode;
+  TextSpan? _lastSpan;
+
+  @override
+  void initState() {
+    super.initState();
+    _rebuildItems();
+  }
+
+  @override
+  void didUpdateWidget(covariant _InteractiveMessageText oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.text != widget.text) {
+      _disposeRecognizers();
+      _rebuildItems();
+    }
+  }
+
+  @override
+  void dispose() {
+    _disposeRecognizers();
+    _focusNode?.dispose();
+    super.dispose();
+  }
+
+  // SelectableText clears its selection on focus loss without calling
+  // onSelectionChanged.
+  void _handleFocusChanged() {
+    if (!_focusNode!.hasFocus &&
+        SchedulerBinding.instance.lifecycleState == AppLifecycleState.resumed) {
+      _hasSelection = false;
+    }
+  }
+
+  void _disposeRecognizers() {
+    for (final item in _items) {
+      item.recognizer?.dispose();
+    }
+    _items = const [];
+  }
+
+  void _rebuildItems() {
+    const options = LinkifyOptions(humanize: false, defaultToHttps: false);
+    var elements = CoordinateParser.linkifyWithCoordinates(widget.text);
+    elements = const MentionLinkifier().parse(elements, options);
+    elements = const HashtagLinkifier().parse(elements, options);
+    _items = [
+      for (final element in elements)
+        (element: element, recognizer: _createRecognizer(element)),
+    ];
+  }
+
+  GestureRecognizer? _createRecognizer(LinkifyElement element) {
+    if (element is CoordinateElement) {
+      return _CoordinateGestureRecognizer(
+        onTap: () {
+          if (!mounted) return;
+          LinkHandler.openCoordinateMap(context, element);
+        },
+        onLongPress: () {
+          if (!mounted) return;
+          LinkHandler.showCoordinateActionSheet(context, element);
+        },
+      );
+    }
+    if (element is HashtagElement) {
+      return TapGestureRecognizer()
+        ..onTap = () {
+          if (!mounted) return;
+          widget.onHashtagTap?.call(element.tag);
+        };
+    }
+    if (element is LinkableElement) {
+      return TapGestureRecognizer()
+        ..onTap = () {
+          if (!mounted) return;
+          LinkHandler.handleLinkTap(context, element.url);
+        };
+    }
+    return null;
+  }
+
+  InlineSpan _buildElementSpan(
+    ({LinkifyElement element, GestureRecognizer? recognizer}) item,
+    TextStyle effectiveLinkStyle,
+    TextStyle effectiveCoordinateStyle,
+  ) {
+    final element = item.element;
+    if (element is MentionElement) {
+      return TextSpan(
+        text: element.text,
+        style: widget.mentionFor(element.text),
+      );
+    }
+    if (element is CoordinateElement) {
+      return TextSpan(
+        text: element.text,
+        style: effectiveCoordinateStyle,
+        recognizer: item.recognizer,
+        mouseCursor: SystemMouseCursors.click,
+      );
+    }
+    if (element is HashtagElement) {
+      final tappable = widget.onHashtagTap != null;
+      return TextSpan(
+        text: element.text,
+        style: tappable ? effectiveLinkStyle : widget.style,
+        recognizer: tappable ? item.recognizer : null,
+        mouseCursor: tappable ? SystemMouseCursors.click : null,
+      );
+    }
+    if (element is LinkableElement) {
+      return TextSpan(
+        text: element.text,
+        style: effectiveLinkStyle,
+        recognizer: item.recognizer,
+        mouseCursor: SystemMouseCursors.click,
+      );
+    }
+    return TextSpan(text: element.text, style: widget.style);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final effectiveLinkStyle =
+        widget.linkStyle ?? LinkHandler.defaultLinkStyle(context, widget.style);
+    final effectiveCoordinateStyle =
+        widget.coordinateStyle ??
+        LinkHandler.defaultCoordinateStyle(
+          context,
+          widget.style,
+          backgroundColor: widget.backgroundColor,
+        );
+    final span = TextSpan(
+      style: widget.style,
+      children: [
+        for (final item in _items)
+          _buildElementSpan(item, effectiveLinkStyle, effectiveCoordinateStyle),
+      ],
+    );
+
+    // SelectableText drops its selection when the span changes, without
+    // calling onSelectionChanged.
+    if (PlatformInfo.isDesktopBrowser && span != _lastSpan) {
+      _lastSpan = span;
+      _hasSelection = false;
+    }
+
+    if (widget.selectable && PlatformInfo.usesDesktopInput) {
+      // In a desktop browser the right-click opens the message sheet, and the
+      // text's own Copy toolbar would cover it; with text selected, it keeps
+      // the browser menu, to copy it.
+      final selectable = PlatformInfo.isDesktopBrowser
+          ? SelectableText.rich(
+              span,
+              contextMenuBuilder: null,
+              focusNode: _focusNode ??= FocusNode(skipTraversal: true)
+                ..addListener(_handleFocusChanged),
+              onSelectionChanged: (selection, cause) {
+                // A right-click selects the word under it; that alone does
+                // not count.
+                if (_rightPress &&
+                    cause == SelectionChangedCause.tap &&
+                    !selection.isCollapsed) {
+                  return;
+                }
+                _hasSelection = !selection.isCollapsed;
+              },
+            )
+          : SelectableText.rich(span);
+      if (widget.onSecondaryTap == null) return selectable;
+      return Listener(
+        onPointerDown: (event) {
+          _rightPress = event.buttons & kSecondaryMouseButton != 0;
+          if (_rightPress && _hasSelection) {
+            RightClickMenuArea.keepBrowserMenu();
+          }
+          _menuPointer = _rightPress && !_hasSelection ? event.pointer : null;
+        },
+        // Opened on release: the text takes focus when the button goes up,
+        // so a sheet opened on press would lose it and Escape would not
+        // close it.
+        onPointerUp: (event) {
+          if (event.pointer == _menuPointer) widget.onSecondaryTap?.call();
+        },
+        behavior: HitTestBehavior.translucent,
+        child: selectable,
+      );
+    }
+
+    return Text.rich(span);
   }
 }

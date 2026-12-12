@@ -13,6 +13,7 @@ import '../services/path_history_service.dart';
 import '../utils/radio_guard.dart';
 import 'mesh_ui.dart';
 import 'path_editor_sheet.dart';
+import 'right_click_menu_area.dart';
 
 enum _RoutingMode { auto, flood, direct, manual }
 
@@ -651,9 +652,9 @@ class _RoutingSheetBodyState extends State<_RoutingSheetBody> {
       l10n.routing_deliveryCounts(record.successCount, record.failureCount),
     ];
 
-    return GestureDetector(
+    final row = GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onSecondaryTapUp: PlatformInfo.isDesktop && hasBytes
+      onSecondaryTapUp: PlatformInfo.usesDesktopInput && hasBytes
           ? (_) => _showPathDetail(context, connector, contact, record)
           : null,
       child: Card(
@@ -708,6 +709,7 @@ class _RoutingSheetBodyState extends State<_RoutingSheetBody> {
         ),
       ),
     );
+    return RightClickMenuArea(enabled: hasBytes, child: row);
   }
 
   @override

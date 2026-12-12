@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../helpers/gif_helper.dart';
-import '../helpers/mention_search.dart';
+import '../helpers/mention_autocomplete.dart';
 import '../l10n/l10n.dart';
 import '../services/app_settings_service.dart';
 import '../theme/mesh_theme.dart';
@@ -19,6 +19,7 @@ import 'mesh_ui.dart';
 import 'message_bubble_frame.dart';
 import 'message_translation_button.dart';
 import '../theme/theme_icons.dart';
+import 'mention_suggestions.dart';
 
 /// One entry of the composer's "+" menu.
 @immutable
@@ -113,11 +114,7 @@ class _ComposerPanel extends StatelessWidget {
 /// and one round button beside it: "+" (the [actionsBuilder] menu) while the
 /// field is empty, Send once there is text. [header] widgets (e.g. image
 /// send progress) are stacked full-width above the bubble.
-///
-/// When [mentionSearch] is provided, typing `@` opens a suggestion list above
-/// the text field; picking an entry replaces the `@query` token at the cursor
-/// with the MeshCore `@[name] ` mention format.
-class ChatComposer extends StatefulWidget {
+class ChatComposer extends StatelessWidget {
   final TextEditingController controller;
   final FocusNode focusNode;
   final int maxBytes;
@@ -133,12 +130,12 @@ class ChatComposer extends StatefulWidget {
   final ValueChanged<String> onAction;
   final List<Widget> header;
 
-  /// Returns mention candidates for the text typed after `@` (empty for a
-  /// bare `@`), most recent first. Null disables the mention picker.
-  final List<MentionCandidate> Function(String query)? mentionSearch;
-
   /// Shown inside the top of the bubble, usually a [ChatComposerQuote].
   final Widget? replyPreview;
+
+  /// Nicknames offered when the field has an `@query` at the caret. Null
+  /// disables suggestions. Recent names should come first; the host ranks them.
+  final List<MentionCandidate> Function()? mentionCandidates;
 
   /// Marks the compose bubble (and the offline bar's bubble).
   static const bubbleKey = ValueKey('chat-composer-bubble');
@@ -159,147 +156,12 @@ class ChatComposer extends StatefulWidget {
     this.softLimitNote,
     this.encoder,
     this.header = const [],
-    this.mentionSearch,
     this.replyPreview,
+    this.mentionCandidates,
   });
 
-  @override
-  State<ChatComposer> createState() => _ChatComposerState();
-}
-
-class _ChatComposerState extends State<ChatComposer> {
-  static const int _maxMentions = 12;
-  static final RegExp _mentionBreak = RegExp(r'[\s\])#]');
-
-  /// Index of the `@` that started the active mention, null when inactive.
-  int? _mentionStart;
-  List<MentionCandidate> _suggestions = const [];
-
-  @override
-  void initState() {
-    super.initState();
-    widget.controller.addListener(_syncMention);
-    widget.focusNode.addListener(_onFocusChanged);
-    _syncMention();
-  }
-
-  @override
-  void dispose() {
-    widget.controller.removeListener(_syncMention);
-    widget.focusNode.removeListener(_onFocusChanged);
-    super.dispose();
-  }
-
-  void _onFocusChanged() {
-    if (widget.focusNode.hasFocus) return;
-    // Delay so a tap on a suggestion (which unfocuses the field first) can
-    // apply the mention before the panel disappears.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || widget.focusNode.hasFocus) return;
-      _clearMention();
-    });
-  }
-
-  void _syncMention() {
-    if (widget.mentionSearch == null) return;
-    final value = widget.controller.value;
-    var start = _activeMentionStart(value);
-    var suggestions = const <MentionCandidate>[];
-    if (start != null) {
-      final query = value.text.substring(start + 1, value.selection.start);
-      suggestions = widget.mentionSearch!(query).take(_maxMentions).toList();
-      if (suggestions.isEmpty) start = null;
-    }
-    if (start == null) {
-      _clearMention();
-      return;
-    }
-    setState(() {
-      _mentionStart = start;
-      _suggestions = suggestions;
-    });
-  }
-
-  /// Start index of the `@query` token the cursor sits at, or null when the
-  /// cursor is not in one. The `@` must start the text or follow whitespace,
-  /// and nothing between it and the cursor may be whitespace or a bracket.
-  int? _activeMentionStart(TextEditingValue value) {
-    if (!value.selection.isValid || !value.selection.isCollapsed) return null;
-    final before = value.text.substring(0, value.selection.start);
-    final at = before.lastIndexOf('@');
-    if (at == -1) return null;
-    if (_mentionBreak.hasMatch(before.substring(at + 1))) return null;
-    if (at > 0 && !_mentionBreak.hasMatch(before[at - 1])) return null;
-    return at;
-  }
-
-  void _clearMention() {
-    if (_mentionStart == null) return;
-    setState(() {
-      _mentionStart = null;
-      _suggestions = const [];
-    });
-  }
-
-  void _applyMention(MentionCandidate candidate) {
-    final start = _mentionStart;
-    if (start == null) return;
-    final value = widget.controller.value;
-    final end = value.selection.isValid
-        ? value.selection.end
-        : value.text.length;
-    final inserted = '@[${candidate.name}] ';
-    final text = value.text.replaceRange(start, end, inserted);
-    widget.controller.value = TextEditingValue(
-      text: text,
-      selection: TextSelection.collapsed(offset: start + inserted.length),
-    );
-    _clearMention();
-    widget.focusNode.requestFocus();
-  }
-
-  Widget _buildMentionPanel(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return ConstrainedBox(
-      constraints: const BoxConstraints(maxHeight: 220),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
-        child: Material(
-          type: MaterialType.card,
-          color: scheme.surfaceContainerLow,
-          clipBehavior: Clip.antiAlias,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(MeshRadii.md),
-            side: BorderSide(color: scheme.outlineVariant),
-          ),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                for (final candidate in _suggestions)
-                  GestureDetector(
-                    // Apply on pointer-down: tapping the row unfocuses the
-                    // text field, which would otherwise drop the panel and
-                    // cancel the tap before it lands.
-                    onTapDown: (_) => _applyMention(candidate),
-                    behavior: HitTestBehavior.opaque,
-                    child: ListTile(
-                      dense: true,
-                      leading: const Icon(Icons.alternate_email),
-                      title: Text(candidate.name),
-                      onTap: () => _applyMention(candidate),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
   Future<void> _openActionMenu(BuildContext buttonContext) async {
-    final actions = widget.actionsBuilder();
+    final actions = actionsBuilder();
     if (actions.isEmpty) return;
     final button = buttonContext.findRenderObject() as RenderBox;
     final navigator = Navigator.of(buttonContext);
@@ -324,7 +186,7 @@ class _ChatComposerState extends State<ChatComposer> {
       ),
     );
     if (selected == null || !buttonContext.mounted) return;
-    widget.onAction(selected);
+    onAction(selected);
   }
 
   @override
@@ -341,78 +203,87 @@ class _ChatComposerState extends State<ChatComposer> {
           ),
         );
     final scheme = Theme.of(context).colorScheme;
-    final replyPreview = widget.replyPreview;
-    final showMentionPanel = _mentionStart != null && _suggestions.isNotEmpty;
-    final bubble = DecoratedBox(
-      key: ChatComposer.bubbleKey,
-      decoration: BoxDecoration(
-        color: composerBubbleColor(context),
-        borderRadius: BorderRadius.circular(kComposerBubbleRadius),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (replyPreview != null)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(6, 6, 6, 0),
-              child: replyPreview,
-            ),
-          if (showMentionPanel) _buildMentionPanel(context),
-          ValueListenableBuilder<TextEditingValue>(
-            valueListenable: widget.controller,
-            builder: (context, value, _) {
-              final gifId = GifHelper.parseGif(value.text);
-              if (gifId != null) {
-                return _buildGifPreview(context, gifId, scheme);
-              }
-              return Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Expanded(
-                    child: LayoutBuilder(
-                      builder: (context, constraints) => _buildTextField(
-                        context,
-                        scheme,
-                        constraints.maxHeight,
+    final replyPreview = this.replyPreview;
+    return MentionSuggestionHost(
+      controller: controller,
+      focusNode: focusNode,
+      maxBytes: maxBytes,
+      encoder: encoder,
+      candidates: mentionCandidates,
+      builder: (context, suggestions, acceptSelected) {
+        final bubble = DecoratedBox(
+          key: ChatComposer.bubbleKey,
+          decoration: BoxDecoration(
+            color: composerBubbleColor(context),
+            borderRadius: BorderRadius.circular(kComposerBubbleRadius),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (replyPreview != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(6, 6, 6, 0),
+                  child: replyPreview,
+                ),
+              ValueListenableBuilder<TextEditingValue>(
+                valueListenable: controller,
+                builder: (context, value, _) {
+                  final gifId = GifHelper.parseGif(value.text);
+                  if (gifId != null) {
+                    return _buildGifPreview(context, gifId, scheme);
+                  }
+                  return Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Expanded(
+                        child: LayoutBuilder(
+                          builder: (context, constraints) => _buildTextField(
+                            context,
+                            scheme,
+                            constraints.maxHeight,
+                            acceptSelected,
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
-                  if (translation.$1)
-                    MessageTranslationButton(
-                      enabled: translation.$2,
-                      languageCode: translation.$3,
-                      onPressed: () => showComposerTranslationOptions(context),
-                    ),
-                ],
-              );
-            },
+                      if (translation.$1)
+                        MessageTranslationButton(
+                          enabled: translation.$2,
+                          languageCode: translation.$3,
+                          onPressed: () =>
+                              showComposerTranslationOptions(context),
+                        ),
+                    ],
+                  );
+                },
+              ),
+            ],
           ),
-        ],
-      ),
-    );
-    return _ComposerPanel(
-      header: widget.header,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          Expanded(child: bubble),
-          const SizedBox(width: 4),
-          ValueListenableBuilder<TextEditingValue>(
-            valueListenable: widget.controller,
-            builder: (context, value, _) => _ComposerRoundButton(
-              hasText: value.text.trim().isNotEmpty,
-              sendTooltip: widget.sendTooltip,
-              actionsTooltip: context.l10n.chat_selectSendAction,
-              onSend: () {
-                HapticFeedback.lightImpact();
-                widget.onSend();
-              },
-              onOpenActions: _openActionMenu,
-            ),
+        );
+        return _ComposerPanel(
+          header: [...header, ?suggestions],
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(child: bubble),
+              const SizedBox(width: 4),
+              ValueListenableBuilder<TextEditingValue>(
+                valueListenable: controller,
+                builder: (context, value, _) => _ComposerRoundButton(
+                  hasText: value.text.trim().isNotEmpty,
+                  sendTooltip: sendTooltip,
+                  actionsTooltip: context.l10n.chat_selectSendAction,
+                  onSend: () {
+                    HapticFeedback.lightImpact();
+                    onSend();
+                  },
+                  onOpenActions: _openActionMenu,
+                ),
+              ),
+            ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 
@@ -427,7 +298,7 @@ class _ChatComposerState extends State<ChatComposer> {
         if (event is KeyDownEvent &&
             (event.logicalKey == LogicalKeyboardKey.enter ||
                 event.logicalKey == LogicalKeyboardKey.numpadEnter)) {
-          widget.onSend();
+          onSend();
           return KeyEventResult.handled;
         }
         return KeyEventResult.ignored;
@@ -455,8 +326,8 @@ class _ChatComposerState extends State<ChatComposer> {
               icon: const Icon(Icons.close),
               tooltip: context.l10n.chat_removeGif,
               onPressed: () {
-                widget.controller.clear();
-                widget.focusNode.requestFocus();
+                controller.clear();
+                focusNode.requestFocus();
               },
             ),
           ],
@@ -471,6 +342,7 @@ class _ChatComposerState extends State<ChatComposer> {
     BuildContext context,
     ColorScheme scheme,
     double maxHeight,
+    bool Function() acceptSelected,
   ) {
     // Five lines, or fewer when large text and a short window leave little
     // room, so the field takes no more than about a quarter of the chat.
@@ -484,13 +356,36 @@ class _ChatComposerState extends State<ChatComposer> {
       kComposerMaxLines,
     );
     return ByteCountedTextField(
-      maxBytes: widget.maxBytes,
-      softLimitBytes: widget.softLimitBytes,
-      softLimitNote: widget.softLimitNote,
-      controller: widget.controller,
-      focusNode: widget.focusNode,
-      onSubmitted: (_) => widget.onSend(),
-      encoder: widget.encoder,
+      maxBytes: maxBytes,
+      softLimitBytes: softLimitBytes,
+      softLimitNote: softLimitNote,
+      controller: controller,
+      focusNode: focusNode,
+      hintText: context.l10n.chat_typeMessage,
+      onSubmitted: (_) {
+        // Hardware Enter runs the send action with or without Shift (web,
+        // desktop apps, iOS), so Shift+Enter adds a new line here instead.
+        if (HardwareKeyboard.instance.isShiftPressed) {
+          Actions.invoke(
+            focusNode.context!,
+            ReplaceTextIntent(
+              controller.value.copyWith(
+                selection: TextSelection.collapsed(
+                  offset: controller.selection.end,
+                ),
+              ),
+              '\n',
+              controller.selection,
+              SelectionChangedCause.keyboard,
+            ),
+          );
+          focusNode.requestFocus();
+          return;
+        }
+        if (acceptSelected()) return;
+        onSend();
+      },
+      encoder: encoder,
       maxLines: maxLines,
       counterOnlyNearLimit: true,
       decoration: InputDecoration(
