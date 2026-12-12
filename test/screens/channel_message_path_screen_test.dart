@@ -95,17 +95,18 @@ void main() {
       await tester.pumpWidget(_buildApp(connector: connector));
       await tester.pumpAndSettle();
 
-      // Primary path: last hop (BB) with the signal that copy arrived on,
-      // each measurement coloured on its own.
+      // The default selection is the shortest observed path: last hop (CC)
+      // with the signal that copy arrived on, each measurement coloured on
+      // its own.
       expect(find.text('LAST HOP'), findsOneWidget);
+      expect(find.textContaining('(CC) RepeaterC'), findsWidgets);
+      expect(find.textContaining('-110dBm'), findsWidgets);
+      expect(find.textContaining('3.0dB'), findsWidgets);
+
+      // The longer recorded path keeps its own card with its last hop (BB).
       expect(find.textContaining('(BB) RepeaterB'), findsWidgets);
       expect(find.textContaining('-103dBm'), findsWidgets);
       expect(find.textContaining('7.2dB'), findsWidgets);
-
-      // Variant path: last hop (CC) with its own observed signal.
-      expect(find.textContaining('Last hop: (CC) RepeaterC'), findsOneWidget);
-      expect(find.textContaining('-110dBm'), findsOneWidget);
-      expect(find.textContaining('3.0dB'), findsOneWidget);
     },
   );
 
@@ -147,7 +148,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(copied, ['AA,BB']);
+    expect(copied, ['CC']);
     expect(find.text('Path copied to clipboard'), findsOneWidget);
 
     // Each observed path card carries its own copy button too.
@@ -169,6 +170,6 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(copied.last, 'CC');
+    expect(copied.last, 'AA,BB');
   });
 }

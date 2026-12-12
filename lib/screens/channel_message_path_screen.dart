@@ -2633,7 +2633,8 @@ String _candidateSubtitle(
 Uint8List _selectPrimaryPath(Uint8List pathBytes, List<Uint8List> variants) {
   Uint8List primary = pathBytes;
   for (final variant in variants) {
-    if (variant.length > primary.length) {
+    if (variant.isNotEmpty &&
+        (primary.isEmpty || variant.length < primary.length)) {
       primary = variant;
     }
   }

@@ -1505,7 +1505,6 @@ class _ChannelChatScreenState extends State<ChannelChatScreen>
     final settingsService = context.watch<AppSettingsService>();
     final publicIpfsGateway = settingsService.settings.publicIpfsGateway;
     final enableTracing = settingsService.settings.enableMessageTracing;
-    final scheme = Theme.of(context).colorScheme;
     final regionOnHopsLine = settingsService.settings.regionOnHopsLine;
     final showCompressionIndicator =
         settingsService.settings.showCompressionIndicator;
@@ -1811,38 +1810,29 @@ class _ChannelChatScreenState extends State<ChannelChatScreen>
                                   _RouteRegionChips(
                                     sameLine: regionOnHopsLine,
                                     children: [
-                                      RouteChip(
-                                        isDirect:
-                                            (message.pathLength ?? -1) >= 0,
-                                        hops: displayHopCount,
+                                      Text(
+                                        (message.pathLength ?? -1) < 0
+                                            ? context.l10n.routing_modeFlood
+                                            : (message.pathLength ?? -1) == 0
+                                            ? context.l10n.chat_direct
+                                            : context.l10n.chat_hopsCount(
+                                                displayHopCount!,
+                                              ),
+                                        style: MeshTheme.mono(
+                                          fontSize: 12 * textScale,
+                                          color: metaColor,
+                                        ),
                                       ),
                                       if (message.region?.isNotEmpty ?? false)
                                         Padding(
                                           padding: regionOnHopsLine
                                               ? EdgeInsets.zero
                                               : const EdgeInsets.only(top: 2),
-                                          child: Container(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 6,
-                                              vertical: 2,
-                                            ),
-                                            decoration: BoxDecoration(
-                                              color:
-                                                  scheme.surfaceContainerHigh,
-                                              borderRadius:
-                                                  BorderRadius.circular(
-                                                    MeshRadii.xs,
-                                                  ),
-                                              border: Border.all(
-                                                color: scheme.outlineVariant,
-                                              ),
-                                            ),
-                                            child: Text(
-                                              _displayRegion(message.region!),
-                                              style: MeshTheme.mono(
-                                                fontSize: 12 * textScale,
-                                                color: metaColor,
-                                              ),
+                                          child: Text(
+                                            _displayRegion(message.region!),
+                                            style: MeshTheme.mono(
+                                              fontSize: 12 * textScale,
+                                              color: metaColor,
                                             ),
                                           ),
                                         ),

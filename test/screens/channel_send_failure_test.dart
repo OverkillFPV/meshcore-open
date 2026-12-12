@@ -70,7 +70,7 @@ void main() {
     final incoming = connector
         .getChannelMessages(channel)
         .lastWhere((m) => !m.isOutgoing);
-    await tester.longPress(_bubble(incoming.text));
+    await _longPressBubble(tester, incoming.text);
     await _settle(tester);
     await tester.tap(find.text(_l10n.chat_addReaction));
     await _settle(tester);
@@ -89,7 +89,7 @@ void main() {
     // Resend; the send cooldown runs on wall-clock time.
     final cooledDown = DateTime.now().add(const Duration(seconds: 1));
     await _pumpUntil(tester, () => DateTime.now().isAfter(cooledDown));
-    await tester.longPress(_bubble('never confirmed'));
+    await _longPressBubble(tester, 'never confirmed');
     await _settle(tester);
     await tester.tap(find.text(_l10n.chat_resend));
     await _pumpUntil(tester, () => allFailed(2));
@@ -103,6 +103,12 @@ Finder _bubble(String text) => find.ancestor(
   of: find.textContaining(text, findRichText: true).first,
   matching: find.byType(MessageBubbleFrame),
 );
+
+/// The composer overlays the bottom of the last bubble, so press near its top.
+Future<void> _longPressBubble(WidgetTester tester, String text) async {
+  final rect = tester.getRect(_bubble(text));
+  await tester.longPressAt(Offset(rect.center.dx, rect.top + 8));
+}
 
 /// Pumps until [done]. The connector waits up to 3 s of wall-clock time for
 /// the radio to be quiet before it sends, so fake time alone is not enough.
