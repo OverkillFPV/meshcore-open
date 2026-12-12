@@ -7,11 +7,11 @@ import '../utils/app_logger.dart';
   Uint8List payload,
 ) {
   final buffer = BufferReader(payload);
-  if (payload.length < 8) {
+  if (payload.length < 4) {
     return (neighborCount: 0, page: const []);
   }
   try {
-    buffer.skipBytes(4); // sender timestamp/tag
+    // PUSH_CODE_BINARY_RESPONSE already strips the repeater's 4-byte reply tag.
     final neighborCount = buffer.readUInt16LE();
     final resultsCount = buffer.readUInt16LE();
     return (

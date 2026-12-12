@@ -4,14 +4,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:meshcore_open/services/neighbors_parser.dart';
 
 Uint8List _neighborsPayload({
-  required int senderTag,
   required int neighborCount,
   required List<({List<int> key, int lastHeard, int snrQuarterDb})> results,
 }) {
   final data = BytesBuilder();
-  final tag = ByteData(4)..setUint32(0, senderTag, Endian.little);
-  data.add(tag.buffer.asUint8List());
-
   final counts = ByteData(4)
     ..setUint16(0, neighborCount, Endian.little)
     ..setUint16(2, results.length, Endian.little);
@@ -30,9 +26,8 @@ Uint8List _neighborsPayload({
 
 void main() {
   group('parseNeighborsPayload', () {
-    test('skips the sender timestamp/tag prefix', () {
+    test('parses the companion-stripped firmware header', () {
       final payload = _neighborsPayload(
-        senderTag: 0x11223344,
         neighborCount: 2,
         results: const [
           (key: [0xAA, 0xBB, 0xCC, 0xDD], lastHeard: 1234, snrQuarterDb: -12),
@@ -52,7 +47,7 @@ void main() {
     });
 
     test('rejects frames without the firmware header', () {
-      final parsed = parseNeighborsPayload(Uint8List(7));
+      final parsed = parseNeighborsPayload(Uint8List(3));
 
       expect(parsed.neighborCount, 0);
       expect(parsed.page, isEmpty);
