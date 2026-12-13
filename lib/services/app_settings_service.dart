@@ -39,7 +39,8 @@ class AppSettingsService extends ChangeNotifier {
   String batteryChemistryForDevice(String deviceId) {
     final stored = _settings.batteryChemistryByDeviceId[deviceId];
     if (stored == 'liion') return 'nmc';
-    return stored ?? 'nmc';
+    if (stored == 'lipo_curve') return 'lipo';
+    return stored ?? 'lipo';
   }
 
   int? batteryFullMvForDevice(String deviceId) =>
@@ -61,7 +62,8 @@ class AppSettingsService extends ChangeNotifier {
   String batteryChemistryForRepeater(String repeaterPubKeyHex) {
     final stored = _settings.batteryChemistryByRepeaterId[repeaterPubKeyHex];
     if (stored == 'liion') return 'nmc';
-    return stored ?? 'nmc';
+    if (stored == 'lipo_curve') return 'lipo';
+    return stored ?? 'lipo';
   }
 
   Future<void> loadSettings() async {

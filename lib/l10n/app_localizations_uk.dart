@@ -8925,6 +8925,9 @@ class AppLocalizationsUk extends AppLocalizations {
   String get chatCompression_off => 'Вимк.';
 
   @override
+  String get chatCompression_smaz2 => 'SMAZ2';
+
+  @override
   String get chatCompression_smaz => 'SMAZ';
 
   @override
@@ -8937,6 +8940,10 @@ class AppLocalizationsUk extends AppLocalizations {
   @override
   String get chatCompression_offDescription =>
       'Без стиснення. Текст надсилається точно так, як набрано. Його прочитає будь-який застосунок. Байти не економляться.';
+
+  @override
+  String get chatCompression_smaz2Description =>
+      'Newer English codec. Used only when the message gets shorter. Apps without SMAZ2 show \"s2:…\" instead of your text.';
 
   @override
   String get chatCompression_smazDescription =>
@@ -8959,6 +8966,9 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get messageMeta_smazCompressed => 'Стиснуто SMAZ';
+
+  @override
+  String get messageMeta_smaz2Compressed => 'SMAZ2 compressed';
 
   @override
   String get addContact_title => 'Додати контакт';
@@ -9708,9 +9718,6 @@ class AppLocalizationsUk extends AppLocalizations {
   @override
   String get shareContact_info =>
       'Щоб спілкуватися з кимось напряму, ви обоє маєте бути в контактах одне одного.';
-
-  @override
-  String get appSettings_batteryLipoCurve => 'LiPo (крива розряду)';
 
   @override
   String get appSettings_batteryFullReference =>

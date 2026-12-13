@@ -77,7 +77,7 @@ the app never silently switches between AEIC and MCOimg.
 A message is only treated as an image when the **entire** message is a valid
 token. Captions, links, extra words, surrounding whitespace or invalid Base91
 leave the message as ordinary text. The encoded text is opaque: it is never
-re-compressed (SMAZ), transliterated (Cyr2Lat), translated or linkified, and the
+re-compressed (SMAZ2/SMAZ), transliterated (Cyr2Lat), translated or linkified, and the
 same rule applies to every retry of one logical send.
 
 ### Single-packet budgeting

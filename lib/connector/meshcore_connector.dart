@@ -24,6 +24,7 @@ import '../models/chat_compression_mode.dart';
 import '../models/bookmarked_message.dart';
 import '../models/companion_radio_stats.dart';
 import '../models/contact.dart';
+import '../models/message_compression_type.dart';
 import '../models/message_filter.dart';
 import '../models/message.dart';
 import '../models/path_selection.dart';
@@ -34,6 +35,7 @@ import '../helpers/channel_resend_coverage.dart';
 import '../helpers/cyr2lat.dart';
 import '../helpers/raw_rx_packet_decoder.dart' show destPrefixSize;
 import '../helpers/smaz.dart';
+import '../helpers/smaz2.dart';
 import '../services/app_debug_log_service.dart';
 import '../services/ble_debug_log_service.dart';
 import '../services/linux_ble_error_classifier.dart';
@@ -676,6 +678,7 @@ class MeshCoreConnector extends ChangeNotifier {
   int _offlineLoadGeneration = 0;
   List<Channel> _cachedChannels = [];
   final Map<int, bool> _channelSmazEnabled = {};
+  final Map<int, bool> _channelSmaz2Enabled = {};
   final Map<int, bool> _channelCyr2LatEnabled = {};
   final Map<int, bool?> _channelUrlImagesEnabled = {};
   final Map<int, String?> _channelCyr2LatProfileId = {};
@@ -686,6 +689,7 @@ class MeshCoreConnector extends ChangeNotifier {
   String? _defaultFloodScopeName;
   Uint8List? _defaultFloodScopeKey;
   final Map<String, bool> _contactSmazEnabled = {};
+  final Map<String, bool> _contactSmaz2Enabled = {};
   final Map<String, bool> _contactCyr2LatEnabled = {};
   final Map<String, bool?> _contactUrlImagesEnabled = {};
   final Map<String, String?> _contactCyr2LatProfileId = {};
@@ -1205,7 +1209,7 @@ class MeshCoreConnector extends ChangeNotifier {
 
   String _batteryChemistryForDevice() {
     final deviceId = batteryDeviceKey;
-    if (deviceId == null || _appSettingsService == null) return 'nmc';
+    if (deviceId == null || _appSettingsService == null) return 'lipo';
     return _appSettingsService!.batteryChemistryForDevice(deviceId);
   }
 
@@ -2051,8 +2055,16 @@ class MeshCoreConnector extends ChangeNotifier {
     return _channelSmazEnabled[channelIndex] ?? false;
   }
 
+  bool isChannelSmaz2Enabled(int channelIndex) {
+    return _channelSmaz2Enabled[channelIndex] ?? false;
+  }
+
   bool isContactSmazEnabled(String contactKeyHex) {
     return _contactSmazEnabled[contactKeyHex] ?? false;
+  }
+
+  bool isContactSmaz2Enabled(String contactKeyHex) {
+    return _contactSmaz2Enabled[contactKeyHex] ?? false;
   }
 
   bool _lastShowLinkImagesByDefault = false;
@@ -2430,6 +2442,9 @@ class MeshCoreConnector extends ChangeNotifier {
   }
 
   ChatCompressionMode channelCompressionMode(int channelIndex) {
+    if (isChannelSmaz2Enabled(channelIndex)) {
+      return ChatCompressionMode.smaz2;
+    }
     if (isChannelSmazEnabled(channelIndex)) return ChatCompressionMode.smaz;
     if (isChannelCyr2LatEnabled(channelIndex)) {
       return ChatCompressionMode.cyr2lat;
@@ -2439,6 +2454,10 @@ class MeshCoreConnector extends ChangeNotifier {
 
   ChatCompressionMode contactCompressionMode(String contactKeyHex) {
     _ensureContactSmazSettingLoaded(contactKeyHex);
+    _ensureContactSmaz2SettingLoaded(contactKeyHex);
+    if (isContactSmaz2Enabled(contactKeyHex)) {
+      return ChatCompressionMode.smaz2;
+    }
     if (isContactSmazEnabled(contactKeyHex)) return ChatCompressionMode.smaz;
     if (isContactCyr2LatEnabled(contactKeyHex)) {
       return ChatCompressionMode.cyr2lat;
@@ -2477,6 +2496,13 @@ class MeshCoreConnector extends ChangeNotifier {
         }
       }
 
+      Future<void> writeSmaz2(bool on) async {
+        await _channelSettingsStore.saveSmaz2Enabled(channelId, on);
+        for (final slot in slots) {
+          _channelSmaz2Enabled[slot] = on;
+        }
+      }
+
       Future<void> writeCyr2Lat(bool on) async {
         await _channelSettingsStore.saveCyr2LatEnabled(channelId, on);
         for (final slot in slots) {
@@ -2486,8 +2512,10 @@ class MeshCoreConnector extends ChangeNotifier {
 
       try {
         if (mode != ChatCompressionMode.smaz) await writeSmaz(false);
+        if (mode != ChatCompressionMode.smaz2) await writeSmaz2(false);
         if (mode != ChatCompressionMode.cyr2lat) await writeCyr2Lat(false);
         if (mode == ChatCompressionMode.smaz) await writeSmaz(true);
+        if (mode == ChatCompressionMode.smaz2) await writeSmaz2(true);
         if (mode == ChatCompressionMode.cyr2lat) await writeCyr2Lat(true);
       } finally {
         notifyListeners();
@@ -2506,6 +2534,11 @@ class MeshCoreConnector extends ChangeNotifier {
         _contactSmazEnabled[contactKeyHex] = on;
       }
 
+      Future<void> writeSmaz2(bool on) async {
+        await _contactSettingsStore.saveSmaz2Enabled(contactKeyHex, on);
+        _contactSmaz2Enabled[contactKeyHex] = on;
+      }
+
       Future<void> writeCyr2Lat(bool on) async {
         await _contactSettingsStore.saveCyr2LatEnabled(contactKeyHex, on);
         _contactCyr2LatEnabled[contactKeyHex] = on;
@@ -2513,8 +2546,10 @@ class MeshCoreConnector extends ChangeNotifier {
 
       try {
         if (mode != ChatCompressionMode.smaz) await writeSmaz(false);
+        if (mode != ChatCompressionMode.smaz2) await writeSmaz2(false);
         if (mode != ChatCompressionMode.cyr2lat) await writeCyr2Lat(false);
         if (mode == ChatCompressionMode.smaz) await writeSmaz(true);
+        if (mode == ChatCompressionMode.smaz2) await writeSmaz2(true);
         if (mode == ChatCompressionMode.cyr2lat) await writeCyr2Lat(true);
       } finally {
         notifyListeners();
@@ -2852,6 +2887,7 @@ class MeshCoreConnector extends ChangeNotifier {
   /// Reloads the persisted settings of every channel in the slot map.
   Future<void> loadChannelSettings() async {
     _channelSmazEnabled.clear();
+    _channelSmaz2Enabled.clear();
     _channelCyr2LatEnabled.clear();
     _channelUrlImagesEnabled.clear();
     _channelCyr2LatProfileId.clear();
@@ -2866,6 +2902,9 @@ class MeshCoreConnector extends ChangeNotifier {
     final channelId = _slotChannelIds[slot];
     if (channelId == null) return;
     _channelSmazEnabled[slot] = await _channelSettingsStore.loadSmazEnabled(
+      channelId,
+    );
+    _channelSmaz2Enabled[slot] = await _channelSettingsStore.loadSmaz2Enabled(
       channelId,
     );
     _channelCyr2LatEnabled[slot] = await _channelSettingsStore
@@ -5785,6 +5824,7 @@ class MeshCoreConnector extends ChangeNotifier {
         translatedLanguageCode: translatedLanguageCode,
         translationModelId: translationModelId,
         isSmazCompressed: prepared.isSmazCompressed,
+        compressionType: prepared.compressionType,
       );
     } else {
       // Fallback to old behavior if retry service not initialized
@@ -5798,6 +5838,7 @@ class MeshCoreConnector extends ChangeNotifier {
         translatedLanguageCode: translatedLanguageCode,
         translationModelId: translationModelId,
         isSmazCompressed: prepared.isSmazCompressed,
+        compressionType: prepared.compressionType,
       );
       _addMessage(contact.publicKeyHex, message); // recipient as "sender"
       notifyListeners();
@@ -6340,6 +6381,7 @@ class MeshCoreConnector extends ChangeNotifier {
       region: sendRegion,
       replyTo: replyTo,
       isSmazCompressed: prepared.isSmazCompressed,
+      compressionType: prepared.compressionType,
     );
     _addChannelMessage(channel.index, message);
     _pendingChannelSentQueue.add(message.messageId);
@@ -8328,6 +8370,7 @@ class MeshCoreConnector extends ChangeNotifier {
     _processedChannelReactions.remove(slot);
     _pendingChannelReactions.remove(slot);
     _channelSmazEnabled.remove(slot);
+    _channelSmaz2Enabled.remove(slot);
     _channelCyr2LatEnabled.remove(slot);
     _channelUrlImagesEnabled.remove(slot);
     _channelCyr2LatProfileId.remove(slot);
@@ -9829,7 +9872,10 @@ class MeshCoreConnector extends ChangeNotifier {
         return null;
       }
       final smazDecoded = isCli ? null : Smaz.tryDecodePrefixed(msgText);
-      final decodedText = smazDecoded ?? msgText;
+      final smaz2Decoded = isCli
+          ? null
+          : (smazDecoded ?? Smaz2.tryDecodePrefixed(msgText));
+      final decodedText = smaz2Decoded ?? msgText;
 
       final contact = _contacts.cast<Contact?>().firstWhere(
         (c) => c != null && _matchesPrefix(c.publicKey, senderPrefix),
@@ -9850,7 +9896,11 @@ class MeshCoreConnector extends ChangeNotifier {
         receivedLive: live,
         isOutgoing: false,
         isCli: isCli,
-        isSmazCompressed: smazDecoded != null,
+        compressionType: smazDecoded != null
+            ? MessageCompressionType.smaz
+            : (smaz2Decoded != null
+                  ? MessageCompressionType.smaz2
+                  : MessageCompressionType.none),
         status: MessageStatus.delivered,
         pathLength: pathLength == 0xFF ? null : (pathLength & 0x3F),
         pathBytes: Uint8List(0),
@@ -9891,6 +9941,15 @@ class MeshCoreConnector extends ChangeNotifier {
     _contactSettingsStore.loadSmazEnabled(contactKeyHex).then((enabled) {
       if (_contactSmazEnabled.containsKey(contactKeyHex)) return;
       _contactSmazEnabled[contactKeyHex] = enabled;
+      notifyListeners();
+    });
+  }
+
+  void _ensureContactSmaz2SettingLoaded(String contactKeyHex) {
+    if (_contactSmaz2Enabled.containsKey(contactKeyHex)) return;
+    _contactSettingsStore.loadSmaz2Enabled(contactKeyHex).then((enabled) {
+      if (_contactSmaz2Enabled.containsKey(contactKeyHex)) return;
+      _contactSmaz2Enabled[contactKeyHex] = enabled;
       notifyListeners();
     });
   }
@@ -9984,23 +10043,36 @@ class MeshCoreConnector extends ChangeNotifier {
   String prepareContactOutboundText(Contact contact, String text) =>
       prepareContactOutbound(contact, text).text;
 
-  ({String text, bool isSmazCompressed}) prepareContactOutbound(
-    Contact contact,
-    String text,
-  ) {
+  ({String text, bool isSmazCompressed, MessageCompressionType compressionType})
+  prepareContactOutbound(Contact contact, String text) {
     final trimmed = text.trim();
     final isStructuredPayload =
         trimmed.startsWith('g:') ||
         trimmed.startsWith('m:') ||
         trimmed.startsWith('V1|') ||
         // MCOimg text tokens are opaque Base91 and must reach the radio byte
-        // for byte; SMAZ/Cyr2Lat would corrupt them.
+        // for byte; SMAZ/SMAZ2/Cyr2Lat would corrupt them.
         trimmed.startsWith('im3:') ||
         trimmed.startsWith('im4:');
     if (!isStructuredPayload) {
-      if (isContactSmazEnabled(contact.publicKeyHex)) {
+      if (isContactSmaz2Enabled(contact.publicKeyHex)) {
+        final encoded = Smaz2.encodeIfSmaller(text);
+        return (
+          text: encoded,
+          isSmazCompressed: encoded != text,
+          compressionType: encoded == text
+              ? MessageCompressionType.none
+              : MessageCompressionType.smaz2,
+        );
+      } else if (isContactSmazEnabled(contact.publicKeyHex)) {
         final encoded = Smaz.encodeIfSmaller(text);
-        return (text: encoded, isSmazCompressed: encoded != text);
+        return (
+          text: encoded,
+          isSmazCompressed: encoded != text,
+          compressionType: encoded == text
+              ? MessageCompressionType.none
+              : MessageCompressionType.smaz,
+        );
       } else if (isContactCyr2LatEnabled(contact.publicKeyHex)) {
         final profileId = getContactCyr2LatProfileId(contact.publicKeyHex);
         final profile = profileId != null && _appSettingsService != null
@@ -10016,31 +10088,52 @@ class MeshCoreConnector extends ChangeNotifier {
             Cyr2Lat.setCharMap(globalProfile.charMap);
           }
         }
-        return (text: Cyr2Lat.encode(text), isSmazCompressed: false);
+        return (
+          text: Cyr2Lat.encode(text),
+          isSmazCompressed: false,
+          compressionType: MessageCompressionType.none,
+        );
       }
     }
-    return (text: text, isSmazCompressed: false);
+    return (
+      text: text,
+      isSmazCompressed: false,
+      compressionType: MessageCompressionType.none,
+    );
   }
 
   String prepareChannelOutboundText(int channelIndex, String text) =>
       prepareChannelOutbound(channelIndex, text).text;
 
-  ({String text, bool isSmazCompressed}) prepareChannelOutbound(
-    int channelIndex,
-    String text,
-  ) {
+  ({String text, bool isSmazCompressed, MessageCompressionType compressionType})
+  prepareChannelOutbound(int channelIndex, String text) {
     final trimmed = text.trim();
     final isStructuredPayload =
         trimmed.startsWith('g:') ||
         trimmed.startsWith('m:') ||
         // MCOimg text tokens are opaque Base91 and must reach the radio byte
-        // for byte; SMAZ/Cyr2Lat would corrupt them.
+        // for byte; SMAZ/SMAZ2/Cyr2Lat would corrupt them.
         trimmed.startsWith('im3:') ||
         trimmed.startsWith('im4:');
     if (!isStructuredPayload) {
-      if (isChannelSmazEnabled(channelIndex)) {
+      if (isChannelSmaz2Enabled(channelIndex)) {
+        final encoded = Smaz2.encodeIfSmaller(text);
+        return (
+          text: encoded,
+          isSmazCompressed: encoded != text,
+          compressionType: encoded == text
+              ? MessageCompressionType.none
+              : MessageCompressionType.smaz2,
+        );
+      } else if (isChannelSmazEnabled(channelIndex)) {
         final encoded = Smaz.encodeIfSmaller(text);
-        return (text: encoded, isSmazCompressed: encoded != text);
+        return (
+          text: encoded,
+          isSmazCompressed: encoded != text,
+          compressionType: encoded == text
+              ? MessageCompressionType.none
+              : MessageCompressionType.smaz,
+        );
       } else if (isChannelCyr2LatEnabled(channelIndex)) {
         final profileId = getChannelCyr2LatProfileId(channelIndex);
         final profile = profileId != null && _appSettingsService != null
@@ -10056,10 +10149,18 @@ class MeshCoreConnector extends ChangeNotifier {
             Cyr2Lat.setCharMap(globalProfile.charMap);
           }
         }
-        return (text: Cyr2Lat.encode(text), isSmazCompressed: false);
+        return (
+          text: Cyr2Lat.encode(text),
+          isSmazCompressed: false,
+          compressionType: MessageCompressionType.none,
+        );
       }
     }
-    return (text: text, isSmazCompressed: false);
+    return (
+      text: text,
+      isSmazCompressed: false,
+      compressionType: MessageCompressionType.none,
+    );
   }
 
   // Falls back to the cached channel list, which stays populated while a
@@ -10333,7 +10434,9 @@ class MeshCoreConnector extends ChangeNotifier {
           final text = decrypted.readCString();
           final parsed = _splitSenderText(text);
           final smazDecoded = Smaz.tryDecodePrefixed(parsed.text);
-          final decodedText = smazDecoded ?? parsed.text;
+          final smaz2Decoded =
+              smazDecoded ?? Smaz2.tryDecodePrefixed(parsed.text);
+          final decodedText = smaz2Decoded ?? parsed.text;
           if (_shouldDropSelfChannelMessage(
             parsed.senderName,
             packet.pathBytes,
@@ -10364,7 +10467,11 @@ class MeshCoreConnector extends ChangeNotifier {
             receivedAt: DateTime.now(),
             receivedLive: true,
             isOutgoing: false,
-            isSmazCompressed: smazDecoded != null,
+            compressionType: smazDecoded != null
+                ? MessageCompressionType.smaz
+                : (smaz2Decoded != null
+                      ? MessageCompressionType.smaz2
+                      : MessageCompressionType.none),
             status: ChannelMessageStatus.sent,
             pathLength: packet.isFlood ? packet.hopCount : 0,
             pathHashWidth: packet.pathHashWidth,

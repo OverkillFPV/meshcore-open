@@ -4236,7 +4236,6 @@
   "deviceInfo_locationNotSet": "Não definida",
   "deviceInfo_forDaysOnly": "{days, plural, =1{1 dia} other{{days} dias}}",
   "contacts_clipboardReadFailed": "Não foi possível ler a Área de Transferência. Permita o acesso à Área de Transferência no navegador e tente novamente.",
-  "appSettings_batteryLipoCurve": "LiPo (curva de descarga)",
   "appSettings_batteryFullReference": "Referência de carga completa",
   "appSettings_batteryFullReferenceUnset": "Não definido, as leituras são usadas como recebidas",
   "appSettings_batteryFullReferenceValue": "{millivolts} mV equivale a 100%",

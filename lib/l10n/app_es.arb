@@ -4370,7 +4370,6 @@
   "deviceInfo_locationNotSet": "No definida",
   "deviceInfo_forDaysOnly": "{days, plural, one{{days} día} other{{days} días}}",
   "contacts_clipboardReadFailed": "No se pudo leer el portapapeles. Permite el acceso al portapapeles en el navegador y vuelve a intentarlo.",
-  "appSettings_batteryLipoCurve": "LiPo (curva de descarga)",
   "appSettings_batteryFullReference": "Referencia de carga completa",
   "appSettings_batteryFullReferenceUnset": "Sin definir, las lecturas se usan tal como llegan",
   "appSettings_batteryFullReferenceValue": "{millivolts} mV equivalen al 100 %",

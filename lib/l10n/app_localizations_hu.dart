@@ -8843,6 +8843,9 @@ class AppLocalizationsHu extends AppLocalizations {
   String get chatCompression_off => 'Ki';
 
   @override
+  String get chatCompression_smaz2 => 'SMAZ2';
+
+  @override
   String get chatCompression_smaz => 'SMAZ';
 
   @override
@@ -8855,6 +8858,10 @@ class AppLocalizationsHu extends AppLocalizations {
   @override
   String get chatCompression_offDescription =>
       'Nincs tömörítés. A szöveg pontosan úgy megy el, ahogy beírta. Minden alkalmazás el tudja olvasni. Nem takarít meg bájtokat.';
+
+  @override
+  String get chatCompression_smaz2Description =>
+      'Newer English codec. Used only when the message gets shorter. Apps without SMAZ2 show \"s2:…\" instead of your text.';
 
   @override
   String get chatCompression_smazDescription =>
@@ -8877,6 +8884,9 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get messageMeta_smazCompressed => 'SMAZ-szal tömörítve';
+
+  @override
+  String get messageMeta_smaz2Compressed => 'SMAZ2 compressed';
 
   @override
   String get addContact_title => 'Kapcsolat hozzáadása';
@@ -9619,9 +9629,6 @@ class AppLocalizationsHu extends AppLocalizations {
   @override
   String get shareContact_info =>
       'A közvetlen csevegéshez mindkét félnek szerepelnie kell a másik kapcsolatai között.';
-
-  @override
-  String get appSettings_batteryLipoCurve => 'LiPo (kisütési görbe)';
 
   @override
   String get appSettings_batteryFullReference =>

@@ -140,7 +140,7 @@ Individual channels can be muted from the **Notifications** item in the channel 
 - **Jump to Oldest Unread**: When opening a chat, scrolls to the oldest unread message instead of the newest
 - **Enable Message Tracing**: Shows path trace overlays and extra metadata on messages
 - **Region next to hop count** (default off): Shows a channel message's region chip on the same line as its hop count instead of below it
-- **Compression indicator** (default off): Shows an icon on direct and channel messages that were compressed with SMAZ
+- **Compression indicator** (default off): Shows an icon on direct and channel messages that were compressed with SMAZ2 or SMAZ
 - **Message latency** (default on): Shows how long a received channel message took to arrive, next to its hop count
 - **Signal strength** (default on): Shows the RSSI (dBm) and SNR (dB) a message was received with, coloured by quality (green/amber/red)
 - **Path byte mode** (default on): Shows the routing hash byte width (`1B`/`2B`/`3B`) next to a channel message's hop count and on the path trace map's hop panel
@@ -169,8 +169,8 @@ If both direct and flood attempts are 0, the message is still sent once on the c
 - **Reset repeater and room settings to defaults**: Restores the controls in this section. Choices saved on individual repeaters are left alone
 
 ### Battery
-- **Battery Chemistry**: NMC / LiFePO4 / LiPo / LiPo HV / LiPo (discharge curve) (per device, used to calibrate percentage from voltage). The first four map voltage to percentage on a straight line; LiPo (discharge curve) follows a typical single-cell LiPo discharge table, so mid-range readings are not overstated
-- **Full Charge Reference** (per device, shown while connected): Use current reading stores the voltage the radio reports as 100%. Take it right after a full charge with the charger unplugged; many boards read a full cell a few percent low. Readings are then scaled so that value counts as full, for any chemistry. Clear asks for confirmation, since a new reference needs another full charge. While charging, readings above the reference show 100%
+- **Battery Chemistry**: LiPo (default) / NMC / LiFePO4 / LiPo HV / Lead acid / NiMH / LTO (per device, used to calibrate percentage from voltage). Each chemistry follows a typical single-cell discharge table, so mid-range readings are not overstated. Pack voltages are divided into cells before the table is applied, so a 12.6 V lead-acid pack reads as six cells at 2.10 V each (93%), not as a single cell at 100%
+- **Full Charge Reference** (per device, shown while connected): Use current reading stores the voltage the radio reports as 100%. Take it right after a full charge with the charger unplugged; many boards read a full cell a few percent low. Readings are then scaled so that value counts as full, for any chemistry, at the same scale as the reading (cell or pack). Clear asks for confirmation, since a new reference needs another full charge. While charging, readings above the reference show 100%
 
 ### Map Display
 - **Show Repeaters**: Toggle repeater markers on map
@@ -212,7 +212,7 @@ Save the settings before sharing. The upload action is shown in the chat compose
 The image message controls are at the end of App Settings → Image messages, below the image link settings, and are not shown on web ([why](image-messages.md#not-in-the-web-app)). Turn on **Enable image messages** first; **Process images automatically** and the image model row then appear. That row is the same model list used for translation: name, size, status (not downloaded, downloading with progress, ready, or couldn't download), and one action (download, cancel, or remove). A finished install is marked Active. Automatic processing reconstructs every image as it arrives and uses about 2 GB of memory for a second each time; leave it off to reconstruct with a tap. See [Image Messages](image-messages.md) for firmware, native-runtime, storage, and memory requirements.
 
 ### Cyrillic-to-Latin (Cyr2Lat)
-Controls character substitution profiles used to render Cyrillic text in Latin characters. A dropdown selects the active profile; Add, Edit, and Delete buttons manage the profile list (the last remaining profile cannot be deleted). Each profile stores a JSON character map. The active profile is the default; each chat can pick its own in its **Compression** strip (see [Compression](additional-features.md#compression-smaz-and-cyr2lat)).
+Controls character substitution profiles used to render Cyrillic text in Latin characters. A dropdown selects the active profile; Add, Edit, and Delete buttons manage the profile list (the last remaining profile cannot be deleted). Each profile stores a JSON character map. The active profile is the default; each chat can pick its own in its **Compression** strip (see [Compression](additional-features.md#compression-smaz-smaz2-and-cyr2lat)).
 
 ### Debug
 - **App Debug Logging**: Enable the in-app debug log

@@ -5,10 +5,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:meshcore_open/connector/meshcore_connector.dart';
 import 'package:meshcore_open/connector/meshcore_protocol.dart';
 import 'package:meshcore_open/helpers/smaz.dart';
+import 'package:meshcore_open/helpers/smaz2.dart';
 import 'package:meshcore_open/models/app_settings.dart';
 import 'package:meshcore_open/models/channel_message.dart';
 import 'package:meshcore_open/models/chat_compression_mode.dart';
 import 'package:meshcore_open/models/message.dart';
+import 'package:meshcore_open/models/message_compression_type.dart';
 import 'package:meshcore_open/review_mode/review_frames.dart';
 import 'package:meshcore_open/review_mode/review_radio.dart';
 import 'package:meshcore_open/services/app_settings_service.dart';
@@ -120,6 +122,30 @@ void main() {
     });
 
     test(
+      'Message.fromFrame decodes SMAZ2 and records the compression type',
+      () {
+        final sender = Uint8List.fromList(List.generate(32, (i) => i + 1));
+        final encoded = Smaz2.encodeIfSmaller(_compressibleText);
+        expect(encoded, startsWith('s2:'));
+
+        final compressedMsg = Message.fromFrame(
+          _legacyDmFrame(sender, encoded, 1700000000),
+          Uint8List(32),
+        )!;
+        expect(compressedMsg.text, _compressibleText);
+        expect(compressedMsg.isSmazCompressed, isTrue);
+        expect(
+          compressedMsg.compressionType,
+          MessageCompressionType.smaz2,
+        );
+        expect(
+          compressedMsg.copyWith(retryCount: 1).compressionType,
+          MessageCompressionType.smaz2,
+        );
+      },
+    );
+
+    test(
       'MessageStore persists flag and defaults legacy rows to false',
       () async {
         final store = MessageStore()..setPublicKeyHex = _deviceScope;
@@ -129,13 +155,23 @@ void main() {
           _compressibleText,
           isSmazCompressed: true,
         );
+        final smaz2 = Message.outgoing(
+          key,
+          _compressibleText,
+          compressionType: MessageCompressionType.smaz2,
+          isSmazCompressed: true,
+        );
         final plain = Message.outgoing(key, 'hi', isSmazCompressed: false);
 
-        await store.saveMessages(_contactHex, [compressed, plain]);
+        await store.saveMessages(_contactHex, [compressed, smaz2, plain]);
         final loaded = await store.loadMessages(_contactHex);
-        expect(loaded, hasLength(2));
+        expect(loaded, hasLength(3));
         expect(loaded[0].isSmazCompressed, isTrue);
-        expect(loaded[1].isSmazCompressed, isFalse);
+        expect(loaded[0].compressionType, MessageCompressionType.smaz);
+        expect(loaded[1].isSmazCompressed, isTrue);
+        expect(loaded[1].compressionType, MessageCompressionType.smaz2);
+        expect(loaded[2].isSmazCompressed, isFalse);
+        expect(loaded[2].compressionType, MessageCompressionType.none);
 
         // Legacy persisted message without `isSmazCompressed` key defaults to false.
         await HistoryStore.instance.setString(
@@ -197,6 +233,26 @@ void main() {
     });
 
     test(
+      'ChannelMessage.fromFrame decodes SMAZ2 and records the compression type',
+      () {
+        final encoded = Smaz2.encodeIfSmaller(_compressibleText);
+        expect(encoded, startsWith('s2:'));
+
+        final compressed = ChannelMessage.fromFrame(
+          ReviewFrames.channelMessage(
+            channelIndex: 0,
+            sender: 'Maya',
+            message: encoded,
+            timestampSecs: 1700000000,
+          ),
+        )!;
+        expect(compressed.text, _compressibleText);
+        expect(compressed.isSmazCompressed, isTrue);
+        expect(compressed.compressionType, MessageCompressionType.smaz2);
+      },
+    );
+
+    test(
       'ChannelMessageStore persists flag and defaults legacy rows to false',
       () async {
         final store = ChannelMessageStore()..setPublicKeyHex = _deviceScope;
@@ -206,6 +262,13 @@ void main() {
           0,
           isSmazCompressed: true,
         );
+        final smaz2 = ChannelMessage.outgoing(
+          _compressibleText,
+          'Me',
+          0,
+          compressionType: MessageCompressionType.smaz2,
+          isSmazCompressed: true,
+        );
         final plain = ChannelMessage.outgoing(
           'short',
           'Me',
@@ -213,11 +276,15 @@ void main() {
           isSmazCompressed: false,
         );
 
-        await store.saveChannelMessages(_channelId, [compressed, plain]);
+        await store.saveChannelMessages(_channelId, [compressed, smaz2, plain]);
         final loaded = await store.loadChannelMessages(_channelId);
-        expect(loaded, hasLength(2));
+        expect(loaded, hasLength(3));
         expect(loaded[0].isSmazCompressed, isTrue);
-        expect(loaded[1].isSmazCompressed, isFalse);
+        expect(loaded[0].compressionType, MessageCompressionType.smaz);
+        expect(loaded[1].isSmazCompressed, isTrue);
+        expect(loaded[1].compressionType, MessageCompressionType.smaz2);
+        expect(loaded[2].isSmazCompressed, isFalse);
+        expect(loaded[2].compressionType, MessageCompressionType.none);
 
         await HistoryStore.instance.setString(
           '${store.keyFor}_$_channelId',
@@ -241,7 +308,7 @@ void main() {
     );
   });
 
-  group('MeshCoreConnector SMAZ tracking', () {
+  group('MeshCoreConnector compression tracking', () {
     late MeshCoreConnector connector;
     late MessageRetryService retryService;
     late ReviewRadio radio;
@@ -280,27 +347,34 @@ void main() {
     });
 
     test(
-      'records isSmazCompressed on outgoing DM and channel messages',
+      'records the compression type on outgoing DM and channel messages',
       () async {
         final contact = connector.contacts.first;
         final channel = connector.channels.first;
 
-        // Mode off: not SMAZ compressed.
+        // Mode off: not compressed.
         await connector.setContactCompressionMode(
           contact.publicKeyHex,
           ChatCompressionMode.off,
         );
         await connector.sendMessage(contact, _compressibleText);
 
-        // Mode SMAZ: compressible text sets flag, tiny uncompressible text does not.
+        // Mode SMAZ2: compressible text sets type, tiny text does not.
+        await connector.setContactCompressionMode(
+          contact.publicKeyHex,
+          ChatCompressionMode.smaz2,
+        );
+        await connector.sendMessage(contact, _compressibleText);
+        await connector.sendMessage(contact, 'ok');
+
+        // Mode SMAZ: legacy type is recorded.
         await connector.setContactCompressionMode(
           contact.publicKeyHex,
           ChatCompressionMode.smaz,
         );
         await connector.sendMessage(contact, _compressibleText);
-        await connector.sendMessage(contact, 'ok');
 
-        // Mode Cyr2Lat: not SMAZ compressed.
+        // Mode Cyr2Lat: not compression.
         await connector.setContactCompressionMode(
           contact.publicKeyHex,
           ChatCompressionMode.cyr2lat,
@@ -308,11 +382,12 @@ void main() {
         await connector.sendMessage(contact, 'Привет мир');
 
         final dmMessages = connector.getMessages(contact);
-        final recentDms = dmMessages.sublist(dmMessages.length - 4);
-        expect(recentDms[0].isSmazCompressed, isFalse);
-        expect(recentDms[1].isSmazCompressed, isTrue);
-        expect(recentDms[2].isSmazCompressed, isFalse);
-        expect(recentDms[3].isSmazCompressed, isFalse);
+        final recentDms = dmMessages.sublist(dmMessages.length - 5);
+        expect(recentDms[0].compressionType, MessageCompressionType.none);
+        expect(recentDms[1].compressionType, MessageCompressionType.smaz2);
+        expect(recentDms[2].compressionType, MessageCompressionType.none);
+        expect(recentDms[3].compressionType, MessageCompressionType.smaz);
+        expect(recentDms[4].compressionType, MessageCompressionType.none);
 
         // Channel outgoing messages.
         await connector.setChannelCompressionMode(
@@ -323,10 +398,16 @@ void main() {
 
         await connector.setChannelCompressionMode(
           channel.index,
-          ChatCompressionMode.smaz,
+          ChatCompressionMode.smaz2,
         );
         await connector.sendChannelMessage(channel, _compressibleText);
         await connector.sendChannelMessage(channel, 'ok');
+
+        await connector.setChannelCompressionMode(
+          channel.index,
+          ChatCompressionMode.smaz,
+        );
+        await connector.sendChannelMessage(channel, _compressibleText);
 
         await connector.setChannelCompressionMode(
           channel.index,
@@ -335,11 +416,12 @@ void main() {
         await connector.sendChannelMessage(channel, 'Привет мир');
 
         final chMessages = connector.getChannelMessages(channel);
-        final recentCh = chMessages.sublist(chMessages.length - 4);
-        expect(recentCh[0].isSmazCompressed, isFalse);
-        expect(recentCh[1].isSmazCompressed, isTrue);
-        expect(recentCh[2].isSmazCompressed, isFalse);
-        expect(recentCh[3].isSmazCompressed, isFalse);
+        final recentCh = chMessages.sublist(chMessages.length - 5);
+        expect(recentCh[0].compressionType, MessageCompressionType.none);
+        expect(recentCh[1].compressionType, MessageCompressionType.smaz2);
+        expect(recentCh[2].compressionType, MessageCompressionType.none);
+        expect(recentCh[3].compressionType, MessageCompressionType.smaz);
+        expect(recentCh[4].compressionType, MessageCompressionType.none);
 
         // Ensure radio reference stays live without lint warnings.
         expect(radio, isNotNull);

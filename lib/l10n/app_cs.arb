@@ -4784,7 +4784,6 @@
   "deviceInfo_locationSet": "Nastavena",
   "deviceInfo_locationNotSet": "Nenastavena",
   "deviceInfo_forDaysOnly": "{days, plural, one{{days} den} few{{days} dny} many{{days} dne} other{{days} dní}}",
-  "appSettings_batteryLipoCurve": "LiPo (vybíjecí křivka)",
   "appSettings_batteryFullReference": "Referenční hodnota plného nabití",
   "appSettings_batteryFullReferenceUnset": "Nenastaveno, hodnoty se používají tak, jak jsou hlášeny",
   "appSettings_batteryFullReferenceValue": "{millivolts} mV odpovídá 100 %",

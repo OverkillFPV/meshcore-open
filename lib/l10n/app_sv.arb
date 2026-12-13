@@ -4231,7 +4231,6 @@
   "deviceInfo_locationNotSet": "Inte angiven",
   "deviceInfo_forDaysOnly": "{days, plural, =1{1 dag} other{{days} dagar}}",
   "contacts_clipboardReadFailed": "Kunde inte läsa Urklipp. Tillåt åtkomst till Urklipp i webbläsaren och försök igen.",
-  "appSettings_batteryLipoCurve": "LiPo (urladdningskurva)",
   "appSettings_batteryFullReference": "Referens för full laddning",
   "appSettings_batteryFullReferenceUnset": "Inte inställd, avläsningar används som de rapporteras",
   "appSettings_batteryFullReferenceValue": "{millivolts} mV räknas som 100 %",

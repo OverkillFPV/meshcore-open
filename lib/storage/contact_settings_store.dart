@@ -4,6 +4,7 @@ import 'prefs_manager.dart';
 
 class ContactSettingsStore {
   static const String _keyPrefix = 'contact_smaz_';
+  static const String _smaz2KeyPrefix = 'contact_smaz2_';
   static const String _cyr2latKeyPrefix = 'contact_cyr2lat_';
   static const String _urlImagesKeyPrefix = 'contact_url_images_';
 
@@ -12,6 +13,7 @@ class ContactSettingsStore {
       publicKeyHex = value.length > 10 ? value.substring(0, 10) : '';
 
   String get keyFor => '$_keyPrefix$publicKeyHex';
+  String get keyForSmaz2 => '$_smaz2KeyPrefix$publicKeyHex';
   String get keyForCyr2Lat => '$_cyr2latKeyPrefix$publicKeyHex';
   String get keyForUrlImages => '$_urlImagesKeyPrefix$publicKeyHex';
 
@@ -51,6 +53,26 @@ class ContactSettingsStore {
     final prefs = PrefsManager.instance;
     final key = '$keyFor$contactKeyHex';
     await prefs.setBool(key, enabled);
+  }
+
+  Future<bool> loadSmaz2Enabled(String contactKeyHex) async {
+    if (publicKeyHex.isEmpty) {
+      appLogger.warn(
+        'Public key hex is not set. Cannot load contact settings.',
+      );
+      return false;
+    }
+    return PrefsManager.instance.getBool('$keyForSmaz2$contactKeyHex') ?? false;
+  }
+
+  Future<void> saveSmaz2Enabled(String contactKeyHex, bool enabled) async {
+    if (publicKeyHex.isEmpty) {
+      appLogger.warn(
+        'Public key hex is not set. Cannot save contact settings.',
+      );
+      return;
+    }
+    await PrefsManager.instance.setBool('$keyForSmaz2$contactKeyHex', enabled);
   }
 
   Future<bool> loadCyr2LatEnabled(String contactKeyHex) async {

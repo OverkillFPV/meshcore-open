@@ -8795,6 +8795,9 @@ class AppLocalizationsSv extends AppLocalizations {
   String get chatCompression_off => 'Av';
 
   @override
+  String get chatCompression_smaz2 => 'SMAZ2';
+
+  @override
   String get chatCompression_smaz => 'SMAZ';
 
   @override
@@ -8807,6 +8810,10 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String get chatCompression_offDescription =>
       'Ingen komprimering. Din text skickas exakt som du skrev den. Alla appar kan läsa den. Sparar inga byte.';
+
+  @override
+  String get chatCompression_smaz2Description =>
+      'Newer English codec. Used only when the message gets shorter. Apps without SMAZ2 show \"s2:…\" instead of your text.';
 
   @override
   String get chatCompression_smazDescription =>
@@ -8829,6 +8836,9 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get messageMeta_smazCompressed => 'SMAZ-komprimerad';
+
+  @override
+  String get messageMeta_smaz2Compressed => 'SMAZ2 compressed';
 
   @override
   String get addContact_title => 'Lägg till kontakt';
@@ -9570,9 +9580,6 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String get shareContact_info =>
       'För att chatta direkt med någon måste ni ha varandra bland era kontakter.';
-
-  @override
-  String get appSettings_batteryLipoCurve => 'LiPo (urladdningskurva)';
 
   @override
   String get appSettings_batteryFullReference => 'Referens för full laddning';

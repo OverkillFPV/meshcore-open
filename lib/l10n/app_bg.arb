@@ -4174,7 +4174,6 @@
   "deviceInfo_locationNotSet": "Не е зададено",
   "deviceInfo_forDaysOnly": "{days, plural, one{{days} ден} other{{days} дни}}",
   "contacts_clipboardReadFailed": "Клипбордът не може да бъде прочетен. Разрешете достъпа до клипборда в браузъра и опитайте отново.",
-  "appSettings_batteryLipoCurve": "LiPo (крива на разреждане)",
   "appSettings_batteryFullReference": "Референция за пълен заряд",
   "appSettings_batteryFullReferenceUnset": "Не е зададена, показанията се използват както са отчетени",
   "appSettings_batteryFullReferenceValue": "{millivolts} mV се приемат за 100%",

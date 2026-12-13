@@ -4413,7 +4413,6 @@
   "deviceInfo_locationNotSet": "Ni nastavljena",
   "deviceInfo_forDaysOnly": "{days, plural, one{{days} dan} two{{days} dneva} few{{days} dnevi} other{{days} dni}}",
   "contacts_clipboardReadFailed": "Odložišča ni bilo mogoče prebrati. V brskalniku dovolite dostop do odložišča in poskusite znova.",
-  "appSettings_batteryLipoCurve": "LiPo (krivulja praznjenja)",
   "appSettings_batteryFullReference": "Referenca polne napolnjenosti",
   "appSettings_batteryFullReferenceUnset": "Ni nastavljeno, odčitki se uporabijo, kot so sporočeni",
   "appSettings_batteryFullReferenceValue": "{millivolts} mV pomeni 100 %",

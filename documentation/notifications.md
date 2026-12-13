@@ -39,7 +39,7 @@ MeshCore Open provides both **system notifications** (push-style OS alerts) and 
 
 Message notifications can be answered without opening the app, from the notification shade, a paired Wear OS or Galaxy watch, or Android Auto (which reads messages aloud and takes voice replies).
 
-- **Reply** sends through the connected radio exactly like the chat screen: same length limits, SMAZ and Cyr2Lat handling, and retries. Your reply is then added to the notification.
+- **Reply** sends through the connected radio exactly like the chat screen: same length limits, SMAZ2/SMAZ and Cyr2Lat handling, and retries. Your reply is then added to the notification.
 - **Replies over the message limit** are split at word boundaries into up to 3 messages. Longer replies are not sent; a "Reply not sent" notification asks you to open the app.
 - **Mark as read** clears the unread count on the phone only. MeshCore has no read receipts, so nothing is sent over the mesh.
 - **Mute channel** (phone and watch) sets that channel to **Muted**, the same as choosing Muted from the **Notifications** item in the channel chat menu. If the app no longer knows that channel, it only closes the notification.

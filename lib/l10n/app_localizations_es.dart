@@ -8862,6 +8862,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get chatCompression_off => 'Desactivada';
 
   @override
+  String get chatCompression_smaz2 => 'SMAZ2';
+
+  @override
   String get chatCompression_smaz => 'SMAZ';
 
   @override
@@ -8874,6 +8877,10 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get chatCompression_offDescription =>
       'Sin compresión. Envía tu texto exactamente como lo escribes. Cualquier app puede leerlo. No ahorra bytes.';
+
+  @override
+  String get chatCompression_smaz2Description =>
+      'Newer English codec. Used only when the message gets shorter. Apps without SMAZ2 show \"s2:…\" instead of your text.';
 
   @override
   String get chatCompression_smazDescription =>
@@ -8896,6 +8903,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get messageMeta_smazCompressed => 'Comprimido con SMAZ';
+
+  @override
+  String get messageMeta_smaz2Compressed => 'SMAZ2 compressed';
 
   @override
   String get addContact_title => 'Añadir contacto';
@@ -9640,9 +9650,6 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get shareContact_info =>
       'Para chatear directamente con alguien, esa persona debe tenerte en sus contactos y tú debes tenerla en los tuyos.';
-
-  @override
-  String get appSettings_batteryLipoCurve => 'LiPo (curva de descarga)';
 
   @override
   String get appSettings_batteryFullReference => 'Referencia de carga completa';

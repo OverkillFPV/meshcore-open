@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../l10n/l10n.dart';
+import '../models/message_compression_type.dart';
 import '../theme/mesh_theme.dart';
 import 'right_click_menu_area.dart';
 
@@ -158,12 +159,22 @@ class MessageBubbleFrame extends StatelessWidget {
 class CompressionIndicator extends StatelessWidget {
   final double size;
   final Color color;
+  final MessageCompressionType compressionType;
 
-  const CompressionIndicator({super.key, this.size = 14, required this.color});
+  const CompressionIndicator({
+    super.key,
+    this.size = 14,
+    required this.color,
+    this.compressionType = MessageCompressionType.smaz,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final label = context.l10n.messageMeta_smazCompressed;
+    final label = switch (compressionType) {
+      MessageCompressionType.smaz2 => context.l10n.messageMeta_smaz2Compressed,
+      MessageCompressionType.smaz => context.l10n.messageMeta_smazCompressed,
+      MessageCompressionType.none => context.l10n.messageMeta_smazCompressed,
+    };
     return Tooltip(
       message: label,
       triggerMode: TooltipTriggerMode.tap,

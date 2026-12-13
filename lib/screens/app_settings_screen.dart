@@ -766,7 +766,7 @@ class AppSettingsScreen extends StatelessWidget {
     final isConnected = connected && deviceId != null;
     final selection = isConnected
         ? settingsService.batteryChemistryForDevice(deviceId)
-        : 'nmc';
+        : 'lipo';
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
 
@@ -832,6 +832,10 @@ class AppSettingsScreen extends StatelessWidget {
               : null,
           items: [
             DropdownMenuItem(
+              value: 'lipo',
+              child: Text(context.l10n.appSettings_batteryLipo),
+            ),
+            DropdownMenuItem(
               value: 'nmc',
               child: Text(context.l10n.appSettings_batteryNmc),
             ),
@@ -840,16 +844,8 @@ class AppSettingsScreen extends StatelessWidget {
               child: Text(context.l10n.appSettings_batteryLifepo4),
             ),
             DropdownMenuItem(
-              value: 'lipo',
-              child: Text(context.l10n.appSettings_batteryLipo),
-            ),
-            DropdownMenuItem(
               value: 'lipo_hv',
               child: Text(context.l10n.appSettings_batteryLipoHv),
-            ),
-            DropdownMenuItem(
-              value: 'lipo_curve',
-              child: Text(context.l10n.appSettings_batteryLipoCurve),
             ),
             DropdownMenuItem(
               value: 'lead_acid',

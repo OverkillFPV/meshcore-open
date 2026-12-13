@@ -4308,7 +4308,6 @@
   "deviceInfo_locationNotSet": "Non défini",
   "deviceInfo_forDaysOnly": "{days, plural, one{{days} jour} other{{days} jours}}",
   "contacts_clipboardReadFailed": "Impossible de lire le presse-papiers. Autorisez l'accès au presse-papiers dans le navigateur et réessayez.",
-  "appSettings_batteryLipoCurve": "LiPo (courbe de décharge)",
   "appSettings_batteryFullReference": "Référence de charge complète",
   "appSettings_batteryFullReferenceUnset": "Non définie, les mesures sont utilisées telles quelles",
   "appSettings_batteryFullReferenceValue": "{millivolts} mV correspondent à 100 %",

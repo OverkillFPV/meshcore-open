@@ -8873,6 +8873,9 @@ class AppLocalizationsBg extends AppLocalizations {
   String get chatCompression_off => 'Изкл.';
 
   @override
+  String get chatCompression_smaz2 => 'SMAZ2';
+
+  @override
   String get chatCompression_smaz => 'SMAZ';
 
   @override
@@ -8885,6 +8888,10 @@ class AppLocalizationsBg extends AppLocalizations {
   @override
   String get chatCompression_offDescription =>
       'Без компресия. Текстът се изпраща точно както е въведен. Всяко приложение може да го прочете. Не спестява байтове.';
+
+  @override
+  String get chatCompression_smaz2Description =>
+      'Newer English codec. Used only when the message gets shorter. Apps without SMAZ2 show \"s2:…\" instead of your text.';
 
   @override
   String get chatCompression_smazDescription =>
@@ -8907,6 +8914,9 @@ class AppLocalizationsBg extends AppLocalizations {
 
   @override
   String get messageMeta_smazCompressed => 'Компресирано със SMAZ';
+
+  @override
+  String get messageMeta_smaz2Compressed => 'SMAZ2 compressed';
 
   @override
   String get addContact_title => 'Добавяне на контакт';
@@ -9647,9 +9657,6 @@ class AppLocalizationsBg extends AppLocalizations {
   @override
   String get shareContact_info =>
       'За да си пишете директно с някого, той трябва да ви има в контактите си, а вие трябва да го имате във вашите.';
-
-  @override
-  String get appSettings_batteryLipoCurve => 'LiPo (крива на разреждане)';
 
   @override
   String get appSettings_batteryFullReference => 'Референция за пълен заряд';

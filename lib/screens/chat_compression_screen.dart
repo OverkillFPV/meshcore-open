@@ -13,6 +13,7 @@ String chatCompressionModeLabel(BuildContext context, ChatCompressionMode m) {
   final l10n = context.l10n;
   return switch (m) {
     ChatCompressionMode.off => l10n.chatCompression_off,
+    ChatCompressionMode.smaz2 => l10n.chatCompression_smaz2,
     ChatCompressionMode.smaz => l10n.chatCompression_smaz,
     ChatCompressionMode.cyr2lat => l10n.chatCompression_cyr2lat,
   };
@@ -187,6 +188,11 @@ class _ChatCompressionScreenState extends State<ChatCompressionScreen> {
               option(
                 ChatCompressionMode.off,
                 l10n.chatCompression_offDescription,
+              ),
+              const Divider(height: 1, indent: 16),
+              option(
+                ChatCompressionMode.smaz2,
+                l10n.chatCompression_smaz2Description,
               ),
               const Divider(height: 1, indent: 16),
               option(

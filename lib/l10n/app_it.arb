@@ -4308,7 +4308,6 @@
   "deviceInfo_locationNotSet": "Non impostata",
   "deviceInfo_forDaysOnly": "{days, plural, one{{days} giorno} other{{days} giorni}}",
   "contacts_clipboardReadFailed": "Impossibile leggere la clipboard. Consenti l'accesso alla clipboard nel browser e riprova.",
-  "appSettings_batteryLipoCurve": "LiPo (curva di scarica)",
   "appSettings_batteryFullReference": "Riferimento di carica completa",
   "appSettings_batteryFullReferenceUnset": "Non impostato, le letture vengono usate così come sono",
   "appSettings_batteryFullReferenceValue": "{millivolts} mV corrispondono al 100%",

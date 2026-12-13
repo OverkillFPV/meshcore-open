@@ -5,8 +5,10 @@ import 'package:meshcore_open/utils/app_logger.dart';
 
 import '../models/channel_message.dart';
 import '../models/message.dart' show legacyAwareReceivedAt;
+import '../models/message_compression_type.dart';
 import '../models/translation_support.dart';
 import '../helpers/smaz.dart';
+import '../helpers/smaz2.dart';
 import 'history_archive.dart';
 import 'history_store.dart';
 
@@ -163,6 +165,7 @@ class ChannelMessageStore {
       'isOutgoing': msg.isOutgoing,
       'isBookmarked': msg.isBookmarked,
       'isSmazCompressed': msg.isSmazCompressed,
+      'compressionType': msg.compressionType.name,
       'status': msg.status.index,
       'channelIndex': msg.channelIndex,
       'region': msg.region,
@@ -198,9 +201,22 @@ class ChannelMessageStore {
     final smazDecoded = json['plainText'] == true
         ? null
         : Smaz.tryDecodePrefixed(rawText);
-    final decodedText = smazDecoded ?? rawText;
-    final isSmazCompressed =
-        json['isSmazCompressed'] as bool? ?? (smazDecoded != null);
+    final smaz2Decoded = json['plainText'] == true
+        ? null
+        : (smazDecoded ?? Smaz2.tryDecodePrefixed(rawText));
+    final decodedText = smaz2Decoded ?? rawText;
+    final decodedType = smazDecoded != null
+        ? MessageCompressionType.smaz
+        : (smaz2Decoded != null
+              ? MessageCompressionType.smaz2
+              : MessageCompressionType.none);
+    final storedType = parseMessageCompressionType(json['compressionType']);
+    final compressionType = storedType == MessageCompressionType.none
+        ? resolveMessageCompressionType(
+            type: decodedType,
+            compressed: json['isSmazCompressed'] as bool?,
+          )
+        : storedType;
 
     final rawPathLength = json['pathLength'] as int?;
     final rawPathBytes = json['pathBytes'] != null
@@ -251,7 +267,7 @@ class ChannelMessageStore {
       receivedLive: json['receivedLive'] == true,
       isOutgoing: json['isOutgoing'] as bool? ?? false,
       isBookmarked: json['isBookmarked'] as bool? ?? false,
-      isSmazCompressed: isSmazCompressed,
+      compressionType: compressionType,
       status: _statusAt(json['status']) ?? ChannelMessageStatus.failed,
       repeatCount: (json['repeatCount'] as int?) ?? 0,
       pathLength: decodedPathLength,

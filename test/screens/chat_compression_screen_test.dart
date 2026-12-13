@@ -108,37 +108,36 @@ void main() {
         .isNotEmpty;
   }
 
-  testWidgets(
-    'lists the three modes with short notes and marks the saved one',
-    (tester) async {
-      await pumpPage(tester, mode: ChatCompressionMode.smaz);
+  testWidgets('lists the four modes with short notes and marks the saved one', (
+    tester,
+  ) async {
+    await pumpPage(tester, mode: ChatCompressionMode.smaz);
 
-      expect(find.text(_l10n.chatCompression_title), findsWidgets);
-      expect(find.text(_l10n.chatCompression_off), findsOneWidget);
-      expect(find.text(_l10n.chatCompression_smaz), findsOneWidget);
-      expect(find.text(_l10n.chatCompression_cyr2lat), findsOneWidget);
-      expect(find.text(_l10n.chatCompression_offDescription), findsOneWidget);
-      expect(find.text(_l10n.chatCompression_smazDescription), findsOneWidget);
+    expect(find.text(_l10n.chatCompression_title), findsWidgets);
+    expect(find.text(_l10n.chatCompression_off), findsOneWidget);
+    expect(find.text(_l10n.chatCompression_smaz2), findsOneWidget);
+    expect(find.text(_l10n.chatCompression_smaz), findsOneWidget);
+    expect(find.text(_l10n.chatCompression_cyr2lat), findsOneWidget);
+    expect(find.text(_l10n.chatCompression_offDescription), findsOneWidget);
+    expect(find.text(_l10n.chatCompression_smaz2Description), findsOneWidget);
+    expect(find.text(_l10n.chatCompression_smazDescription), findsOneWidget);
+    expect(find.text(_l10n.chatCompression_cyr2latDescription), findsOneWidget);
+    expect(isSelected(_l10n.chatCompression_smaz), isTrue);
+    expect(isSelected(_l10n.chatCompression_off), isFalse);
+    expect(find.text(_l10n.chatCompression_profile), findsNothing);
+    for (final mode in [
+      _l10n.chatCompression_off,
+      _l10n.chatCompression_smaz2,
+      _l10n.chatCompression_smaz,
+      _l10n.chatCompression_cyr2lat,
+    ]) {
       expect(
-        find.text(_l10n.chatCompression_cyr2latDescription),
-        findsOneWidget,
+        tester.getSize(optionRow(mode)).height,
+        greaterThanOrEqualTo(48),
+        reason: mode,
       );
-      expect(isSelected(_l10n.chatCompression_smaz), isTrue);
-      expect(isSelected(_l10n.chatCompression_off), isFalse);
-      expect(find.text(_l10n.chatCompression_profile), findsNothing);
-      for (final mode in [
-        _l10n.chatCompression_off,
-        _l10n.chatCompression_smaz,
-        _l10n.chatCompression_cyr2lat,
-      ]) {
-        expect(
-          tester.getSize(optionRow(mode)).height,
-          greaterThanOrEqualTo(48),
-          reason: mode,
-        );
-      }
-    },
-  );
+    }
+  });
 
   testWidgets('a choice shows only after it is saved', (tester) async {
     await pumpPage(tester);
@@ -175,12 +174,22 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(isSelected(_l10n.chatCompression_cyr2lat), isTrue);
+    await tester.scrollUntilVisible(
+      find.byType(DropdownButtonFormField<String>),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text(_l10n.chatCompression_profile), findsWidgets);
     // No profile saved for the chat: the app-wide one is what sending uses.
     expect(find.text('Russian'), findsOneWidget);
 
     await tester.tap(find.text('Russian'));
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Serbian').last,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.tap(find.text('Serbian').last);
     await tester.pump();
     expect(host.profileCalls, ['sr']);
@@ -211,16 +220,35 @@ void main() {
   ) async {
     await pumpPage(tester, mode: ChatCompressionMode.cyr2lat, profileId: 'ru');
 
+    await tester.scrollUntilVisible(
+      find.byType(DropdownButtonFormField<String>),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.tap(find.text('Russian'));
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Serbian').last,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.tap(find.text('Serbian').last);
     await tester.pump();
     expect(host.profileCalls, ['sr']);
     host.pending.single.completeError(StateError('disk full'));
     await tester.pumpAndSettle();
 
+    await tester.scrollUntilVisible(
+      find.text(_l10n.chatCompression_saveFailed),
+      -200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text(_l10n.chatCompression_saveFailed), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('Russian'), 100);
+    await tester.scrollUntilVisible(
+      find.text('Russian'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Russian'), findsOneWidget);
     expect(find.text('Serbian'), findsNothing);
   });
@@ -234,6 +262,7 @@ void main() {
     expect(isSelected(_l10n.chatCompression_smaz), isTrue);
     for (final mode in [
       _l10n.chatCompression_off,
+      _l10n.chatCompression_smaz2,
       _l10n.chatCompression_smaz,
       _l10n.chatCompression_cyr2lat,
     ]) {

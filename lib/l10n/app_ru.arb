@@ -3478,7 +3478,6 @@
   "deviceInfo_locationNotSet": "Не задана",
   "deviceInfo_forDaysOnly": "{days, plural, one{{days} день} few{{days} дня} many{{days} дней} other{{days} дня}}",
   "contacts_clipboardReadFailed": "Не удалось прочитать буфер обмена. Разрешите доступ к буферу обмена в браузере и попробуйте снова.",
-  "appSettings_batteryLipoCurve": "LiPo (кривая разряда)",
   "appSettings_batteryFullReference": "Опорное значение полного заряда",
   "appSettings_batteryFullReferenceUnset": "Не задано, показания используются как есть",
   "appSettings_batteryFullReferenceValue": "{millivolts} мВ считаются 100%",

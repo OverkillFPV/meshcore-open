@@ -14655,7 +14655,7 @@ abstract class AppLocalizations {
   /// **'Compression'**
   String get chatCompression_title;
 
-  /// Chat menu item that opens the compression page; mode is Off, SMAZ or Cyr2Lat
+  /// Chat menu item that opens the compression page; mode is Off, SMAZ2, SMAZ, Cyr2Lat
   ///
   /// In en, this message translates to:
   /// **'Compression: {mode}'**
@@ -14666,6 +14666,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Off'**
   String get chatCompression_off;
+
+  /// No description provided for @chatCompression_smaz2.
+  ///
+  /// In en, this message translates to:
+  /// **'SMAZ2'**
+  String get chatCompression_smaz2;
 
   /// No description provided for @chatCompression_smaz.
   ///
@@ -14690,6 +14696,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sends your text as typed. Every app can read it.'**
   String get chatCompression_offDescription;
+
+  /// No description provided for @chatCompression_smaz2Description.
+  ///
+  /// In en, this message translates to:
+  /// **'Newer English codec. Used only when the message gets shorter. Apps without SMAZ2 show \"s2:…\" instead of your text.'**
+  String get chatCompression_smaz2Description;
 
   /// No description provided for @chatCompression_smazDescription.
   ///
@@ -14726,6 +14738,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'SMAZ compressed'**
   String get messageMeta_smazCompressed;
+
+  /// No description provided for @messageMeta_smaz2Compressed.
+  ///
+  /// In en, this message translates to:
+  /// **'SMAZ2 compressed'**
+  String get messageMeta_smaz2Compressed;
 
   /// No description provided for @addContact_title.
   ///
@@ -15920,12 +15938,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'To chat directly with someone, they must have you in their contacts and you must have them in yours.'**
   String get shareContact_info;
-
-  /// No description provided for @appSettings_batteryLipoCurve.
-  ///
-  /// In en, this message translates to:
-  /// **'LiPo (discharge curve)'**
-  String get appSettings_batteryLipoCurve;
 
   /// No description provided for @appSettings_batteryFullReference.
   ///

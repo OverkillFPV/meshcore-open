@@ -59,15 +59,21 @@ A list of nodes heard passively over the air but not yet added as contacts. Each
 
 ---
 
-## Compression (SMAZ and Cyr2Lat)
+## Compression (SMAZ, SMAZ2 and Cyr2Lat)
 
 ### Where to Find It
-The top-right menu of every direct-message and channel chat has a **Compression: Off**, **Compression: SMAZ** or **Compression: Cyr2Lat** item. Tap it to open a Compression page with the three choices and a short note on each. The choice applies to that contact or channel only and is saved on the phone, so it can be changed while the radio is offline. A channel that has not synced from the radio yet has no saved identity, so the choices are disabled and the page says why.
+The top-right menu of every direct-message and channel chat has a **Compression: Off**, **Compression: SMAZ2**, **Compression: SMAZ** or **Compression: Cyr2Lat** item. Tap it to open a Compression page with the four choices and a short note on each. The choice applies to that contact or channel only and is saved on the phone, so it can be changed while the radio is offline. A channel that has not synced from the radio yet has no saved identity, so the choices are disabled and the page says why.
 
-Only one mode is active per chat. Choosing SMAZ turns Cyr2Lat off and the other way round. Cyr2Lat shows its profile picker on the same page. If saving fails, the page says so and keeps showing the saved choice.
+Only one mode is active per chat. Choosing a mode turns the other modes off. Cyr2Lat shows its profile picker on the same page. If saving fails, the page says so and keeps showing the saved choice.
 
 ### Off
 Sends your text exactly as typed. Every app can read it.
+
+### SMAZ2 (lossless)
+- Compresses with the official SMAZ2 short-text word/bigram dictionary
+- "Compress only if smaller": a message is sent compressed only when the encoded result is shorter. Otherwise the original text is sent, so turning SMAZ2 on does not compress every message
+- Compressed messages are sent as `s2:` followed by standard Base64 data. MeshCore Open decodes them back to exactly the original text. **Apps that do not understand SMAZ2** show the `s2:...` text instead
+- The wire form matches the `f3sty/Remote-Terminal-for-MeshCore` SMAZ2 implementation: `s2:` + Base64, with the same official SMAZ2 256-word/bigram tables
 
 ### SMAZ (lossless)
 - Compresses with the SMAZ short-text dictionary (optimized for short English text)

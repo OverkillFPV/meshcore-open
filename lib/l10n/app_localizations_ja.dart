@@ -8480,6 +8480,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get chatCompression_off => 'オフ';
 
   @override
+  String get chatCompression_smaz2 => 'SMAZ2';
+
+  @override
   String get chatCompression_smaz => 'SMAZ';
 
   @override
@@ -8492,6 +8495,10 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get chatCompression_offDescription =>
       '圧縮しません。入力したとおりに送信され、どのアプリでも読めます。バイト数は節約できません。';
+
+  @override
+  String get chatCompression_smaz2Description =>
+      'Newer English codec. Used only when the message gets shorter. Apps without SMAZ2 show \"s2:…\" instead of your text.';
 
   @override
   String get chatCompression_smazDescription =>
@@ -8513,6 +8520,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get messageMeta_smazCompressed => 'SMAZ圧縮済み';
+
+  @override
+  String get messageMeta_smaz2Compressed => 'SMAZ2 compressed';
 
   @override
   String get addContact_title => '連絡先を追加';
@@ -9240,9 +9250,6 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get shareContact_info =>
       '相手と直接チャットするには、相手の連絡先にあなたが、あなたの連絡先に相手が登録されている必要があります。';
-
-  @override
-  String get appSettings_batteryLipoCurve => 'LiPo（放電カーブ）';
 
   @override
   String get appSettings_batteryFullReference => '満充電の基準値';

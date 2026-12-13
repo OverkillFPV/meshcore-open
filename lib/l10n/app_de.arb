@@ -4309,7 +4309,6 @@
   "deviceInfo_locationNotSet": "Nicht festgelegt",
   "deviceInfo_forDaysOnly": "{days, plural, one{{days} Tag} other{{days} Tage}}",
   "contacts_clipboardReadFailed": "Die Zwischenablage konnte nicht gelesen werden. Erlauben Sie den Zugriff auf die Zwischenablage im Browser und versuchen Sie es erneut.",
-  "appSettings_batteryLipoCurve": "LiPo (Entladekurve)",
   "appSettings_batteryFullReference": "Referenz für volle Ladung",
   "appSettings_batteryFullReferenceUnset": "Nicht festgelegt, Messwerte werden unverändert verwendet",
   "appSettings_batteryFullReferenceValue": "{millivolts} mV entsprechen 100 %",

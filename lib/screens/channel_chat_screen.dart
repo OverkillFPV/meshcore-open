@@ -1906,6 +1906,7 @@ class _ChannelChatScreenState extends State<ChannelChatScreen>
                                   CompressionIndicator(
                                     size: 14 * textScale,
                                     color: metaColor,
+                                    compressionType: message.compressionType,
                                   ),
                                 if (enableTracing &&
                                     !isOutgoing &&

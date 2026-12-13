@@ -4075,7 +4075,6 @@
   "deviceInfo_locationNotSet": "Niet ingesteld",
   "deviceInfo_forDaysOnly": "{days, plural, one{{days} dag} other{{days} dagen}}",
   "contacts_clipboardReadFailed": "Kan het klembord niet lezen. Sta toegang tot het klembord toe in de browser en probeer het opnieuw.",
-  "appSettings_batteryLipoCurve": "LiPo (ontlaadcurve)",
   "appSettings_batteryFullReference": "Referentie volle lading",
   "appSettings_batteryFullReferenceUnset": "Niet ingesteld, metingen worden ongewijzigd gebruikt",
   "appSettings_batteryFullReferenceValue": "{millivolts} mV geldt als 100%",

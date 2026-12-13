@@ -8322,6 +8322,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get chatCompression_off => '关闭';
 
   @override
+  String get chatCompression_smaz2 => 'SMAZ2';
+
+  @override
   String get chatCompression_smaz => 'SMAZ';
 
   @override
@@ -8332,6 +8335,10 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get chatCompression_offDescription => '不压缩。按输入内容原样发送，所有应用都能读取，但不节省字节。';
+
+  @override
+  String get chatCompression_smaz2Description =>
+      'Newer English codec. Used only when the message gets shorter. Apps without SMAZ2 show \"s2:…\" instead of your text.';
 
   @override
   String get chatCompression_smazDescription =>
@@ -8352,6 +8359,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get messageMeta_smazCompressed => '已 SMAZ 压缩';
+
+  @override
+  String get messageMeta_smaz2Compressed => 'SMAZ2 compressed';
 
   @override
   String get addContact_title => '添加联系人';
@@ -9073,9 +9083,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get shareContact_info => '要与某人直接聊天，双方的联系人中都必须有对方。';
-
-  @override
-  String get appSettings_batteryLipoCurve => '锂聚合物电池（放电曲线）';
 
   @override
   String get appSettings_batteryFullReference => '满电参考值';

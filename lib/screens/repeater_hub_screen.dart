@@ -158,16 +158,16 @@ class RepeaterHubScreen extends StatelessWidget {
                   },
                   items: [
                     DropdownMenuItem(
+                      value: 'lipo',
+                      child: Text(l10n.appSettings_batteryLipo),
+                    ),
+                    DropdownMenuItem(
                       value: 'nmc',
                       child: Text(l10n.appSettings_batteryNmc),
                     ),
                     DropdownMenuItem(
                       value: 'lifepo4',
                       child: Text(l10n.appSettings_batteryLifepo4),
-                    ),
-                    DropdownMenuItem(
-                      value: 'lipo',
-                      child: Text(l10n.appSettings_batteryLipo),
                     ),
                     DropdownMenuItem(
                       value: 'lipo_hv',

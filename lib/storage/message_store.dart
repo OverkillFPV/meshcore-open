@@ -2,8 +2,10 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import '../models/message.dart';
+import '../models/message_compression_type.dart';
 import '../models/translation_support.dart';
 import '../helpers/smaz.dart';
+import '../helpers/smaz2.dart';
 import '../utils/app_logger.dart';
 import 'legacy_key_migration.dart';
 import 'history_archive.dart';
@@ -204,6 +206,7 @@ class MessageStore {
       'isBookmarked': msg.isBookmarked,
       'isCli': msg.isCli,
       'isSmazCompressed': msg.isSmazCompressed,
+      'compressionType': msg.compressionType.name,
       'status': msg.status.index,
       'messageId': msg.messageId,
       'originalText': msg.originalText,
@@ -242,9 +245,23 @@ class MessageStore {
     final smazDecoded = (isCli || json['plainText'] == true)
         ? null
         : Smaz.tryDecodePrefixed(rawText);
-    final decodedText = smazDecoded ?? rawText;
-    final isSmazCompressed =
-        json['isSmazCompressed'] as bool? ?? (smazDecoded != null);
+    final smaz2Decoded = (isCli || json['plainText'] == true)
+        ? null
+        : (smazDecoded ?? Smaz2.tryDecodePrefixed(rawText));
+    final decodedText = smaz2Decoded ?? rawText;
+    final decodedType = smazDecoded != null
+        ? MessageCompressionType.smaz
+        : (smaz2Decoded != null
+              ? MessageCompressionType.smaz2
+              : MessageCompressionType.none);
+    final compressionType =
+        parseMessageCompressionType(json['compressionType']) ==
+            MessageCompressionType.none
+        ? resolveMessageCompressionType(
+            type: decodedType,
+            compressed: json['isSmazCompressed'] as bool?,
+          )
+        : parseMessageCompressionType(json['compressionType']);
 
     final rawPathLength = json['pathLength'] as int?;
     final rawPathBytes = json['pathBytes'] != null
@@ -283,7 +300,7 @@ class MessageStore {
       isOutgoing: json['isOutgoing'] as bool? ?? false,
       isBookmarked: json['isBookmarked'] as bool? ?? false,
       isCli: isCli,
-      isSmazCompressed: isSmazCompressed,
+      compressionType: compressionType,
       status: _statusAt(json['status']) ?? MessageStatus.failed,
       messageId: json['messageId'] as String?,
       originalText: json['originalText'] as String?,

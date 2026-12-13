@@ -5684,7 +5684,7 @@
   "chatCompression_title": "Compression",
   "chatCompression_label": "Compression: {mode}",
   "@chatCompression_label": {
-    "description": "Chat menu item that opens the compression page; mode is Off, SMAZ or Cyr2Lat",
+    "description": "Chat menu item that opens the compression page; mode is Off, SMAZ2, SMAZ, Cyr2Lat",
     "placeholders": {
       "mode": {
         "type": "String"
@@ -5692,16 +5692,19 @@
     }
   },
   "chatCompression_off": "Off",
+  "chatCompression_smaz2": "SMAZ2",
   "chatCompression_smaz": "SMAZ",
   "chatCompression_cyr2lat": "Cyr2Lat",
   "chatCompression_sheetSubtitle": "Applies to messages you send in this chat. Saved on this phone.",
   "chatCompression_offDescription": "Sends your text as typed. Every app can read it.",
+  "chatCompression_smaz2Description": "Newer English codec. Used only when the message gets shorter. Apps without SMAZ2 show \"s2:…\" instead of your text.",
   "chatCompression_smazDescription": "Shrinks English text. Used only when the message gets shorter. Apps without SMAZ show \"s:…\" instead of your text.",
   "chatCompression_cyr2latDescription": "Swaps Cyrillic letters for similar Latin ones (А→A). Every app can read it, but the characters change. Not lossless.",
   "chatCompression_profile": "Cyr2Lat profile",
   "chatCompression_noStorageId": "Can't change compression until this channel has synced from the radio.",
   "chatCompression_saveFailed": "Couldn't save the compression setting. Showing the saved setting.",
   "messageMeta_smazCompressed": "SMAZ compressed",
+  "messageMeta_smaz2Compressed": "SMAZ2 compressed",
   "addContact_title": "Add Contact",
   "addContact_infoBanner": "If you know the public key of someone you want to contact, you can add them manually without waiting for them to advert.",
   "addContact_contactType": "Contact Type",
@@ -6313,7 +6316,6 @@
   "shareContact_copyKey": "Copy Key",
   "shareContact_shareFailed": "Couldn't share the contact",
   "shareContact_info": "To chat directly with someone, they must have you in their contacts and you must have them in yours.",
-  "appSettings_batteryLipoCurve": "LiPo (discharge curve)",
   "appSettings_batteryFullReference": "Full Charge Reference",
   "appSettings_batteryFullReferenceUnset": "Not set, readings are used as reported",
   "appSettings_batteryFullReferenceValue": "{millivolts} mV counts as 100%",

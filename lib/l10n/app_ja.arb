@@ -4546,7 +4546,6 @@
   "deviceInfo_locationNotSet": "未設定",
   "deviceInfo_forDaysOnly": "{days, plural, other{{days}日}}",
   "contacts_clipboardReadFailed": "クリップボードを読み取れませんでした。ブラウザでクリップボードへのアクセスを許可して、もう一度お試しください。",
-  "appSettings_batteryLipoCurve": "LiPo（放電カーブ）",
   "appSettings_batteryFullReference": "満充電の基準値",
   "appSettings_batteryFullReferenceUnset": "未設定のため、測定値をそのまま使用します",
   "appSettings_batteryFullReferenceValue": "{millivolts} mV を100%とします",

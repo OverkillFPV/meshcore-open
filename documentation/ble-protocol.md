@@ -222,7 +222,7 @@ Per-channel data is keyed by a channel ID, not the radio slot: `<channelId>` is 
 | Channels | `channels<pubKey10>` | Per device identity |
 | Channel Order | `channel_order_<pubKey10>` (list of channel IDs) | Per device identity |
 | Channel Slot Map | `channel_slot_ids_<pubKey10>` | Per device identity |
-| Channel Settings | `channel_{smaz,cyr2lat,url_images}_<pubKey10>_<channelId>`, `channel_cyr2lat_<pubKey10>_profile_<channelId>` | Per device + channel |
+| Channel Settings | `channel_{smaz2,smaz,cyr2lat,url_images}_<pubKey10>_<channelId>`, `channel_cyr2lat_<pubKey10>_profile_<channelId>` | Per device + channel |
 | Contact Groups | `contact_groups<pubKey10>` | Per device identity |
 | Communities | `communities_v1<pubKey10>` | Per device identity |
 | Unread Counts | `contact_unread_count<pubKey10>` | Per device identity |

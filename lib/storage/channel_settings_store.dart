@@ -3,6 +3,7 @@ import 'prefs_manager.dart';
 
 class ChannelSettingsStore {
   static const String _keyPrefix = 'channel_smaz_';
+  static const String _smaz2KeyPrefix = 'channel_smaz2_';
   static const String _cyr2latKeyPrefix = 'channel_cyr2lat_';
   static const String _urlImagesKeyPrefix = 'channel_url_images_';
 
@@ -11,10 +12,12 @@ class ChannelSettingsStore {
       publicKeyHex = value.length > 10 ? value.substring(0, 10) : '';
 
   String get keyFor => '$_keyPrefix$publicKeyHex';
+  String get keyForSmaz2 => '$_smaz2KeyPrefix$publicKeyHex';
   String get keyForCyr2Lat => '$_cyr2latKeyPrefix$publicKeyHex';
   String get keyForUrlImages => '$_urlImagesKeyPrefix$publicKeyHex';
 
   String _smazKey(String channelId) => '${keyFor}_$channelId';
+  String _smaz2Key(String channelId) => '${keyForSmaz2}_$channelId';
   String _cyr2LatKey(String channelId) => '${keyForCyr2Lat}_$channelId';
   String _cyr2LatProfileKey(String channelId) =>
       '${keyForCyr2Lat}_profile_$channelId';
@@ -38,6 +41,26 @@ class ChannelSettingsStore {
       return;
     }
     await PrefsManager.instance.setBool(_smazKey(channelId), enabled);
+  }
+
+  Future<bool> loadSmaz2Enabled(String channelId) async {
+    if (publicKeyHex.isEmpty) {
+      appLogger.warn(
+        'Public key hex is not set. Cannot load channel settings.',
+      );
+      return false;
+    }
+    return PrefsManager.instance.getBool(_smaz2Key(channelId)) ?? false;
+  }
+
+  Future<void> saveSmaz2Enabled(String channelId, bool enabled) async {
+    if (publicKeyHex.isEmpty) {
+      appLogger.warn(
+        'Public key hex is not set. Cannot save channel settings.',
+      );
+      return;
+    }
+    await PrefsManager.instance.setBool(_smaz2Key(channelId), enabled);
   }
 
   Future<bool> loadCyr2LatEnabled(String channelId) async {
@@ -111,6 +134,7 @@ class ChannelSettingsStore {
     if (publicKeyHex.isEmpty) return;
     final prefs = PrefsManager.instance;
     await prefs.remove(_smazKey(channelId));
+    await prefs.remove(_smaz2Key(channelId));
     await prefs.remove(_cyr2LatKey(channelId));
     await prefs.remove(_cyr2LatProfileKey(channelId));
     await prefs.remove(_urlImagesKey(channelId));

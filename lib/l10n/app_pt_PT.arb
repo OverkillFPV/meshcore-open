@@ -2438,7 +2438,6 @@
   "deviceInfo_locationSet": "Definida",
   "deviceInfo_locationNotSet": "Não definida",
   "deviceInfo_forDaysOnly": "{days, plural, =1{1 dia} other{{days} dias}}",
-  "appSettings_batteryLipoCurve": "LiPo (curva de descarga)",
   "appSettings_batteryFullReference": "Referência de carga completa",
   "appSettings_batteryFullReferenceUnset": "Não definida, as leituras são usadas tal como são recebidas",
   "appSettings_batteryFullReferenceValue": "{millivolts} mV equivale a 100%",

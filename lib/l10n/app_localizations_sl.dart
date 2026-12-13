@@ -8868,6 +8868,9 @@ class AppLocalizationsSl extends AppLocalizations {
   String get chatCompression_off => 'Izklopljeno';
 
   @override
+  String get chatCompression_smaz2 => 'SMAZ2';
+
+  @override
   String get chatCompression_smaz => 'SMAZ';
 
   @override
@@ -8880,6 +8883,10 @@ class AppLocalizationsSl extends AppLocalizations {
   @override
   String get chatCompression_offDescription =>
       'Brez stiskanja. Besedilo se pošlje natanko tako, kot ste ga vnesli. Vsaka aplikacija ga lahko prebere. Ne prihrani nobenega bajta.';
+
+  @override
+  String get chatCompression_smaz2Description =>
+      'Newer English codec. Used only when the message gets shorter. Apps without SMAZ2 show \"s2:…\" instead of your text.';
 
   @override
   String get chatCompression_smazDescription =>
@@ -8902,6 +8909,9 @@ class AppLocalizationsSl extends AppLocalizations {
 
   @override
   String get messageMeta_smazCompressed => 'Stisnjeno s SMAZ';
+
+  @override
+  String get messageMeta_smaz2Compressed => 'SMAZ2 compressed';
 
   @override
   String get addContact_title => 'Dodaj stik';
@@ -9651,9 +9661,6 @@ class AppLocalizationsSl extends AppLocalizations {
   @override
   String get shareContact_info =>
       'Za neposreden klepet z nekom morata imeti drug drugega med stiki.';
-
-  @override
-  String get appSettings_batteryLipoCurve => 'LiPo (krivulja praznjenja)';
 
   @override
   String get appSettings_batteryFullReference =>

@@ -198,6 +198,10 @@ void main() {
       tester,
       () => connector.channels.any((c) => c.name == 'Trail Club #testing'),
     );
+    await _flushUntil(
+      tester,
+      () => find.text('Trail Club #testing').evaluate().isNotEmpty,
+    );
     await _settle(tester);
     expect(
       connector.channels.map((c) => c.name),

@@ -8,6 +8,7 @@ import 'package:crypto/crypto.dart';
 import '../connector/meshcore_protocol.dart';
 import '../models/contact.dart';
 import '../models/message.dart';
+import '../models/message_compression_type.dart';
 import '../models/path_selection.dart';
 import '../models/send_attempt_plan.dart';
 import 'app_settings_service.dart';
@@ -232,6 +233,7 @@ class MessageRetryService extends ChangeNotifier {
     int? pathLength,
     DateTime? timestamp,
     bool isSmazCompressed = false,
+    MessageCompressionType compressionType = MessageCompressionType.none,
   }) async {
     final messageId = const Uuid().v4();
     final resolved = _resolveContactPathSelection(contact);
@@ -251,6 +253,7 @@ class MessageRetryService extends ChangeNotifier {
       timestamp: timestamp ?? DateTime.now(),
       isOutgoing: true,
       isSmazCompressed: isSmazCompressed,
+      compressionType: compressionType,
       status: MessageStatus.pending,
       messageId: messageId,
       retryCount: 0,

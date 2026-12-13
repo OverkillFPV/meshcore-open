@@ -8864,6 +8864,9 @@ class AppLocalizationsSk extends AppLocalizations {
   String get chatCompression_off => 'Vypnutá';
 
   @override
+  String get chatCompression_smaz2 => 'SMAZ2';
+
+  @override
   String get chatCompression_smaz => 'SMAZ';
 
   @override
@@ -8876,6 +8879,10 @@ class AppLocalizationsSk extends AppLocalizations {
   @override
   String get chatCompression_offDescription =>
       'Bez kompresie. Text sa odošle presne tak, ako ste ho napísali, a prečíta ho každá aplikácia. Neušetrí žiadne bajty.';
+
+  @override
+  String get chatCompression_smaz2Description =>
+      'Newer English codec. Used only when the message gets shorter. Apps without SMAZ2 show \"s2:…\" instead of your text.';
 
   @override
   String get chatCompression_smazDescription =>
@@ -8898,6 +8905,9 @@ class AppLocalizationsSk extends AppLocalizations {
 
   @override
   String get messageMeta_smazCompressed => 'Komprimované metódou SMAZ';
+
+  @override
+  String get messageMeta_smaz2Compressed => 'SMAZ2 compressed';
 
   @override
   String get addContact_title => 'Pridať kontakt';
@@ -9648,9 +9658,6 @@ class AppLocalizationsSk extends AppLocalizations {
   @override
   String get shareContact_info =>
       'Ak chcete s niekým písať priamo, musíte sa mať navzájom v kontaktoch.';
-
-  @override
-  String get appSettings_batteryLipoCurve => 'LiPo (vybíjacia krivka)';
 
   @override
   String get appSettings_batteryFullReference =>

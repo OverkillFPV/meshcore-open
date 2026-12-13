@@ -4,7 +4,9 @@ import 'dart:typed_data';
 import '../connector/meshcore_protocol.dart';
 import '../helpers/reaction_helper.dart';
 import '../helpers/smaz.dart';
+import '../helpers/smaz2.dart';
 import 'message.dart' show futureTimestampTolerance;
+import 'message_compression_type.dart';
 import 'translation_support.dart';
 import '../utils/app_logger.dart';
 
@@ -85,6 +87,7 @@ class ChannelMessage {
   final bool isOutgoing;
   final bool isBookmarked;
   final bool isSmazCompressed;
+  final MessageCompressionType compressionType;
   final ChannelMessageStatus status;
   final List<Repeat> repeats;
   final int repeatCount;
@@ -134,7 +137,8 @@ class ChannelMessage {
     this.receivedLive = false,
     required this.isOutgoing,
     this.isBookmarked = false,
-    this.isSmazCompressed = false,
+    bool? isSmazCompressed,
+    MessageCompressionType? compressionType,
     this.status = ChannelMessageStatus.pending,
     this.repeats = const [],
     this.repeatCount = 0,
@@ -155,7 +159,17 @@ class ChannelMessage {
     Map<String, List<String?>>? reactions,
     this.filterReason,
     this.filterDetail,
-  }) : messageId =
+  }) : compressionType = resolveMessageCompressionType(
+         type: compressionType,
+         compressed: isSmazCompressed,
+       ),
+       isSmazCompressed =
+           resolveMessageCompressionType(
+             type: compressionType,
+             compressed: isSmazCompressed,
+           ) !=
+           MessageCompressionType.none,
+       messageId =
            messageId ??
            '${timestamp.millisecondsSinceEpoch}_${senderName.hashCode}_${text.hashCode}',
        receivedAt = receivedAt ?? timestamp,
@@ -211,6 +225,7 @@ class ChannelMessage {
     ChannelMessageStatus? status,
     bool? isBookmarked,
     bool? isSmazCompressed,
+    MessageCompressionType? compressionType,
     List<Repeat>? repeats,
     int? repeatCount,
     int? pathLength,
@@ -258,7 +273,13 @@ class ChannelMessage {
       receivedLive: receivedLive,
       isOutgoing: isOutgoing,
       isBookmarked: isBookmarked ?? this.isBookmarked,
-      isSmazCompressed: isSmazCompressed ?? this.isSmazCompressed,
+      compressionType:
+          compressionType ??
+          (isSmazCompressed != null
+              ? (isSmazCompressed == true
+                    ? MessageCompressionType.smaz
+                    : MessageCompressionType.none)
+              : this.compressionType),
       status: status ?? this.status,
       repeats: repeats ?? this.repeats,
       repeatCount: repeatCount ?? this.repeatCount,
@@ -353,7 +374,8 @@ class ChannelMessage {
       }
 
       final smazDecoded = Smaz.tryDecodePrefixed(actualText);
-      final decodedText = smazDecoded ?? actualText;
+      final smaz2Decoded = smazDecoded ?? Smaz2.tryDecodePrefixed(actualText);
+      final decodedText = smaz2Decoded ?? actualText;
 
       return ChannelMessage(
         senderKey: null,
@@ -363,7 +385,11 @@ class ChannelMessage {
         receivedAt: DateTime.now(),
         receivedLive: live,
         isOutgoing: false,
-        isSmazCompressed: smazDecoded != null,
+        compressionType: smazDecoded != null
+            ? MessageCompressionType.smaz
+            : (smaz2Decoded != null
+                  ? MessageCompressionType.smaz2
+                  : MessageCompressionType.none),
         status: ChannelMessageStatus.sent,
         pathLength: pathLen,
         pathHashWidth: packetPathHashWidth,
@@ -388,6 +414,7 @@ class ChannelMessage {
     String? region,
     ChannelMessage? replyTo,
     bool isSmazCompressed = false,
+    MessageCompressionType? compressionType,
   }) {
     return ChannelMessage(
       senderKey: null,
@@ -402,6 +429,7 @@ class ChannelMessage {
       timestamp: DateTime.now(),
       isOutgoing: true,
       isSmazCompressed: isSmazCompressed,
+      compressionType: compressionType,
       status: ChannelMessageStatus.pending,
       pathLength: null,
       pathBytes: Uint8List(0),

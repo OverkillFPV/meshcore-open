@@ -2292,6 +2292,7 @@ class _MessageBubble extends StatelessWidget {
                                     CompressionIndicator(
                                       size: 14 * textScale,
                                       color: metaColor,
+                                      compressionType: message.compressionType,
                                     ),
                                   if (isOutgoing) ...[
                                     const SizedBox(width: 2),

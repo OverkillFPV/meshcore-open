@@ -27,8 +27,9 @@ ContactSettingsStore _contactStore() =>
 ChannelSettingsStore _channelStore() =>
     ChannelSettingsStore()..setPublicKeyHex = ReviewRadio.selfPublicKeyHex;
 
-Future<(bool, bool)> _savedContactFlags() async => (
+Future<(bool, bool, bool)> _savedContactFlags() async => (
   await _contactStore().loadSmazEnabled(_contactKey),
+  await _contactStore().loadSmaz2Enabled(_contactKey),
   await _contactStore().loadCyr2LatEnabled(_contactKey),
 );
 
@@ -75,7 +76,7 @@ void main() {
     );
     expect(connector.isContactSmazEnabled(_contactKey), isTrue);
     expect(connector.isContactCyr2LatEnabled(_contactKey), isFalse);
-    expect(await _savedContactFlags(), (true, false));
+    expect(await _savedContactFlags(), (true, false, false));
 
     await connector.setContactCompressionMode(
       _contactKey,
@@ -86,7 +87,7 @@ void main() {
       ChatCompressionMode.cyr2lat,
     );
     expect(connector.isContactSmazEnabled(_contactKey), isFalse);
-    expect(await _savedContactFlags(), (false, true));
+    expect(await _savedContactFlags(), (false, false, true));
 
     await connector.setContactCompressionMode(
       _contactKey,
@@ -96,7 +97,7 @@ void main() {
       connector.contactCompressionMode(_contactKey),
       ChatCompressionMode.off,
     );
-    expect(await _savedContactFlags(), (false, false));
+    expect(await _savedContactFlags(), (false, false, false));
   });
 
   test('overlapping contact choices end on the last one, never both', () async {
@@ -120,7 +121,7 @@ void main() {
       ChatCompressionMode.smaz,
     );
     expect(connector.isContactCyr2LatEnabled(_contactKey), isFalse);
-    expect(await _savedContactFlags(), (true, false));
+    expect(await _savedContactFlags(), (true, false, false));
   });
 
   test(
@@ -138,6 +139,18 @@ void main() {
       expect(connector.isChannelCyr2LatEnabled(1), isFalse);
       expect(await _channelStore().loadCyr2LatEnabled(channelId), isFalse);
       expect(await _channelStore().loadSmazEnabled(channelId), isTrue);
+
+      await connector.setChannelCompressionMode(
+        1,
+        ChatCompressionMode.smaz2,
+      );
+      expect(connector.channelCompressionMode(1), ChatCompressionMode.smaz2);
+      expect(connector.isChannelSmazEnabled(1), isFalse);
+      expect(connector.isChannelSmaz2Enabled(1), isTrue);
+      expect(connector.isChannelCyr2LatEnabled(1), isFalse);
+      expect(await _channelStore().loadSmazEnabled(channelId), isFalse);
+      expect(await _channelStore().loadSmaz2Enabled(channelId), isTrue);
+      expect(await _channelStore().loadCyr2LatEnabled(channelId), isFalse);
 
       // Other channels are untouched.
       expect(connector.channelCompressionMode(0), ChatCompressionMode.off);

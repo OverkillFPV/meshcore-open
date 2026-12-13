@@ -4445,7 +4445,6 @@
   "deviceInfo_locationNotSet": "Nieustawiona",
   "deviceInfo_forDaysOnly": "{days, plural, one{{days} dzień} few{{days} dni} many{{days} dni} other{{days} dnia}}",
   "contacts_clipboardReadFailed": "Nie można odczytać schowka. Zezwól na dostęp do schowka w przeglądarce i spróbuj ponownie.",
-  "appSettings_batteryLipoCurve": "LiPo (krzywa rozładowania)",
   "appSettings_batteryFullReference": "Punkt odniesienia pełnego naładowania",
   "appSettings_batteryFullReferenceUnset": "Nie ustawiono, odczyty są używane bez zmian",
   "appSettings_batteryFullReferenceValue": "{millivolts} mV oznacza 100%",

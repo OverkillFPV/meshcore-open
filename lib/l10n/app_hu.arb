@@ -4275,7 +4275,6 @@
   "deviceInfo_locationNotSet": "Nincs beállítva",
   "deviceInfo_forDaysOnly": "{days, plural, one{{days} nap} other{{days} nap}}",
   "contacts_clipboardReadFailed": "Nem sikerült beolvasni a vágólapot. Engedélyezze a vágólap elérését a böngészőben, és próbálja újra.",
-  "appSettings_batteryLipoCurve": "LiPo (kisütési görbe)",
   "appSettings_batteryFullReference": "Teljes töltés referenciaértéke",
   "appSettings_batteryFullReferenceUnset": "Nincs beállítva, a mért értékek változatlanul kerülnek felhasználásra",
   "appSettings_batteryFullReferenceValue": "{millivolts} mV számít 100%-nak",

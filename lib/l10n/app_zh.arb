@@ -4241,7 +4241,6 @@
   "deviceInfo_locationNotSet": "未设置",
   "deviceInfo_forDaysOnly": "{days, plural, other{{days} 天}}",
   "contacts_clipboardReadFailed": "无法读取剪贴板。请在浏览器中允许访问剪贴板，然后重试。",
-  "appSettings_batteryLipoCurve": "锂聚合物电池（放电曲线）",
   "appSettings_batteryFullReference": "满电参考值",
   "appSettings_batteryFullReferenceUnset": "未设置，读数按原样使用",
   "appSettings_batteryFullReferenceValue": "{millivolts} mV 视为 100%",

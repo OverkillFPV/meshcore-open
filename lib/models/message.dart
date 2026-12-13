@@ -3,6 +3,8 @@ import 'dart:typed_data';
 import '../connector/meshcore_protocol.dart';
 import '../helpers/reaction_helper.dart';
 import '../helpers/smaz.dart';
+import '../helpers/smaz2.dart';
+import 'message_compression_type.dart';
 import 'translation_support.dart';
 
 enum MessageStatus { pending, sent, delivered, failed }
@@ -44,6 +46,7 @@ class Message {
   final bool isBookmarked;
   final bool isCli;
   final bool isSmazCompressed;
+  final MessageCompressionType compressionType;
   final MessageStatus status;
   final String? originalText;
   final String? translatedText;
@@ -87,7 +90,8 @@ class Message {
     required this.isOutgoing,
     this.isBookmarked = false,
     this.isCli = false,
-    this.isSmazCompressed = false,
+    bool? isSmazCompressed,
+    MessageCompressionType? compressionType,
     this.status = MessageStatus.pending,
     String? messageId,
     this.originalText,
@@ -110,7 +114,17 @@ class Message {
     Uint8List? fourByteRoomContactKey,
     Map<String, List<String?>>? reactions,
     Map<String, MessageStatus>? reactionStatuses,
-  }) : messageId =
+  }) : compressionType = resolveMessageCompressionType(
+         type: compressionType,
+         compressed: isSmazCompressed,
+       ),
+       isSmazCompressed =
+           resolveMessageCompressionType(
+             type: compressionType,
+             compressed: isSmazCompressed,
+           ) !=
+           MessageCompressionType.none,
+       messageId =
            messageId ??
            '${timestamp.millisecondsSinceEpoch}_${pubKeyToHex(senderKey)}_${text.hashCode}',
        receivedAt = receivedAt ?? timestamp,
@@ -152,6 +166,7 @@ class Message {
     int? rssiDbm,
     bool? isCli,
     bool? isSmazCompressed,
+    MessageCompressionType? compressionType,
     bool? isBookmarked,
     Object? originalText = _unset,
     Object? translatedText = _unset,
@@ -171,7 +186,13 @@ class Message {
       isOutgoing: isOutgoing,
       isBookmarked: isBookmarked ?? this.isBookmarked,
       isCli: isCli ?? this.isCli,
-      isSmazCompressed: isSmazCompressed ?? this.isSmazCompressed,
+      compressionType:
+          compressionType ??
+          (isSmazCompressed != null
+              ? (isSmazCompressed == true
+                    ? MessageCompressionType.smaz
+                    : MessageCompressionType.none)
+              : this.compressionType),
       status: status ?? this.status,
       messageId: messageId,
       originalText: originalText == _unset
@@ -224,7 +245,8 @@ class Message {
       }
       final rawText = reader.readCString();
       final smazDecoded = Smaz.tryDecodePrefixed(rawText);
-      final text = smazDecoded ?? rawText;
+      final smaz2Decoded = smazDecoded ?? Smaz2.tryDecodePrefixed(rawText);
+      final text = smaz2Decoded ?? rawText;
 
       return Message(
         senderKey: senderKey,
@@ -233,7 +255,11 @@ class Message {
         receivedAt: DateTime.now(),
         isOutgoing: false,
         isCli: false,
-        isSmazCompressed: smazDecoded != null,
+        compressionType: smazDecoded != null
+            ? MessageCompressionType.smaz
+            : (smaz2Decoded != null
+                  ? MessageCompressionType.smaz2
+                  : MessageCompressionType.none),
         status: MessageStatus.delivered,
         pathBytes: Uint8List(0),
       );
@@ -251,6 +277,7 @@ class Message {
     int? pathLength,
     Uint8List? pathBytes,
     bool isSmazCompressed = false,
+    MessageCompressionType? compressionType,
   }) {
     return Message(
       senderKey: recipientKey,
@@ -262,6 +289,7 @@ class Message {
       isOutgoing: true,
       isCli: false,
       isSmazCompressed: isSmazCompressed,
+      compressionType: compressionType,
       status: MessageStatus.pending,
       pathLength: pathLength,
       pathBytes: pathBytes,

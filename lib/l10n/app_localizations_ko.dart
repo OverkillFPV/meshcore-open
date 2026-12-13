@@ -8490,6 +8490,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get chatCompression_off => '끔';
 
   @override
+  String get chatCompression_smaz2 => 'SMAZ2';
+
+  @override
   String get chatCompression_smaz => 'SMAZ';
 
   @override
@@ -8502,6 +8505,10 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get chatCompression_offDescription =>
       '압축하지 않습니다. 입력한 그대로 전송되며 모든 앱에서 읽을 수 있습니다. 바이트는 절약되지 않습니다.';
+
+  @override
+  String get chatCompression_smaz2Description =>
+      'Newer English codec. Used only when the message gets shorter. Apps without SMAZ2 show \"s2:…\" instead of your text.';
 
   @override
   String get chatCompression_smazDescription =>
@@ -8523,6 +8530,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get messageMeta_smazCompressed => 'SMAZ 압축됨';
+
+  @override
+  String get messageMeta_smaz2Compressed => 'SMAZ2 compressed';
 
   @override
   String get addContact_title => '연락처 추가';
@@ -9250,9 +9260,6 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get shareContact_info =>
       '누군가와 직접 채팅하려면 상대방의 연락처에 내가 있고 내 연락처에도 상대방이 있어야 합니다.';
-
-  @override
-  String get appSettings_batteryLipoCurve => '리튬 폴리머 (방전 곡선)';
 
   @override
   String get appSettings_batteryFullReference => '완충 기준값';
