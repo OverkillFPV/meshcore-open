@@ -169,10 +169,11 @@ bool areLoRaParamsValid({
 ///    **500 ms base delay** for "the companion radio has dealt with this
 ///    packet", independent of airtime. That is where this constant comes from.
 ///  * MeshCore repeaters default to a flood retransmit spacing of **0.5 x
-///    airtime** (see `repeater_txDelayHelper`), and a packet is retransmitted by
-///    every repeater in range, so at least one full airtime of quiet is needed
-///    before the next chunk to avoid colliding with the first hop. That is
-///    [kImageSendChunkGapAirtimeFactor].
+///    airtime** (see `repeater_txDelayHelper`), and every repeater in range
+///    re-floods, hop after hop, so the copy of chunk *i* is still moving for
+///    about two airtimes after we finish transmitting it. That is
+///    [kImageSendChunkGapAirtimeFactor]: quiet long enough to clear the second
+///    hop, not just the first.
 ///
 /// This is a MODEL, not a measurement: confirming it needs real radios, which is
 /// out of scope here. It is deliberately derived from numbers already shipped in
@@ -182,7 +183,12 @@ const Duration kImageSendChunkGapBase = Duration(milliseconds: 500);
 
 /// Airtime-proportional part of the inter-chunk gap. See
 /// [kImageSendChunkGapBase].
-const double kImageSendChunkGapAirtimeFactor = 1.0;
+///
+/// Two full airtimes, not one: a first-hop repeater re-floods ~0.5 x airtime
+/// after it receives us, and the repeaters behind it re-flood ~0.5 x airtime
+/// after that. One airtime only clears the first hop, so chunk i+1 was landing
+/// on the copy of chunk i that the second hop was still pushing.
+const double kImageSendChunkGapAirtimeFactor = 2.0;
 
 /// The pacing gap left after transmitting a packet whose airtime is
 /// [packetAirtime], before the next chunk is queued.

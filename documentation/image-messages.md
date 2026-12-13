@@ -30,7 +30,7 @@ The web app hides the image message switch and model in App Settings and the ima
 5. Review transmitted bytes, packet count, and estimated send duration. Estimates use the current radio settings and are unavailable if those settings are unknown.
 6. Choose whether to include a recovery packet, then send. The chat shows per-packet progress, and your own copy of the image shows the version you chose.
 
-After sending, your image shows how many times repeaters were heard passing it on, like a channel message (Packet info lists each packet). If repeaters passed on some packets but not others, the missing ones are sent once more automatically.
+After sending, your image shows how many times repeaters were heard passing it on, like a channel message (Packet info lists each packet). Packets leave one at a time with a gap sized to the airtime of the packet before them, so the mesh has cleared the previous copy before the next one goes out. If repeaters passed on some packets but not others, the missing ones are sent again automatically. With **Resend channel messages until they travel far enough** on (App Settings → Routing), the same rule applies per packet: any packet whose repeats stopped short of the required hop count is sent again, up to the configured number of times, provided it can still land before receivers give up on the partial image.
 
 On a device that cannot decode, the sheet shows the original photo with a note instead, and versions are not offered. Each new version costs one encode and one decode, so it can take a few seconds on older phones.
 
@@ -84,8 +84,11 @@ same rule applies to every retry of one logical send.
 
 MCOimg sends **exactly one application packet per image**: no fragmentation, no
 parity packet and no separate marker message. (A single application packet is
-not a single physical transmission — existing DM retries and repeater
-forwarding still apply, and no image-specific retries are added.)
+not a single physical transmission — repeater forwarding, the airtime gap
+before the next channel packet, and channel auto-resend apply to it: when
+**Resend channel messages until they travel far enough** is on, the packet is
+sent again until its repeats reach the required hop count, up to the
+configured number of times.)
 
 - The binary channel budget is **163 bytes** of channel app payload, minus the
   ULEB128 sender-name length, the UTF-8 sender-name bytes and the one subtype

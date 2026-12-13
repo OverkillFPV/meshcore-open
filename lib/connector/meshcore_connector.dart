@@ -10,6 +10,14 @@ import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 import 'package:flutter_blue_plus_platform_interface/flutter_blue_plus_platform_interface.dart';
 
 import '../utils/advert_signature.dart';
+import '../utils/lora_airtime.dart'
+    show
+        areLoRaParamsValid,
+        imageSendChunkGap,
+        kImageSendChunkGapBase,
+        kMeshCoreOnAirOverheadBytes,
+        loraTimeOnAir,
+        normalizeCodingRate;
 import '../models/channel.dart';
 import '../models/channel_message.dart';
 import '../models/chat_compression_mode.dart';
@@ -6488,7 +6496,10 @@ class MeshCoreConnector extends ChangeNotifier {
   /// PUSH_CODE_SEND_CONFIRMED for it, and a chunk may still be lost on air.
   /// That is what the XOR parity chunk is for, and why repeater echoes are
   /// counted afterwards ([ownImageEchoes]). With [repairUnheardChunks], chunks
-  /// no repeater echoed are resent once (see [_repairUnheardImageChunks]).
+  /// that no repeater echoed — and, when "Resend channel messages until they
+  /// travel far enough" is on, chunks that never travelled through enough
+  /// repeaters — are sent again (see [_resendImageChunks]). Each chunk is
+  /// paced on its own airtime, exactly like the first pass.
   ///
   /// Returns false when the transport is unavailable (disconnected or firmware
   /// too old); throws whatever [_sendFrameAndWaitForCommandAck] throws, i.e.
@@ -6512,8 +6523,18 @@ class MeshCoreConnector extends ChangeNotifier {
       // total) last, so blobs.length slots cover every chunk we send.
       _ownImageEchoes.remove(key);
       _ownImageEchoes[key] = List<int>.filled(blobs.length, 0);
+      _ownImageEchoHops.remove(key);
+      _ownImageEchoHops[key] = List<int>.filled(blobs.length, 0);
+      _ownImageEchoRepeaters.remove(key);
+      _ownImageEchoRepeaters[key] = List<Set<String>>.generate(
+        blobs.length,
+        (_) => <String>{},
+      );
       while (_ownImageEchoes.length > _maxTrackedOwnImages) {
-        _ownImageEchoes.remove(_ownImageEchoes.keys.first);
+        final oldest = _ownImageEchoes.keys.first;
+        _ownImageEchoes.remove(oldest);
+        _ownImageEchoHops.remove(oldest);
+        _ownImageEchoRepeaters.remove(oldest);
       }
     }
     final startedAt = DateTime.now();
@@ -6525,7 +6546,7 @@ class MeshCoreConnector extends ChangeNotifier {
     );
     if (sentAll && key != null && repairUnheardChunks) {
       unawaited(
-        _repairUnheardImageChunks(
+        _resendImageChunks(
           key,
           blobs,
           interChunkDelay: interChunkDelay,
@@ -6551,6 +6572,9 @@ class MeshCoreConnector extends ChangeNotifier {
     var sent = false;
     await _runScopedChannelSend(() async {
       if (!isConnected) return;
+      await _waitForGrpDataPacing(
+        _imageChunkPacingGap(payload, kImageSendChunkGapBase),
+      );
       await _waitForRadioQuiet(lastInboundRxTime: _lastChannelMsgRxTime);
       await _sendFrameAndWaitForCommandAck(
         buildSendChannelDataFrame(
@@ -6560,6 +6584,7 @@ class MeshCoreConnector extends ChangeNotifier {
           pathLen: outPathUnknown,
         ),
       );
+      _lastGrpDataTxAt = DateTime.now();
       sent = true;
     }, region: _channelSendScope(channelIndex));
     return sent;
@@ -6570,16 +6595,25 @@ class MeshCoreConnector extends ChangeNotifier {
   ///
   /// The command ACK only means the radio queued the packet; GRP_DATA is never
   /// acknowledged end to end. Exactly one packet is emitted — no fragmentation,
-  /// parity or marker message.
+  /// parity or marker message. The packet is then watched like every other
+  /// channel send: echoes are counted and it is resent until it travels far
+  /// enough (see [_resendMcoimgPacket]); the pacing gap it leaves before the
+  /// next GRP_DATA packet comes from [sendChannelData].
   Future<bool> sendMcoimgChannelData({
     required int channelIndex,
     required Uint8List payload,
-  }) {
-    return sendChannelData(
+  }) async {
+    final sent = await sendChannelData(
       channelIndex: channelIndex,
       dataType: mcoimgAppDataType,
       payload: payload,
     );
+    if (!sent) return false;
+    _trackMcoimgSend(channelIndex, payload);
+    unawaited(
+      _resendMcoimgPacket(channelIndex, payload, startedAt: DateTime.now()),
+    );
+    return true;
   }
 
   Future<bool> _transmitImageBlobs(
@@ -6599,10 +6633,17 @@ class MeshCoreConnector extends ChangeNotifier {
           sentAll = false;
           return;
         }
-        if (i > 0) await Future<void>.delayed(interChunkDelay);
+        // Pace on the airtime of the packet that is about to go out, counted
+        // from the previous GRP_DATA packet on any channel: the flood copies of
+        // chunk i-1 are still moving for about two airtimes after our own
+        // carrier drops, so a gap measured from the previous ACK talks over the
+        // second hop.
+        await _waitForGrpDataPacing(
+          _imageChunkPacingGap(blobs[i], interChunkDelay),
+        );
         // Same collision avoidance as every other channel send. On a quiet mesh
-        // this returns almost immediately; interChunkDelay is what actually
-        // paces the chunks so we do not talk over our own previous packet.
+        // this returns almost immediately; the pacing gap above is what actually
+        // spaces the chunks so we do not talk over our own previous packet.
         await _waitForRadioQuiet(lastInboundRxTime: _lastChannelMsgRxTime);
         await _sendFrameAndWaitForCommandAck(
           buildSendChannelDataFrame(
@@ -6612,10 +6653,48 @@ class MeshCoreConnector extends ChangeNotifier {
             pathLen: outPathUnknown, // 0xFF => flood
           ),
         );
+        _lastGrpDataTxAt = DateTime.now();
         onProgress?.call(i + 1, blobs.length);
       }
     }, region: _channelSendScope(channelIndex));
     return sentAll;
+  }
+
+  /// Time the sender must stay quiet before queueing the next GRP_DATA packet,
+  /// measured from the last one. Applies across images, chunk sets and the
+  /// per-chunk transport path: nothing goes out back-to-back with our own
+  /// previous flood packet.
+  Future<void> _waitForGrpDataPacing(Duration gap) async {
+    final last = _lastGrpDataTxAt;
+    if (last == null) return;
+    final remaining = gap - DateTime.now().difference(last);
+    if (remaining > Duration.zero) {
+      await Future<void>.delayed(remaining);
+    }
+  }
+
+  /// How long to stay quiet after [sentBlob] went out before queueing the next
+  /// GRP_DATA packet: base + airtime factor x this packet's airtime, floored by
+  /// the caller's [floor] (the UI's estimate) and by [kImageSendChunkGapBase]
+  /// when the radio parameters are unknown.
+  Duration _imageChunkPacingGap(Uint8List sentBlob, Duration floor) {
+    final cr = normalizeCodingRate(_currentCr ?? 0);
+    if (!areLoRaParamsValid(
+      spreadingFactor: _currentSf,
+      bandwidthHz: _currentBwHz,
+      codingRate: cr,
+    )) {
+      return floor > kImageSendChunkGapBase ? floor : kImageSendChunkGapBase;
+    }
+    final gap = imageSendChunkGap(
+      loraTimeOnAir(
+        payloadBytes: sentBlob.length + kMeshCoreOnAirOverheadBytes,
+        spreadingFactor: _currentSf!,
+        bandwidthHz: _currentBwHz!,
+        codingRate: cr,
+      ),
+    );
+    return gap > floor ? gap : floor;
   }
 
   // ---- repeater echoes of our own image chunks -------------------------------
@@ -6624,7 +6703,9 @@ class MeshCoreConnector extends ChangeNotifier {
   // re-flooding one of our chunks: the radio reports it in the raw RX log, the
   // same way repeats of channel text are counted. A chunk nobody echoed while
   // other chunks of the same image were echoed was most likely lost, so it is
-  // sent once more.
+  // sent again — and when "Resend channel messages until they travel far
+  // enough" is on, so is any chunk whose echoes stopped short of the required
+  // hops. A single-packet MCOimg image gets the same watch and the same pacing.
 
   /// How long to listen for echoes after the last chunk before repairing.
   static const Duration _imageEchoWait = Duration(seconds: 15);
@@ -6634,9 +6715,22 @@ class MeshCoreConnector extends ChangeNotifier {
   static const Duration _imageRepairDeadline = Duration(seconds: 45);
 
   static const int _maxTrackedOwnImages = 16;
+  static const int _maxTrackedOwnMcoimg = 16;
 
   final Map<(int, int), List<int>> _ownImageEchoes = {};
-  final Set<(int, int)> _imageRepairsInFlight = {};
+  final Map<(int, int), List<int>> _ownImageEchoHops = {};
+  final Map<(int, int), List<Set<String>>> _ownImageEchoRepeaters = {};
+
+  /// Echo state for a single-packet MCOimg send: the most hops any echo of it
+  /// travelled, and the distinct first-hop repeaters that repeated it.
+  final Map<(int, int), ({int hops, Set<String> firstHops})> _ownMcoimgEchoes =
+      {};
+
+  final Map<(int, int), ({int resends, int maxResends})> _imageHopChecks = {};
+
+  /// When the last GRP_DATA packet went out; the pacing gap is measured from
+  /// here so no channel packet follows our own flood traffic.
+  DateTime? _lastGrpDataTxAt;
 
   /// Repeater echoes heard for each chunk of one of our own images sent this
   /// session (data chunks, then the parity chunk), or null if not tracked.
@@ -6645,13 +6739,12 @@ class MeshCoreConnector extends ChangeNotifier {
     return echoes == null ? null : List<int>.unmodifiable(echoes);
   }
 
-  /// Non-null while unheard chunks of that image are being resent.
+  /// Non-null while chunks of that image are being resent, AEIC by
+  /// (channel, imgId) and MCOimg by (channel, payload hash).
   ({int resends, int maxResends})? imageResendProgress(
     int channelIndex,
     int imgId,
-  ) => _imageRepairsInFlight.contains((channelIndex, imgId))
-      ? (resends: 1, maxResends: 1)
-      : null;
+  ) => _imageHopChecks[(channelIndex, imgId)];
 
   /// A GRP_DATA packet from the raw RX log. Other people's images arrive
   /// already decrypted through RESP_CODE_CHANNEL_DATA_RECV; here we only look
@@ -6671,25 +6764,73 @@ class MeshCoreConnector extends ChangeNotifier {
       // Plaintext: data_type (uint16 LE), data_len, blob (padded to 16).
       final dataType = plain[0] | (plain[1] << 8);
       final length = plain[2];
-      if (dataType != dataTypeAeicImage || plain.length < 3 + length) return;
-      final header = parseImageChunkHeader(
-        Uint8List.sublistView(plain, 3, 3 + length),
-      );
-      if (header == null || header.senderPrefix != self) return;
+      if (dataType != dataTypeAeicImage && dataType != mcoimgAppDataType) {
+        return;
+      }
+      if (plain.length < 3 + length) return;
       final channelId = channel.storageId;
       final slot = _channelMapConfirmed && channelId != null
           ? _slotForChannelId(channelId)
           : channel.index;
       if (slot == null) return;
-      _recordOwnImageEcho(slot, header);
+      final hops = packet.advertHopCount ?? 0;
+      final firstHop = _echoFirstHopPrefix(packet);
+      final body = Uint8List.sublistView(plain, 3, 3 + length);
+      if (dataType == dataTypeAeicImage) {
+        final header = parseImageChunkHeader(body);
+        if (header == null || header.senderPrefix != self) return;
+        _recordOwnImageEcho(slot, header, hops: hops, firstHop: firstHop);
+      } else {
+        _recordOwnMcoimgEcho(slot, body, hops: hops, firstHop: firstHop);
+      }
       return;
     }
   }
 
-  void _recordOwnImageEcho(int slot, ImageChunkHeader header) {
+  /// Leading hop of the echo's path as hex, or null when the packet carried no
+  /// path (0xFF flood discovery) or came straight from us.
+  String? _echoFirstHopPrefix(_RawPacket packet) {
+    final width = packet.pathHashWidth;
+    if (packet.pathBytes.length < width) return null;
+    final self = _selfPublicKey;
+    if (self != null && self.length >= width) {
+      var mine = true;
+      for (var i = 0; i < width; i++) {
+        if (packet.pathBytes[i] != self[i]) {
+          mine = false;
+          break;
+        }
+      }
+      if (mine) return null;
+    }
+    final buffer = StringBuffer();
+    for (var i = 0; i < width; i++) {
+      buffer.write(packet.pathBytes[i].toRadixString(16).padLeft(2, '0'));
+    }
+    return buffer.toString();
+  }
+
+  void _recordOwnImageEcho(
+    int slot,
+    ImageChunkHeader header, {
+    required int hops,
+    required String? firstHop,
+  }) {
     final echoes = _ownImageEchoes[(slot, header.imgId)];
     if (echoes == null || header.index >= echoes.length) return;
     echoes[header.index]++;
+    final heardHops = _ownImageEchoHops[(slot, header.imgId)];
+    if (heardHops != null &&
+        header.index < heardHops.length &&
+        hops > heardHops[header.index]) {
+      heardHops[header.index] = hops;
+    }
+    final repeaters = _ownImageEchoRepeaters[(slot, header.imgId)];
+    if (repeaters != null &&
+        header.index < repeaters.length &&
+        firstHop != null) {
+      repeaters[header.index].add(firstHop);
+    }
     unawaited(
       _receivedImageStore?.setOutgoingEchoes(
         channelIndex: slot,
@@ -6701,55 +6842,211 @@ class MeshCoreConnector extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// One repair round: resend the chunks no repeater was heard echoing, but
-  /// only when some other chunk of the image was echoed. With no echo at all
-  /// we cannot tell a lost image from a sender with no repeater in earshot,
-  /// and resending would double every such user's airtime for nothing.
+  /// Remembers a single-packet MCOimg send so its echoes can be matched by
+  /// payload: the packet is sent verbatim, so a re-flood decrypts to the same
+  /// bytes we handed the radio.
+  void _trackMcoimgSend(int channelIndex, Uint8List payload) {
+    final key = (channelIndex, _payloadHash(payload));
+    _ownMcoimgEchoes.remove(key);
+    _ownMcoimgEchoes[key] = (hops: 0, firstHops: <String>{});
+    while (_ownMcoimgEchoes.length > _maxTrackedOwnMcoimg) {
+      _ownMcoimgEchoes.remove(_ownMcoimgEchoes.keys.first);
+    }
+  }
+
+  void _recordOwnMcoimgEcho(
+    int slot,
+    Uint8List body, {
+    required int hops,
+    required String? firstHop,
+  }) {
+    final entry = _ownMcoimgEchoes[(slot, _payloadHash(body))];
+    if (entry == null) return;
+    final repeaters = entry.firstHops;
+    if (firstHop != null) repeaters.add(firstHop);
+    _ownMcoimgEchoes[(slot, _payloadHash(body))] = (
+      hops: hops > entry.hops ? hops : entry.hops,
+      firstHops: repeaters,
+    );
+    notifyListeners();
+  }
+
+  int _payloadHash(Uint8List bytes) {
+    var hash = 0x811c9dc5;
+    for (final byte in bytes) {
+      hash = ((hash ^ byte) * 0x01000193) & 0xFFFFFFFF;
+    }
+    return hash;
+  }
+
+  /// Resend rounds for a channel packet: the auto-resend setting, falling back
+  /// to the single unheard-chunk repair when the setting is off.
+  int _imageResendRounds() {
+    final settings = _appSettingsService?.settings;
+    if (settings == null || !settings.channelMinHopsEnabled) return 1;
+    return settings.channelMinHopsRetries;
+  }
+
+  /// Chunk indices whose echoes have not travelled far enough: no echo at all
+  /// (min 1 hop), or fewer than `channelMinHops` hops once the auto-resend
+  /// setting is on. `channelMinHopsCountRepeaters` accepts echoes from enough
+  /// different first-hop repeaters, exactly as for channel text.
+  List<int> _shortImageChunks((int, int) key, int chunkCount) {
+    final echoes = _ownImageEchoes[key];
+    final hops = _ownImageEchoHops[key];
+    final repeaters = _ownImageEchoRepeaters[key];
+    if (echoes == null ||
+        hops == null ||
+        repeaters == null ||
+        echoes.length != chunkCount) {
+      return const <int>[];
+    }
+    final settings = _appSettingsService?.settings;
+    final minHops = (settings != null && settings.channelMinHopsEnabled)
+        ? settings.channelMinHops
+        : 1;
+    final countRepeaters = settings?.channelMinHopsCountRepeaters ?? false;
+    final short = <int>[];
+    for (var i = 0; i < chunkCount; i++) {
+      if (hops[i] >= minHops) continue;
+      if (countRepeaters && repeaters[i].length >= minHops) continue;
+      short.add(i);
+    }
+    return short;
+  }
+
+  /// Resend rounds for one image, mirroring `_resendUntilMinHops`: listen for
+  /// [_imageEchoWait], resend every chunk that has not travelled far enough,
+  /// repeat up to `channelMinHopsRetries` times, and give up once receivers
+  /// would already be dropping the partial image.
   ///
-  /// The resent chunk is byte-identical, so a repeater that did forward it
-  /// (and we just missed the echo) drops the copy as already seen. Receivers
-  /// missing it merge it into the image they are still holding.
-  Future<void> _repairUnheardImageChunks(
+  /// A chunk nobody echoed while others of the same image were echoed was most
+  /// likely lost on air. With no echo at all we cannot tell a lost image from a
+  /// sender with no repeater in earshot, so nothing is resent: that would double
+  /// every such user's airtime for nothing.
+  ///
+  /// The resent chunk is byte-identical, so a repeater that did forward it (and
+  /// we just missed the echo) drops the copy as already seen. Receivers missing
+  /// it merge it into the image they are still holding.
+  Future<void> _resendImageChunks(
     (int, int) key,
     List<Uint8List> blobs, {
     required Duration interChunkDelay,
     required DateTime startedAt,
   }) async {
+    final maxResends = _imageResendRounds();
+    _imageHopChecks[key] = (resends: 0, maxResends: maxResends);
+    notifyListeners();
     await Future<void>.delayed(_imageEchoWait);
-    final echoes = _ownImageEchoes[key];
-    if (echoes == null || echoes.length != blobs.length || !isConnected) {
-      return;
+    if (!isConnected) return;
+    try {
+      for (var attempt = 1; ; attempt++) {
+        final echoes = _ownImageEchoes[key];
+        if (echoes == null || echoes.length != blobs.length) return;
+        if (!echoes.any((count) => count > 0)) return;
+        final short = _shortImageChunks(key, blobs.length);
+        if (short.isEmpty) return;
+        if (attempt > maxResends) {
+          _appDebugLogService?.warn(
+            'Image ${key.$2}: ${short.length} chunk(s) still short after '
+            '$maxResends resend(s)',
+            tag: 'Image resend',
+          );
+          return;
+        }
+        if (DateTime.now().difference(startedAt) > _imageRepairDeadline) {
+          _appDebugLogService?.info(
+            'Image ${key.$2}: ${short.length} chunk(s) unheard, too late to '
+            'resend before receivers give up',
+            tag: 'Image resend',
+          );
+          return;
+        }
+        _appDebugLogService?.info(
+          'Image ${key.$2}: resending ${short.length} of ${blobs.length} '
+          'chunk(s) that did not travel far enough',
+          tag: 'Image resend',
+        );
+        _imageHopChecks[key] = (resends: attempt, maxResends: maxResends);
+        notifyListeners();
+        try {
+          await _transmitImageBlobs(
+            [for (final index in short) blobs[index]],
+            channelIndex: key.$1,
+            interChunkDelay: interChunkDelay,
+          );
+        } catch (e) {
+          _appDebugLogService?.warn(
+            'Image resend failed: $e',
+            tag: 'Image resend',
+          );
+          return;
+        }
+        await Future<void>.delayed(_imageEchoWait);
+      }
+    } finally {
+      _imageHopChecks.remove(key);
+      notifyListeners();
     }
-    final unheard = <Uint8List>[
-      for (var i = 0; i < blobs.length; i++)
-        if (echoes[i] == 0) blobs[i],
-    ];
-    if (unheard.isEmpty || unheard.length == blobs.length) return;
-    if (DateTime.now().difference(startedAt) > _imageRepairDeadline) {
-      _appDebugLogService?.info(
-        'Image ${key.$2}: ${unheard.length} chunk(s) unheard, too late to '
-        'resend before receivers give up',
-        tag: 'Image resend',
-      );
-      return;
-    }
-    _appDebugLogService?.info(
-      'Image ${key.$2}: resending ${unheard.length} of ${blobs.length} '
-      'chunk(s) no repeater echoed',
-      tag: 'Image resend',
-    );
-    _imageRepairsInFlight.add(key);
+  }
+
+  /// Same watch and the same resend budget as a chunked image, for one
+  /// single-packet MCOimg image. The resend is byte-identical, so repeaters that
+  /// already forwarded it drop the copy and receivers that kept the nonce see it
+  /// once.
+  Future<void> _resendMcoimgPacket(
+    int channelIndex,
+    Uint8List payload, {
+    required DateTime startedAt,
+  }) async {
+    final key = (channelIndex, _payloadHash(payload));
+    final maxResends = _imageResendRounds();
+    _imageHopChecks[key] = (resends: 0, maxResends: maxResends);
     notifyListeners();
     try {
-      await _transmitImageBlobs(
-        unheard,
-        channelIndex: key.$1,
-        interChunkDelay: interChunkDelay,
-      );
-    } catch (e) {
-      _appDebugLogService?.warn('Image resend failed: $e', tag: 'Image resend');
+      for (var attempt = 1; attempt <= maxResends; attempt++) {
+        await Future<void>.delayed(_imageEchoWait);
+        final heard = _ownMcoimgEchoes[key];
+        if (heard == null || !isConnected) return;
+        if (heard.hops == 0 && heard.firstHops.isEmpty) return;
+        final settings = _appSettingsService?.settings;
+        if (settings == null || !settings.channelMinHopsEnabled) return;
+        final minHops = settings.channelMinHops;
+        if (heard.hops >= minHops) return;
+        if (settings.channelMinHopsCountRepeaters &&
+            heard.firstHops.length >= minHops) {
+          return;
+        }
+        if (DateTime.now().difference(startedAt) > _imageRepairDeadline) {
+          _appDebugLogService?.info(
+            'Image: heard at ${heard.hops} hops, too late to resend',
+            tag: 'Image resend',
+          );
+          return;
+        }
+        _appDebugLogService?.info(
+          'Image: heard at ${heard.hops} hops; resending '
+          '($attempt of $maxResends)',
+          tag: 'Image resend',
+        );
+        _imageHopChecks[key] = (resends: attempt, maxResends: maxResends);
+        notifyListeners();
+        try {
+          await sendChannelData(
+            channelIndex: channelIndex,
+            dataType: mcoimgAppDataType,
+            payload: payload,
+          );
+        } catch (e) {
+          _appDebugLogService?.warn(
+            'Image resend failed: $e',
+            tag: 'Image resend',
+          );
+          return;
+        }
+      }
     } finally {
-      _imageRepairsInFlight.remove(key);
+      _imageHopChecks.remove(key);
       notifyListeners();
     }
   }
