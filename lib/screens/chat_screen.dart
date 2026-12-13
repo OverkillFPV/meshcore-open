@@ -43,6 +43,7 @@ import '../widgets/chat_composer.dart';
 import '../widgets/chat_send_pipeline.dart';
 import '../widgets/chat_zoom_wrapper.dart';
 import '../widgets/message_bubble_frame.dart';
+import '../widgets/message_path_strip.dart';
 import '../widgets/message_hover_actions.dart';
 import '../widgets/reaction_chips.dart';
 import '../widgets/right_click_menu_area.dart';
@@ -915,6 +916,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                 onRetryReaction: (msg, emoji) =>
                     _sendReaction(msg, contact, emoji),
                 onHashtagTap: _onHashtagTap,
+                onOpenPath: () => _openMessagePath(message, contact),
               );
               final isUnreadAnchor =
                   _unreadDividerMessageId != null &&
@@ -1955,6 +1957,7 @@ class _MessageBubble extends StatelessWidget {
   final VoidCallback? onMoreOptions;
   final void Function(Message message, String emoji)? onRetryReaction;
   final ValueChanged<String>? onHashtagTap;
+  final VoidCallback? onOpenPath;
   final double textScale;
   final String sourceId;
   final bool isBookmarked;
@@ -1970,6 +1973,7 @@ class _MessageBubble extends StatelessWidget {
     this.onMoreOptions,
     this.onRetryReaction,
     this.onHashtagTap,
+    this.onOpenPath,
   });
 
   @override
@@ -2384,6 +2388,30 @@ class _MessageBubble extends StatelessWidget {
               ),
             ),
           ),
+          if (enableTracing && !isOutgoing && message.pathBytes.isNotEmpty) ...[
+            const SizedBox(height: 2),
+            Padding(
+              padding: EdgeInsets.only(left: isOutgoing ? 0 : 38),
+              child: Align(
+                alignment: isOutgoing
+                    ? Alignment.centerRight
+                    : Alignment.centerLeft,
+                child: MessagePathStrip(
+                  pathBytes: message.pathBytes,
+                  pathVariants: const [],
+                  hashWidth:
+                      message.pathHashWidth ??
+                      context.read<MeshCoreConnector>().pathHashByteWidth,
+                  connector: context.read<MeshCoreConnector>(),
+                  isOutgoing: isOutgoing,
+                  channelMessage: false,
+                  textScale: textScale,
+                  color: metaColor,
+                  onTap: onOpenPath,
+                ),
+              ),
+            ),
+          ],
           if (message.reactions.isNotEmpty) ...[
             const SizedBox(height: 4),
             Padding(

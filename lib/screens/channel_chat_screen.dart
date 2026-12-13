@@ -67,6 +67,7 @@ import '../widgets/chat_send_pipeline.dart';
 import '../widgets/chat_zoom_wrapper.dart';
 import '../widgets/message_bubble_frame.dart';
 import '../widgets/message_hover_actions.dart';
+import '../widgets/message_path_strip.dart';
 import '../widgets/reaction_chips.dart';
 import '../widgets/right_click_menu_area.dart';
 import '../widgets/emoji_picker.dart';
@@ -1860,6 +1861,25 @@ class _ChannelChatScreenState extends State<ChannelChatScreen>
                                 ],
                               ),
                             ),
+                            if (enableTracing && displayPath.isNotEmpty) ...[
+                              const SizedBox(height: 2),
+                              Padding(
+                                padding: gifId != null
+                                    ? const EdgeInsets.symmetric(horizontal: 8)
+                                    : EdgeInsets.zero,
+                                child: MessagePathStrip(
+                                  pathBytes: message.pathBytes,
+                                  pathVariants: message.pathVariants,
+                                  hashWidth: displayPathHashWidth,
+                                  connector: context.read<MeshCoreConnector>(),
+                                  isOutgoing: isOutgoing,
+                                  channelMessage: true,
+                                  textScale: textScale,
+                                  color: metaColor,
+                                  onTap: () => _showMessagePathInfo(message),
+                                ),
+                              ),
+                            ],
                           ],
                           const SizedBox(height: 3),
                           Padding(
