@@ -32,6 +32,7 @@ import '../models/translation_support.dart';
 import '../helpers/reaction_helper.dart';
 import '../helpers/channel_resend_coverage.dart';
 import '../helpers/cyr2lat.dart';
+import '../helpers/raw_rx_packet_decoder.dart' show destPrefixSize;
 import '../helpers/smaz.dart';
 import '../services/app_debug_log_service.dart';
 import '../services/ble_debug_log_service.dart';
@@ -632,6 +633,12 @@ class MeshCoreConnector extends ChangeNotifier {
   /// Paths proven by a successful login. They stay fixed for the radio link
   /// so post-login sends keep using the route that reached the node.
   final Map<String, PathSelection> _pinnedLoginPaths = {};
+
+  /// Per-contact results of the last auto-send discovery pass, so a message
+  /// retried minutes later qualifies its routes against the same live pass
+  /// instead of broadcasting a second DISCOVER_REQ.
+  final Map<String, _AutoSendDiscovery> _autoSendDiscovery = {};
+  static const Duration _autoSendDiscoveryTtl = Duration(minutes: 10);
 
   /// Firmware `FIRMWARE_VER_LEVEL` reported by a repeater in the latest
   /// login-success push, keyed by its 6-byte public-key prefix.
@@ -2775,7 +2782,7 @@ class MeshCoreConnector extends ChangeNotifier {
         resolveContactPath: resolvePinnedPathSelection,
         selectRetryPath:
             (contactKey, attemptIndex, directRetries, recentSelections) =>
-                _selectAutoPathForAttempt(
+                selectAutoSendPath(
                   contactKey,
                   attemptIndex: attemptIndex,
                   directRetries: directRetries,
@@ -6810,6 +6817,42 @@ class MeshCoreConnector extends ChangeNotifier {
     return buffer.toString();
   }
 
+  // ---- repeater echoes of our own direct messages ----------------------------
+  //
+  // A direct-message packet starts with the destination's 6-byte public-key
+  // prefix in plaintext, followed by [timestamp x4], so a TXT packet heard
+  // back off the air matches the attempt we sent by prefix + timestamp.
+  // Hearing it at all proves the radio transmitted it; hearing it with hops
+  // > 0 proves a repeater repeated it.
+
+  /// TXT payload from the raw RX log. Only our own tracked sends are
+  /// considered, so this never claims credit for someone else's packet to
+  /// the same contact.
+  void _handleContactPacketEcho(
+    _RawPacket packet, {
+    required double snrDb,
+    required int rssiDbm,
+  }) {
+    final payload = packet.payload;
+    if (payload.length < destPrefixSize + 4) return;
+    final prefixHex = payload
+        .sublist(0, destPrefixSize)
+        .map((b) => b.toRadixString(16).padLeft(2, '0'))
+        .join();
+    final reader = BufferReader(payload.sublist(destPrefixSize));
+    final timestampSeconds = reader.readUInt32LE();
+    final applied = _retryService?.applyContactPacketEcho(
+      destPrefixHex: prefixHex,
+      timestampSeconds: timestampSeconds,
+      hops: packet.advertHopCount ?? 0,
+      pathBytes: packet.pathBytes,
+      pathHashWidth: packet.pathHashWidth,
+      snrDb: snrDb,
+      rssiDbm: rssiDbm,
+    );
+    if (applied == true) notifyListeners();
+  }
+
   void _recordOwnImageEcho(
     int slot,
     ImageChunkHeader header, {
@@ -7515,6 +7558,127 @@ class MeshCoreConnector extends ChangeNotifier {
         .map((b) => b.toRadixString(16).padLeft(2, '0'))
         .join();
     return prefixes.contains(hex);
+  }
+
+  /// Known route for one auto-route send attempt of [contactPubKeyHex],
+  /// qualified by a discovery pass exactly like auto login: a zero-hop
+  /// DISCOVER_REQ marks the contact's known routes whose first hop is a
+  /// heard repeater as viable, proves the contact itself direct (making the
+  /// 0-hop route the best viable hop), and never invents routes. The pass
+  /// runs once per contact per session on the first rotating attempt; later
+  /// attempts reuse it. Returns null, meaning "use the contact's stored
+  /// path", when discovery is unavailable, or proves no viable route for the
+  /// attempt, so sends behave as before.
+  Future<PathSelection?> selectAutoSendPath(
+    String contactPubKeyHex, {
+    required int attemptIndex,
+    required int directRetries,
+    List<PathSelection> recentSelections = const [],
+  }) async {
+    final contact = getContactByPubKeyHex(contactPubKeyHex);
+    final plan = SendAttemptPlan(
+      directRetries:
+          _appSettingsService?.settings.directRetries ??
+          SendAttemptPlan.defaultDirectRetries,
+      floodRetries:
+          _appSettingsService?.settings.floodRetries ??
+          SendAttemptPlan.defaultFloodRetries,
+      rotateRoutes:
+          _appSettingsService?.settings.autoRouteRotationEnabled == true &&
+          contact?.pathOverride == null,
+    );
+    if (!plan.rotateRoutes) return null;
+
+    var discovery = _autoSendDiscovery[contactPubKeyHex];
+    final isStale =
+        discovery == null ||
+        DateTime.now().difference(discovery.startedAt) > _autoSendDiscoveryTtl;
+    // Review-mode radios are simulated: sends there qualify history only, so
+    // discovery needs no live radio.
+    if (attemptIndex == 0 &&
+        isStale &&
+        !isReviewMode &&
+        isConnected &&
+        supportsNodeDiscover &&
+        contact != null &&
+        contact.type == advTypeChat) {
+      final pass = await discoverLoginFirstHops(contact);
+      discovery = _AutoSendDiscovery(
+        startedAt: DateTime.now(),
+        firstHops: pass.$1,
+        targetHeardDirect: pass.$2,
+      );
+      _autoSendDiscovery[contactPubKeyHex] = discovery;
+      _appDebugLogService?.info(
+        'Auto-route discovery for ${contact.name}: ${discovery.firstHops.length} '
+        'first hops${discovery.targetHeardDirect ? ", contact heard direct" : ""}',
+        tag: 'Routing',
+      );
+    }
+    if (discovery == null) {
+      return _selectAutoPathForAttempt(
+        contactPubKeyHex,
+        attemptIndex: attemptIndex,
+        directRetries: directRetries,
+        recentSelections: recentSelections,
+      );
+    }
+    final qualified = discovery;
+
+    final advertContext = routeContextFor(contact);
+    final context = RouteContext(
+      hasNeighbourInfo:
+          advertContext.hasNeighbourInfo ||
+          qualified.firstHops.isNotEmpty ||
+          qualified.targetHeardDirect,
+      contactHeardDirectly:
+          advertContext.contactHeardDirectly || qualified.targetHeardDirect,
+      firstHopHeard: (pathBytes, hashWidth) =>
+          advertContext.firstHopHeard(pathBytes, hashWidth) ||
+          _prefixInSet(pathBytes, hashWidth, qualified.firstHops),
+      radioPath: advertContext.radioPath,
+    );
+    // Discovery proved the contact is in direct range: direct is then the
+    // best viable first hop, ahead of the contact's known routes (which
+    // qualify only as fallbacks), exactly as for auto login.
+    if (qualified.targetHeardDirect &&
+        attemptIndex < directRetries &&
+        !recentSelections.any((s) => !s.useFlood && s.hopCount == 0)) {
+      return _recordAutoPath(
+        contactPubKeyHex,
+        const PathSelection(pathBytes: [], hopCount: 0, useFlood: false),
+        attemptIndex: attemptIndex,
+        routeContext: context,
+      );
+    }
+    // The chooser floods when it has no known route; the old flow kept the
+    // contact's stored path there, so without a proven direct route the
+    // history picker must not decide it.
+    final hasKnownPaths =
+        _pathHistoryService?.getRecentPaths(contactPubKeyHex).isNotEmpty ??
+        false;
+    if (!hasKnownPaths) {
+      return _selectAutoPathForAttempt(
+        contactPubKeyHex,
+        attemptIndex: attemptIndex,
+        directRetries: directRetries,
+        recentSelections: recentSelections,
+      );
+    }
+    final selection = _pathHistoryService?.selectPathForAttempt(
+      contactPubKeyHex,
+      attemptIndex: attemptIndex,
+      directRetries: directRetries,
+      recentSelections: recentSelections,
+      context: context,
+    );
+    if (selection == null) return null;
+    return _recordAutoPath(
+      contactPubKeyHex,
+      selection,
+      attemptIndex: attemptIndex,
+      routeContext: context,
+    );
   }
 
   Future<bool> importDiscoveredContact(Contact contact) async {
@@ -10137,6 +10301,10 @@ class MeshCoreConnector extends ChangeNotifier {
         _handleImageEcho(packet);
         return;
       }
+      if (packet.payloadType == _payloadTypeDirectText) {
+        _handleContactPacketEcho(packet, snrDb: snrDb, rssiDbm: rssiDbm);
+        return;
+      }
       if (packet.payloadType != _payloadTypeGroupText) return;
 
       final payload = BufferReader(packet.payload);
@@ -12483,6 +12651,7 @@ const int _routeTransportFlood = 0x00;
 const int _routeFlood = 0x01;
 const int _routeTransportDirect = 0x03;
 
+const int _payloadTypeDirectText = 0x02;
 const int _payloadTypeGroupText = 0x05;
 const int _payloadTypeGroupData = 0x06;
 const int _cipherMacSize = 2;
@@ -12549,6 +12718,18 @@ class _ParsedText {
   final String text;
 
   _ParsedText({required this.senderName, required this.text});
+}
+
+class _AutoSendDiscovery {
+  final DateTime startedAt;
+  final Set<String> firstHops;
+  final bool targetHeardDirect;
+
+  _AutoSendDiscovery({
+    required this.startedAt,
+    required this.firstHops,
+    required this.targetHeardDirect,
+  });
 }
 
 class _RepeaterAckContext {

@@ -2731,6 +2731,17 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
+  String chat_repeaterEchoCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Echoed ×$count',
+      one: 'Echoed ×1',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get chat_selectSendAction => 'Seleziona azione di invio';
 
   @override

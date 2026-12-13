@@ -60,7 +60,12 @@ class Message {
   final DateTime? deliveredAt;
   final int? tripTimeMs;
   final int? pathLength;
+  final int? pathHashWidth;
   final Uint8List pathBytes;
+
+  /// Times a repeater echo of this outgoing packet came back through the
+  /// mesh (from the raw RX log). >0 proves the packet was repeated.
+  final int repeatCount;
 
   /// SNR (dB) our radio measured for this received message, when the firmware
   /// reported it.
@@ -97,7 +102,9 @@ class Message {
     this.deliveredAt,
     this.tripTimeMs,
     this.pathLength,
+    this.pathHashWidth,
     Uint8List? pathBytes,
+    this.repeatCount = 0,
     this.snrDb,
     this.rssiDbm,
     Uint8List? fourByteRoomContactKey,
@@ -138,7 +145,9 @@ class Message {
     DateTime? deliveredAt,
     int? tripTimeMs,
     int? pathLength,
+    int? pathHashWidth,
     Uint8List? pathBytes,
+    int? repeatCount,
     double? snrDb,
     int? rssiDbm,
     bool? isCli,
@@ -185,7 +194,9 @@ class Message {
       deliveredAt: deliveredAt ?? this.deliveredAt,
       tripTimeMs: tripTimeMs ?? this.tripTimeMs,
       pathLength: pathLength ?? this.pathLength,
+      pathHashWidth: pathHashWidth ?? this.pathHashWidth,
       pathBytes: pathBytes ?? this.pathBytes,
+      repeatCount: repeatCount ?? this.repeatCount,
       snrDb: snrDb ?? this.snrDb,
       rssiDbm: rssiDbm ?? this.rssiDbm,
       reactions: reactions ?? this.reactions,

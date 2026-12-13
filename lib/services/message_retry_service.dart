@@ -60,14 +60,13 @@ class RetryServiceConfig {
   final void Function(String, int, int, int)? onDeliveryObserved;
   final bool Function(Contact contact)? isPathPinned;
   final PathSelection Function(Contact contact)? resolveContactPath;
-  final PathSelection? Function(
+  final FutureOr<PathSelection?> Function(
     String contactKey,
     int attemptIndex,
     int directRetries,
     List<PathSelection> recentSelections,
   )?
   selectRetryPath;
-
   const RetryServiceConfig({
     required this.sendMessage,
     required this.addMessage,
@@ -131,6 +130,22 @@ class MessageRetryService extends ChangeNotifier {
   final Set<String> _resolvedMessages = {};
   final Map<String, String> _expectedHashToMessageId = {};
   final Map<String, int> _attemptLimits = {};
+
+  /// Direct-message attempts tracked for echo detection, keyed by the packet's
+  /// destination prefix + timestamp + attempt: a TXT packet heard back off
+  /// the air in the raw RX log proves the radio transmitted that attempt,
+  /// and hops > 0 proves a repeater repeated it.
+  final Map<
+    String,
+    ({
+      String messageId,
+      PathSelection? selection,
+      DateTime sentAt,
+      bool credited,
+    })
+  >
+  _dmEchoAttempts = {};
+  static const Duration _dmEchoTrackTtl = Duration(minutes: 15);
 
   RetryServiceConfig? _config;
 
@@ -338,7 +353,10 @@ class MessageRetryService extends ChangeNotifier {
     }
   }
 
-  PathSelection? _selectPathForAttempt(Message message, Contact contact) {
+  Future<PathSelection?> _selectPathForAttempt(
+    Message message,
+    Contact contact,
+  ) async {
     final config = _config;
     if (config == null) return null;
     final plan = _planFor(contact);
@@ -350,7 +368,7 @@ class MessageRetryService extends ChangeNotifier {
     final recentSelections = List<PathSelection>.from(
       _attemptPathHistory[message.messageId] ?? const <PathSelection>[],
     );
-    final selection = config.selectRetryPath!(
+    final selection = await config.selectRetryPath!(
       contact.publicKeyHex,
       message.retryCount,
       floodFrom ?? (1 << 30),
@@ -380,7 +398,7 @@ class MessageRetryService extends ChangeNotifier {
 
     if (message == null || contact == null || config == null) return;
 
-    final currentSelection = _selectPathForAttempt(message, contact);
+    final currentSelection = await _selectPathForAttempt(message, contact);
 
     if (currentSelection != null) {
       final updatedMessage = message.copyWith(
@@ -481,6 +499,14 @@ class MessageRetryService extends ChangeNotifier {
     }
 
     await config.sendMessage(contact, message.text, attempt, timestampSeconds);
+    _dmEchoAttempts['${pubKeyToHex(contact.publicKey).substring(0, 12).toLowerCase()}'
+        '|$timestampSeconds|$attempt'] = (
+      messageId: messageId,
+      selection: currentSelection ?? _selectionFromMessage(effectiveMessage),
+      sentAt: DateTime.now(),
+      credited: false,
+    );
+    _pruneDmEchoAttempts();
     _startSentWatchdog(messageId, attempt, expectedHashHex);
   }
 
@@ -531,6 +557,84 @@ class MessageRetryService extends ChangeNotifier {
       }
       _handleTimeout(messageId);
     });
+  }
+
+  /// Applies a TXT packet heard back off the air (from the raw RX log) to the
+  /// tracked attempt it matches. Hearing the packet proves transmission: a
+  /// pending send settles to sent, one already marked failed settles to sent
+  /// as late proof, and each echo bumps [Message.repeatCount] — the count
+  /// that shows the packet was repeated. Returns true when the echo matched
+  /// and was applied.
+  bool applyContactPacketEcho({
+    required String destPrefixHex,
+    required int timestampSeconds,
+    required int hops,
+    required List<int> pathBytes,
+    required int pathHashWidth,
+    required double snrDb,
+    required int rssiDbm,
+  }) {
+    _pruneDmEchoAttempts();
+    final prefix = destPrefixHex.toLowerCase();
+    var applied = false;
+    for (final entry in _dmEchoAttempts.entries.toList()) {
+      if (!entry.key.startsWith('$prefix|$timestampSeconds|')) continue;
+      final attempt = entry.value;
+      final message = _pendingMessages[attempt.messageId];
+      if (message == null) {
+        _dmEchoAttempts.remove(entry.key);
+        continue;
+      }
+      final contact = _pendingContacts[attempt.messageId];
+      final settlesSend =
+          message.status == MessageStatus.pending ||
+          message.status == MessageStatus.failed;
+      final updated = message.copyWith(
+        status: settlesSend ? MessageStatus.sent : message.status,
+        repeatCount: message.repeatCount + 1,
+        pathLength: hops,
+        pathHashWidth: pathHashWidth,
+        pathBytes: Uint8List.fromList(pathBytes),
+        snrDb: message.snrDb ?? snrDb,
+        rssiDbm: message.rssiDbm ?? rssiDbm,
+      );
+      _pendingMessages[attempt.messageId] = updated;
+      _config?.updateMessage(updated);
+      applied = true;
+      if (settlesSend) {
+        _config?.debugLogService?.info(
+          'Echo: heard our packet to ${contact?.name ?? destPrefixHex} back '
+          'at $hops hops (attempt ${message.retryCount})',
+          tag: 'Echo',
+        );
+      }
+      if (contact != null && attempt.selection != null && !attempt.credited) {
+        _recordPathResultFromMessage(
+          contact.publicKeyHex,
+          updated,
+          attempt.selection,
+          true,
+          null,
+        );
+        _dmEchoAttempts[entry.key] = (
+          messageId: attempt.messageId,
+          selection: attempt.selection,
+          sentAt: attempt.sentAt,
+          credited: true,
+        );
+      }
+    }
+    if (applied) notifyListeners();
+    return applied;
+  }
+
+  void _pruneDmEchoAttempts() {
+    final cutoff = DateTime.now().subtract(_dmEchoTrackTtl);
+    _dmEchoAttempts.removeWhere(
+      (_, attempt) =>
+          attempt.sentAt.isBefore(cutoff) ||
+          !_pendingMessages.containsKey(attempt.messageId),
+    );
   }
 
   int _deliveryTimeoutFor(Message message, Contact contact) {
@@ -678,6 +782,7 @@ class MessageRetryService extends ChangeNotifier {
       return mappings.isEmpty;
     });
     _expectedHashToMessageId.removeWhere((_, msgId) => msgId == messageId);
+    _dmEchoAttempts.removeWhere((_, attempt) => attempt.messageId == messageId);
     final contactKey = _pendingContacts[messageId]?.publicKeyHex;
     _pendingMessages.remove(messageId);
     _pendingContacts.remove(messageId);

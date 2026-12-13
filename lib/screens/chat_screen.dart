@@ -2310,6 +2310,20 @@ class _MessageBubble extends StatelessWidget {
                                     ),
                                   ],
                                   if (enableTracing &&
+                                      isOutgoing &&
+                                      message.repeatCount > 0) ...[
+                                    const SizedBox(width: 2),
+                                    Text(
+                                      context.l10n.chat_repeaterEchoCount(
+                                        message.repeatCount,
+                                      ),
+                                      style: MeshTheme.mono(
+                                        fontSize: 12 * textScale,
+                                        color: metaColor,
+                                      ),
+                                    ),
+                                  ],
+                                  if (enableTracing &&
                                       message.tripTimeMs != null &&
                                       message.status ==
                                           MessageStatus.delivered) ...[

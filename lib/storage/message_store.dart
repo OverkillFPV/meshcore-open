@@ -218,6 +218,8 @@ class MessageStore {
       'deliveredAt': msg.deliveredAt?.millisecondsSinceEpoch,
       'tripTimeMs': msg.tripTimeMs,
       'pathLength': msg.pathLength,
+      'pathHashWidth': msg.pathHashWidth,
+      'repeatCount': msg.repeatCount,
       'snrDb': msg.snrDb,
       'rssiDbm': msg.rssiDbm,
       'pathBytes': msg.pathBytes.isNotEmpty
@@ -302,6 +304,8 @@ class MessageStore {
           : null,
       tripTimeMs: json['tripTimeMs'] as int?,
       pathLength: decodedPathLength,
+      pathHashWidth: json['pathHashWidth'] as int?,
+      repeatCount: json['repeatCount'] as int? ?? 0,
       pathBytes: decodedPathBytes,
       snrDb: (json['snrDb'] as num?)?.toDouble(),
       rssiDbm: json['rssiDbm'] is num ? (json['rssiDbm'] as num).toInt() : null,

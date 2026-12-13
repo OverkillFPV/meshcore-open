@@ -1432,6 +1432,14 @@
       }
     }
   },
+  "chat_repeaterEchoCount": "{count, plural, =1{Echoed ×1} other{Echoed ×{count}}}",
+  "@chat_repeaterEchoCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "chat_selectSendAction": "Select send action",
   "chat_sendGif": "Send GIF",
   "chat_shareMyLocation": "Share my location",

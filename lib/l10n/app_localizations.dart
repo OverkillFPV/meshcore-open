@@ -4699,6 +4699,12 @@ abstract class AppLocalizations {
   /// **'Retry {current}/{max}'**
   String chat_retryCount(int current, int max);
 
+  /// No description provided for @chat_repeaterEchoCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Echoed ×1} other{Echoed ×{count}}}'**
+  String chat_repeaterEchoCount(int count);
+
   /// No description provided for @chat_selectSendAction.
   ///
   /// In en, this message translates to:
