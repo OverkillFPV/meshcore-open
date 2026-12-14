@@ -1974,6 +1974,11 @@
   "losMenuTitle": "Menu LOS",
   "losMenuSubtitle": "Stuknij węzły lub naciśnij i przytrzymaj mapę, aby uzyskać niestandardowe punkty",
   "losShowDisplayNodes": "Pokaż węzły wyświetlające",
+  "losToggleNodeIcons": "Pokaż/ukryj ikony węzłów",
+  "losBuildingsToggle": "Uwzględnij budynki",
+  "losLegendFresnel": "Fresnel 60%",
+  "losFresnelLabel": "Fresnel (60%)",
+  "losFresnelInsufficient": "Za mało o {value} {unit}",
   "losCustomPoints": "Punkty niestandardowe",
   "losCustomPointLabel": "Niestandardowe {index}",
   "@losCustomPointLabel": {

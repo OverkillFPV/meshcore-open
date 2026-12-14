@@ -2625,6 +2625,11 @@
   "losMenuTitle": "Nabídka LOS",
   "losMenuSubtitle": "Klepněte na uzly nebo dlouze stiskněte mapu pro vlastní body",
   "losShowDisplayNodes": "Zobrazit uzly na displeji",
+  "losToggleNodeIcons": "Zobrazit/skrýt ikony uzlů",
+  "losBuildingsToggle": "Zahrnout budovy",
+  "losLegendFresnel": "Fresnel 60 %",
+  "losFresnelLabel": "Fresnel (60 %)",
+  "losFresnelInsufficient": "Nedostatečné o {value} {unit}",
   "losCustomPoints": "Vlastní body",
   "losCustomPointLabel": "Vlastní {index}",
   "@losCustomPointLabel": {

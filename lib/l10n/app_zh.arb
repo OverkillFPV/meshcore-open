@@ -1871,6 +1871,11 @@
   "losMenuTitle": "服务水平菜单",
   "losMenuSubtitle": "点击节点或长按地图以获取自定义点",
   "losShowDisplayNodes": "显示显示节点",
+  "losToggleNodeIcons": "显示/隐藏节点图标",
+  "losBuildingsToggle": "包含建筑物",
+  "losLegendFresnel": "菲涅尔 60%",
+  "losFresnelLabel": "菲涅尔 (60%)",
+  "losFresnelInsufficient": "不足 {value} {unit}",
   "losCustomPoints": "自定义积分",
   "losCustomPointLabel": "自定义 {index}",
   "@losCustomPointLabel": {

@@ -1867,6 +1867,11 @@
   "losMenuTitle": "LOS-menyn",
   "losMenuSubtitle": "Tryck på noder eller tryck länge på kartan för anpassade punkter",
   "losShowDisplayNodes": "Visa displaynoder",
+  "losToggleNodeIcons": "Visa/dölj nodikoner",
+  "losBuildingsToggle": "Inkludera byggnader",
+  "losLegendFresnel": "Fresnel 60 %",
+  "losFresnelLabel": "Fresnel (60 %)",
+  "losFresnelInsufficient": "Otillräckligt med {value} {unit}",
   "losCustomPoints": "Anpassade punkter",
   "losCustomPointLabel": "Anpassad {index}",
   "@losCustomPointLabel": {

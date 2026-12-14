@@ -5,21 +5,41 @@ import 'dart:math' as math;
 import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
 
-/// Injection seam for tests: returns building outline rings (closed polygons
-/// of [lat, lon] vertices) covering the given bounds.
+/// Injection seam for tests: returns the building footprints covering the
+/// given bounds.
 typedef BuildingDataSource =
-    Future<List<List<LatLng>>> Function(LatLng southWest, LatLng northEast);
+    Future<List<BuildingFootprint>> Function(
+      LatLng southWest,
+      LatLng northEast,
+    );
 
 /// A building outline with a cached bounding box for cheap point rejection.
+///
+/// [heightMeters] is the roof height above ground level: taken from the
+/// `height` / `building:levels` tags when OpenStreetMap has them, otherwise a
+/// mid-range default, because a footprint without height says nothing about
+/// whether it blocks a radio path.
 class BuildingFootprint {
+  static const double defaultHeightMeters = 12.0;
+  static const double minHeightMeters = 1.0;
+  static const double maxReasonableHeightMeters = 300.0;
+  static const double metersPerLevel = 3.0;
+
   final List<LatLng> ring;
+  final double heightMeters;
   final double minLat;
   final double maxLat;
   final double minLon;
   final double maxLon;
 
-  BuildingFootprint(this.ring)
-    : minLat = ring.map((p) => p.latitude).reduce(math.min),
+  BuildingFootprint(this.ring, {double? heightMeters})
+    : heightMeters =
+          (heightMeters == null || !heightMeters.isFinite
+                  ? defaultHeightMeters
+                  : heightMeters)
+              .clamp(minHeightMeters, maxReasonableHeightMeters)
+              .toDouble(),
+      minLat = ring.map((p) => p.latitude).reduce(math.min),
       maxLat = ring.map((p) => p.latitude).reduce(math.max),
       minLon = ring.map((p) => p.longitude).reduce(math.min),
       maxLon = ring.map((p) => p.longitude).reduce(math.max);
@@ -86,13 +106,13 @@ class BuildingAwarenessService {
     }
 
     final source = _buildingDataSource;
-    final rings = source != null
+    final fetched = source != null
         ? await source(southWest, northEast)
         : await _fetchOverpass(southWest, northEast);
 
     final footprints = <BuildingFootprint>[
-      for (final ring in rings)
-        if (ring.length >= 4) BuildingFootprint(ring),
+      for (final footprint in fetched)
+        if (footprint.ring.length >= 4) footprint,
     ];
     footprints.sort((a, b) {
       final da = _distance.as(LengthUnit.Meter, _ringCenter(a), _ringCenter(b));
@@ -139,7 +159,19 @@ class BuildingAwarenessService {
     return inside / samples;
   }
 
-  Future<List<List<LatLng>>> _fetchOverpass(
+  /// Tallest roof height (meters above ground) over [point], 0 when the point
+  /// is not inside any footprint.
+  static double heightAt(LatLng point, List<BuildingFootprint> footprints) {
+    var tallest = 0.0;
+    for (final footprint in footprints) {
+      if (footprint.heightMeters > tallest && footprint.contains(point)) {
+        tallest = footprint.heightMeters;
+      }
+    }
+    return tallest;
+  }
+
+  Future<List<BuildingFootprint>> _fetchOverpass(
     LatLng southWest,
     LatLng northEast,
   ) async {
@@ -162,7 +194,7 @@ class BuildingAwarenessService {
     if (decoded is! Map<String, dynamic>) return const [];
     final elements = decoded['elements'];
     if (elements is! List) return const [];
-    final rings = <List<LatLng>>[];
+    final footprints = <BuildingFootprint>[];
     for (final element in elements) {
       if (element is! Map<String, dynamic>) continue;
       final geometry = element['geometry'];
@@ -175,9 +207,46 @@ class BuildingAwarenessService {
         if (lat is! num || lon is! num) continue;
         ring.add(LatLng(lat.toDouble(), lon.toDouble()));
       }
-      if (ring.length >= 4) rings.add(ring);
+      if (ring.length < 4) continue;
+      footprints.add(
+        BuildingFootprint(ring, heightMeters: _taggedHeightMeters(element)),
+      );
     }
-    return rings;
+    return footprints;
+  }
+
+  /// Roof height from OSM tags: an explicit `height` wins, otherwise floor
+  /// count times a standard floor height. Null when the way says nothing.
+  static double? _taggedHeightMeters(Map<String, dynamic> element) {
+    final tags = element['tags'];
+    if (tags is! Map<String, dynamic>) return null;
+    final direct =
+        _metricHeight(tags['height']) ??
+        _metricHeight(tags['building:height']) ??
+        _metricHeight(tags['min_height']);
+    if (direct != null) return direct;
+    final levels = _number(tags['building:levels']) ?? _number(tags['levels']);
+    if (levels == null || levels <= 0) return null;
+    return levels * BuildingFootprint.metersPerLevel;
+  }
+
+  static double? _metricHeight(Object? value) {
+    if (value is num) return value.toDouble();
+    if (value is! String) return null;
+    final match = RegExp(r'^\s*(-?[0-9]+(?:[.,][0-9]+)?)').firstMatch(value);
+    if (match == null) return null;
+    final parsed = double.tryParse(match.group(1)!.replaceAll(',', '.'));
+    if (parsed == null || parsed <= 0) return null;
+    // Feet show up in OSM when the survey source was imperial.
+    return value.contains('ft') || value.contains('feet')
+        ? parsed * 0.3048
+        : parsed;
+  }
+
+  static double? _number(Object? value) {
+    if (value is num) return value.toDouble();
+    if (value is! String) return null;
+    return double.tryParse(value.trim());
   }
 
   static LatLng _ringCenter(BuildingFootprint f) {

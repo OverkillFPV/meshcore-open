@@ -6081,6 +6081,23 @@ class AppLocalizationsIt extends AppLocalizations {
   String get losShowDisplayNodes => 'Mostra i nodi di visualizzazione';
 
   @override
+  String get losToggleNodeIcons => 'Mostra/nascondi icone dei nodi';
+
+  @override
+  String get losBuildingsToggle => 'Includi edifici';
+
+  @override
+  String get losLegendFresnel => 'Fresnel 60%';
+
+  @override
+  String get losFresnelLabel => 'Fresnel (60%)';
+
+  @override
+  String losFresnelInsufficient(String value, String unit) {
+    return 'Insufficiente di $value $unit';
+  }
+
+  @override
   String get losCustomPoints => 'Punti personalizzati';
 
   @override

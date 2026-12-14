@@ -6068,6 +6068,23 @@ class AppLocalizationsSl extends AppLocalizations {
   String get losShowDisplayNodes => 'Pokaži prikazna vozlišča';
 
   @override
+  String get losToggleNodeIcons => 'Prikaži/skrij ikone vozlišč';
+
+  @override
+  String get losBuildingsToggle => 'Vključi zgradbe';
+
+  @override
+  String get losLegendFresnel => 'Fresnel 60 %';
+
+  @override
+  String get losFresnelLabel => 'Fresnel (60 %)';
+
+  @override
+  String losFresnelInsufficient(String value, String unit) {
+    return 'Premalo za $value $unit';
+  }
+
+  @override
   String get losCustomPoints => 'Točke po meri';
 
   @override

@@ -179,17 +179,20 @@ From the main map, tap the terrain/antenna icon.
 
 ### What the User Sees
 A full-screen map with a draggable bottom sheet containing:
-- **Elevation profile chart**: Terrain fill (green), LOS beam line (white), radio horizon line (yellow); obstruction points are marked as clickable dots on the chart
-- **Status summary**: Clear (green), Marginal (amber, within 5 m of obstruction), or Blocked (red) with distance and clearance/obstruction amount
-- **Options section** (collapsible): Node toggles, endpoint dropdowns, antenna height sliders (0–400 ft), Run LOS button
+- **Elevation profile chart**: Terrain fill (green), building heights (orange), LOS beam line, radio horizon line (yellow), 60 % Fresnel envelope (dashed amber); obstruction points are marked as clickable dots on the chart
+- **Status summary**: Clear (green), Marginal (amber, clearance under 5 m or inside the 60 % Fresnel requirement), or Blocked (red) with distance, clearance/obstruction amount, and a Fresnel line
+- **Map control rail**: zoom, center, layer detail, **node-icon toggle** (eye button hides the node markers; the picked A and B pins stay), **building toggle**, units, panel show/hide
+- **Options section** (collapsible): node and building switches, endpoint dropdowns, antenna height sliders (0–400 ft), Run LOS button
 
 ### Key Interactions
 - **Long-press the map** (or right-click in a desktop app or desktop browser) to add custom endpoints (pushpin markers, renameable/deleteable)
 - **Tap a marker** to select it as Point A or B; LOS runs automatically when both are set
 - **Antenna heights** are adjustable for both endpoints
 - **Map line** between endpoints is colored green (clear), amber (marginal), or red (blocked)
-- Terrain elevation is fetched from the Open-Meteo API (21, 41, or 81 sample points depending on link distance, cached 24 hours)
+- Terrain elevation is fetched from the Open-Meteo API (about one sample every 100 m, at least 21 and at most 301 points, cached 24 hours)
+- With the building toggle on, OpenStreetMap building footprints along the corridor (Overpass API, cached 7 days) are added to the profile at roof height: `height` / `building:levels` tags are used, and a building without either is assumed 12 m tall. Footprints are drawn on the map in orange, and a building that blocks the beam appears as a blocked spot with its height. Links over 80 km skip the building lookup, which would be a query the public Overpass API should not take.
 - K-factor is adjusted per radio frequency from a baseline of 4/3 at 915 MHz
+- The path is also scored against **60 % of the first Fresnel zone** at the radio frequency: a link that clears the ground but clips the Fresnel zone is Marginal, and the chart shows the required envelope
 
 ---
 

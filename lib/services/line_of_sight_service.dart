@@ -1,26 +1,47 @@
 import 'dart:convert';
 import 'dart:async';
-import 'dart:math';
+import 'dart:math' as math;
 
 import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
+
+import 'building_awareness_service.dart';
 
 typedef ElevationDataSource =
     Future<List<double?>> Function(List<LatLng> points);
 
 class LineOfSightSample {
   final double distanceMeters;
+
+  /// Terrain plus the effective-Earth bulge, without buildings.
+  final double groundMeters;
+
+  /// Roof height above ground at this sample, 0 when nothing is built there.
+  final double buildingMeters;
+
+  /// [groundMeters] plus [buildingMeters]: the top of the obstacle.
   final double terrainMeters;
   final double lineHeightMeters;
   final double refractedHeightMeters;
+
+  /// 60 % of the first Fresnel radius required at this sample.
+  final double fresnelRequiredMeters;
   final double clearanceMeters;
+
+  /// [clearanceMeters] minus [fresnelRequiredMeters]: negative when the beam
+  /// clears the ground but not enough of the Fresnel zone.
+  final double fresnelClearanceMeters;
 
   const LineOfSightSample({
     required this.distanceMeters,
+    required this.groundMeters,
+    required this.buildingMeters,
     required this.terrainMeters,
     required this.lineHeightMeters,
     required this.refractedHeightMeters,
+    required this.fresnelRequiredMeters,
     required this.clearanceMeters,
+    required this.fresnelClearanceMeters,
   });
 }
 
@@ -32,6 +53,7 @@ class LineOfSightObstruction {
   final double obstructionMeters;
   final double terrainMeters;
   final double lineHeightMeters;
+  final double buildingMeters;
 
   const LineOfSightObstruction({
     required this.sampleIndex,
@@ -41,12 +63,20 @@ class LineOfSightObstruction {
     required this.obstructionMeters,
     required this.terrainMeters,
     required this.lineHeightMeters,
+    this.buildingMeters = 0,
   });
 }
 
 class LineOfSightResult {
   final bool hasData;
   final bool isClear;
+
+  /// True when every sample clears 60 % of the first Fresnel zone, the
+  /// usual requirement for a usable radio path.
+  final bool meetsFresnel;
+
+  /// Smallest `clearance - 60 % Fresnel radius` along the path.
+  final double minFresnelClearanceMeters;
   final double totalDistanceMeters;
   final double maxObstructionMeters;
   final double? firstObstructionDistanceMeters;
@@ -59,6 +89,8 @@ class LineOfSightResult {
   const LineOfSightResult({
     required this.hasData,
     required this.isClear,
+    required this.meetsFresnel,
+    required this.minFresnelClearanceMeters,
     required this.totalDistanceMeters,
     required this.maxObstructionMeters,
     required this.firstObstructionDistanceMeters,
@@ -76,6 +108,8 @@ class LineOfSightResult {
     this.frequencyMHz,
   }) : hasData = false,
        isClear = false,
+       meetsFresnel = false,
+       minFresnelClearanceMeters = 0,
        maxObstructionMeters = 0,
        firstObstructionDistanceMeters = null,
        samples = const [],
@@ -116,6 +150,14 @@ class LineOfSightService {
   static const String errorInvalidInput = 'los_error_invalid_input';
 
   static const double _earthRadiusMeters = 6371000.0;
+  static const double _speedOfLightMetersPerSecond = 299792458.0;
+
+  /// Fraction of the first Fresnel zone that must stay clear for a usable
+  /// radio path (the standard 60 %).
+  static const double fresnelClearanceFraction = 0.6;
+  static const double _targetSampleSpacingMeters = 100.0;
+  static const int _minSampleCount = 21;
+  static const int _maxSampleCount = 301;
   static const Distance _distance = Distance();
   static const Duration _cacheTtl = Duration(hours: 24);
   static const int _maxFetchAttempts = 4; // initial try + 3 retries
@@ -146,6 +188,7 @@ class LineOfSightService {
     double endAntennaHeightMeters = 1.5,
     double? frequencyMHz,
     double obstructionToleranceMeters = 0.0,
+    List<BuildingFootprint>? buildings,
   }) async {
     if (points.length < 2) {
       return const LineOfSightPathResult(
@@ -171,7 +214,9 @@ class LineOfSightService {
         kFactor: kFactor,
         frequencyMHz: frequencyMHz,
         obstructionToleranceMeters: obstructionToleranceMeters,
+        buildings: buildings,
       );
+
       segments.add(
         LineOfSightPathSegment(
           index: i,
@@ -206,12 +251,15 @@ class LineOfSightService {
     required double kFactor,
     double? frequencyMHz,
     double obstructionToleranceMeters = 0.0,
+    List<BuildingFootprint>? buildings,
   }) async {
     final totalDistanceMeters = _distance.as(LengthUnit.Meter, start, end);
     if (totalDistanceMeters <= 1) {
       return LineOfSightResult(
         hasData: true,
         isClear: true,
+        meetsFresnel: true,
+        minFresnelClearanceMeters: 0,
         totalDistanceMeters: totalDistanceMeters,
         maxObstructionMeters: 0,
         firstObstructionDistanceMeters: null,
@@ -242,6 +290,12 @@ class LineOfSightService {
       kFactor: kFactor,
       frequencyMHz: frequencyMHz,
       obstructionToleranceMeters: obstructionToleranceMeters,
+      obstructionHeightsMeters: buildings == null || buildings.isEmpty
+          ? null
+          : [
+              for (final point in samplePoints)
+                BuildingAwarenessService.heightAt(point, buildings),
+            ],
     );
   }
 
@@ -253,8 +307,12 @@ class LineOfSightService {
     required double kFactor,
     double? frequencyMHz,
     double obstructionToleranceMeters = 0.0,
+    List<double>? obstructionHeightsMeters,
   }) {
-    if (points.length < 2 || elevations.length != points.length) {
+    if (points.length < 2 ||
+        elevations.length != points.length ||
+        (obstructionHeightsMeters != null &&
+            obstructionHeightsMeters.length != points.length)) {
       return LineOfSightResult.error(
         totalDistanceMeters: 0,
         errorMessage: errorInvalidInput,
@@ -271,12 +329,17 @@ class LineOfSightService {
     final effectiveEarthRadius = _earthRadiusMeters * kFactor;
     final startLineHeight = elevations.first + startAntennaHeightMeters;
     final endLineHeight = elevations.last + endAntennaHeightMeters;
+    final wavelengthMeters =
+        _speedOfLightMetersPerSecond /
+        ((frequencyMHz ?? _baselineFrequencyMHz) * 1e6);
 
     var maxObstructionMeters = 0.0;
     double? firstObstructionDistanceMeters;
     final samples = <LineOfSightSample>[];
     final obstructions = <LineOfSightObstruction>[];
     var isClear = true;
+    var meetsFresnel = true;
+    var minFresnelClearanceMeters = double.infinity;
     LineOfSightObstruction? clusterWorstObstruction;
 
     for (int i = 0; i < points.length; i++) {
@@ -288,12 +351,27 @@ class LineOfSightService {
       final earthBulge =
           (distanceFromStart * (totalDistanceMeters - distanceFromStart)) /
           (2 * effectiveEarthRadius);
-      final terrainHeight = elevations[i] + earthBulge;
+      final groundHeight = elevations[i] + earthBulge;
+      final buildingHeight = obstructionHeightsMeters?[i] ?? 0.0;
+      final terrainHeight = groundHeight + buildingHeight;
       final clearance = lineHeight - terrainHeight;
       final unrefBulge =
           (distanceFromStart * (totalDistanceMeters - distanceFromStart)) /
           (2 * _earthRadiusMeters);
       final refractedHeight = lineHeight + (unrefBulge - earthBulge);
+      final fresnelRequired =
+          fresnelClearanceFraction *
+          math.sqrt(
+            wavelengthMeters *
+                distanceFromStart *
+                (totalDistanceMeters - distanceFromStart) /
+                totalDistanceMeters,
+          );
+      final fresnelClearance = clearance - fresnelRequired;
+      if (fresnelClearance < minFresnelClearanceMeters) {
+        minFresnelClearanceMeters = fresnelClearance;
+      }
+      if (fresnelClearance < 0) meetsFresnel = false;
 
       if (clearance < -obstructionToleranceMeters) {
         isClear = false;
@@ -310,6 +388,7 @@ class LineOfSightService {
           obstructionMeters: obstruction,
           terrainMeters: terrainHeight,
           lineHeightMeters: lineHeight,
+          buildingMeters: buildingHeight,
         );
         if (clusterWorstObstruction == null ||
             candidate.obstructionMeters >
@@ -324,10 +403,14 @@ class LineOfSightService {
       samples.add(
         LineOfSightSample(
           distanceMeters: distanceFromStart,
+          groundMeters: groundHeight,
+          buildingMeters: buildingHeight,
           terrainMeters: terrainHeight,
           lineHeightMeters: lineHeight,
           refractedHeightMeters: refractedHeight,
+          fresnelRequiredMeters: fresnelRequired,
           clearanceMeters: clearance,
+          fresnelClearanceMeters: fresnelClearance,
         ),
       );
     }
@@ -338,6 +421,10 @@ class LineOfSightService {
     return LineOfSightResult(
       hasData: true,
       isClear: isClear,
+      meetsFresnel: meetsFresnel,
+      minFresnelClearanceMeters: minFresnelClearanceMeters.isFinite
+          ? minFresnelClearanceMeters
+          : 0,
       totalDistanceMeters: totalDistanceMeters,
       maxObstructionMeters: maxObstructionMeters,
       firstObstructionDistanceMeters: firstObstructionDistanceMeters,
@@ -362,21 +449,25 @@ class LineOfSightService {
     LatLng end,
     double distanceMeters,
   ) {
-    final sampleCount = distanceMeters < 2000
-        ? 21
-        : distanceMeters < 10000
-        ? 41
-        : 81;
+    // ~100 m spacing: DEM cells are ~30 m and a narrow ridge is easy to miss
+    // when samples are hundreds of metres apart.
+    final sampleCount =
+        (distanceMeters / _targetSampleSpacingMeters).ceil() + 1;
+    final count = sampleCount.clamp(_minSampleCount, _maxSampleCount);
+    final bearing = _distance.bearing(start, end);
 
     final points = <LatLng>[];
-    for (int i = 0; i < sampleCount; i++) {
-      final t = i / (sampleCount - 1);
-      points.add(
-        LatLng(
-          start.latitude + (end.latitude - start.latitude) * t,
-          start.longitude + (end.longitude - start.longitude) * t,
-        ),
-      );
+    for (int i = 0; i < count; i++) {
+      final t = i / (count - 1);
+      // Great-circle stepping keeps samples on the track: a linear lat/lon
+      // blend drifts off it, and distances are fractions of the geodesic.
+      if (t <= 0) {
+        points.add(start);
+      } else if (t >= 1) {
+        points.add(end);
+      } else {
+        points.add(_distance.offset(start, distanceMeters * t, bearing));
+      }
     }
     return points;
   }
@@ -411,7 +502,10 @@ class LineOfSightService {
       start < indices.length;
       start += _maxPointsPerElevationRequest
     ) {
-      final end = min(start + _maxPointsPerElevationRequest, indices.length);
+      final end = math.min(
+        start + _maxPointsPerElevationRequest,
+        indices.length,
+      );
       chunks.add({
         for (final i in indices.sublist(start, end)) i: uncached[i]!,
       });
@@ -423,7 +517,10 @@ class LineOfSightService {
       start < chunks.length;
       start += _maxConcurrentElevationRequests
     ) {
-      final end = min(start + _maxConcurrentElevationRequests, chunks.length);
+      final end = math.min(
+        start + _maxConcurrentElevationRequests,
+        chunks.length,
+      );
       await Future.wait([
         for (final chunk in chunks.sublist(start, end))
           _fetchElevationChunk(chunk, points, values),
@@ -463,7 +560,7 @@ class LineOfSightService {
     }
 
     final indices = uncached.keys.toList();
-    for (int i = 0; i < min(indices.length, elevations.length); i++) {
+    for (int i = 0; i < math.min(indices.length, elevations.length); i++) {
       final value = elevations[i];
       if (value is! num) continue;
       final index = indices[i];

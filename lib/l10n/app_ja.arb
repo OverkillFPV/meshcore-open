@@ -2033,6 +2033,11 @@
   "losMenuTitle": "LOS メニュー",
   "losMenuSubtitle": "特定の場所をタップするか、地図を長押ししてカスタムポイントを作成する。",
   "losShowDisplayNodes": "表示ノードを表示する",
+  "losToggleNodeIcons": "ノードアイコンを表示/非表示",
+  "losBuildingsToggle": "建物を含める",
+  "losLegendFresnel": "フレネル 60%",
+  "losFresnelLabel": "フレネル (60%)",
+  "losFresnelInsufficient": "{value} {unit} 不足",
   "losCustomPoints": "カスタマイズ可能なポイント",
   "losCustomPointLabel": "カスタマイズ {index}",
   "@losCustomPointLabel": {

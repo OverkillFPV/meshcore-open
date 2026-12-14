@@ -1977,6 +1977,11 @@
   "losMenuTitle": "LOS-menu",
   "losMenuSubtitle": "Tik op nodes of druk lang op de kaart voor aangepaste punten",
   "losShowDisplayNodes": "Weergavenodes tonen",
+  "losToggleNodeIcons": "Nodepictogrammen tonen/verbergen",
+  "losBuildingsToggle": "Gebouwen meenemen",
+  "losLegendFresnel": "Fresnel 60%",
+  "losFresnelLabel": "Fresnel (60%)",
+  "losFresnelInsufficient": "Onvoldoende met {value} {unit}",
   "losCustomPoints": "Aangepaste punten",
   "losCustomPointLabel": "Aangepast {index}",
   "@losCustomPointLabel": {

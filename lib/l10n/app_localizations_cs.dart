@@ -6060,6 +6060,23 @@ class AppLocalizationsCs extends AppLocalizations {
   String get losShowDisplayNodes => 'Zobrazit uzly na displeji';
 
   @override
+  String get losToggleNodeIcons => 'Zobrazit/skrýt ikony uzlů';
+
+  @override
+  String get losBuildingsToggle => 'Zahrnout budovy';
+
+  @override
+  String get losLegendFresnel => 'Fresnel 60 %';
+
+  @override
+  String get losFresnelLabel => 'Fresnel (60 %)';
+
+  @override
+  String losFresnelInsufficient(String value, String unit) {
+    return 'Nedostatečné o $value $unit';
+  }
+
+  @override
   String get losCustomPoints => 'Vlastní body';
 
   @override

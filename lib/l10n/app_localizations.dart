@@ -10331,6 +10331,36 @@ abstract class AppLocalizations {
   /// **'Show display nodes'**
   String get losShowDisplayNodes;
 
+  /// No description provided for @losToggleNodeIcons.
+  ///
+  /// In en, this message translates to:
+  /// **'Show/hide node icons'**
+  String get losToggleNodeIcons;
+
+  /// No description provided for @losBuildingsToggle.
+  ///
+  /// In en, this message translates to:
+  /// **'Include buildings'**
+  String get losBuildingsToggle;
+
+  /// No description provided for @losLegendFresnel.
+  ///
+  /// In en, this message translates to:
+  /// **'Fresnel 60%'**
+  String get losLegendFresnel;
+
+  /// No description provided for @losFresnelLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Fresnel (60%)'**
+  String get losFresnelLabel;
+
+  /// No description provided for @losFresnelInsufficient.
+  ///
+  /// In en, this message translates to:
+  /// **'Insufficient by {value} {unit}'**
+  String losFresnelInsufficient(String value, String unit);
+
   /// No description provided for @losCustomPoints.
   ///
   /// In en, this message translates to:

@@ -3375,6 +3375,21 @@
   "losMenuTitle": "LOS Menu",
   "losMenuSubtitle": "Tap nodes or long-press map for custom points",
   "losShowDisplayNodes": "Show display nodes",
+  "losToggleNodeIcons": "Show/hide node icons",
+  "losBuildingsToggle": "Include buildings",
+  "losLegendFresnel": "Fresnel 60%",
+  "losFresnelLabel": "Fresnel (60%)",
+  "losFresnelInsufficient": "Insufficient by {value} {unit}",
+  "@losFresnelInsufficient": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
   "losCustomPoints": "Custom points",
   "losCustomPointLabel": "Custom {index}",
   "@losCustomPointLabel": {

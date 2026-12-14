@@ -6099,6 +6099,23 @@ class AppLocalizationsRu extends AppLocalizations {
   String get losShowDisplayNodes => 'Показать узлы отображения';
 
   @override
+  String get losToggleNodeIcons => 'Показать/скрыть значки узлов';
+
+  @override
+  String get losBuildingsToggle => 'Учитывать здания';
+
+  @override
+  String get losLegendFresnel => 'Френель 60 %';
+
+  @override
+  String get losFresnelLabel => 'Френель (60 %)';
+
+  @override
+  String losFresnelInsufficient(String value, String unit) {
+    return 'Не хватает $value $unit';
+  }
+
+  @override
   String get losCustomPoints => 'Пользовательские точки';
 
   @override

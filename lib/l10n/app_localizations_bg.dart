@@ -6083,6 +6083,23 @@ class AppLocalizationsBg extends AppLocalizations {
   String get losShowDisplayNodes => 'Показване на възли на дисплея';
 
   @override
+  String get losToggleNodeIcons => 'Показване/скриване на икони на възли';
+
+  @override
+  String get losBuildingsToggle => 'Включи сгради';
+
+  @override
+  String get losLegendFresnel => 'Френел 60 %';
+
+  @override
+  String get losFresnelLabel => 'Френел (60 %)';
+
+  @override
+  String losFresnelInsufficient(String value, String unit) {
+    return 'Недостатъчно с $value $unit';
+  }
+
+  @override
   String get losCustomPoints => 'Персонализирани точки';
 
   @override

@@ -6026,6 +6026,23 @@ class AppLocalizationsSv extends AppLocalizations {
   String get losShowDisplayNodes => 'Visa displaynoder';
 
   @override
+  String get losToggleNodeIcons => 'Visa/dölj nodikoner';
+
+  @override
+  String get losBuildingsToggle => 'Inkludera byggnader';
+
+  @override
+  String get losLegendFresnel => 'Fresnel 60 %';
+
+  @override
+  String get losFresnelLabel => 'Fresnel (60 %)';
+
+  @override
+  String losFresnelInsufficient(String value, String unit) {
+    return 'Otillräckligt med $value $unit';
+  }
+
+  @override
   String get losCustomPoints => 'Anpassade punkter';
 
   @override

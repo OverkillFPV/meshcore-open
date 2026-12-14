@@ -5685,6 +5685,23 @@ class AppLocalizationsZh extends AppLocalizations {
   String get losShowDisplayNodes => '显示显示节点';
 
   @override
+  String get losToggleNodeIcons => '显示/隐藏节点图标';
+
+  @override
+  String get losBuildingsToggle => '包含建筑物';
+
+  @override
+  String get losLegendFresnel => '菲涅尔 60%';
+
+  @override
+  String get losFresnelLabel => '菲涅尔 (60%)';
+
+  @override
+  String losFresnelInsufficient(String value, String unit) {
+    return '不足 $value $unit';
+  }
+
+  @override
   String get losCustomPoints => '自定义积分';
 
   @override

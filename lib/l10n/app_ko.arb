@@ -1938,6 +1938,11 @@
   "losMenuTitle": "LOS 메뉴",
   "losMenuSubtitle": "사용자 지정 지점을 추가하려면, 노드를 탭하거나 맵을 길게 눌러 주세요.",
   "losShowDisplayNodes": "노드 표시",
+  "losToggleNodeIcons": "노드 아이콘 표시/숨김",
+  "losBuildingsToggle": "건물 포함",
+  "losLegendFresnel": "프레넬 60%",
+  "losFresnelLabel": "프레넬 (60%)",
+  "losFresnelInsufficient": "{value} {unit} 부족",
   "losCustomPoints": "사용자 지정 포인트",
   "losCustomPointLabel": "맞춤형 {index}",
   "@losCustomPointLabel": {

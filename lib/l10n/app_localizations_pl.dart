@@ -6120,6 +6120,23 @@ class AppLocalizationsPl extends AppLocalizations {
   String get losShowDisplayNodes => 'Pokaż węzły wyświetlające';
 
   @override
+  String get losToggleNodeIcons => 'Pokaż/ukryj ikony węzłów';
+
+  @override
+  String get losBuildingsToggle => 'Uwzględnij budynki';
+
+  @override
+  String get losLegendFresnel => 'Fresnel 60%';
+
+  @override
+  String get losFresnelLabel => 'Fresnel (60%)';
+
+  @override
+  String losFresnelInsufficient(String value, String unit) {
+    return 'Za mało o $value $unit';
+  }
+
+  @override
   String get losCustomPoints => 'Punkty niestandardowe';
 
   @override

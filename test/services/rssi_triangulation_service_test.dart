@@ -126,12 +126,12 @@ void main() {
     test('segment fraction counts building crossings', () async {
       final service = BuildingAwarenessService(
         buildingDataSource: (sw, ne) async => [
-          [
+          BuildingFootprint([
             const LatLng(0.0, 0.001),
             const LatLng(0.01, 0.001),
             const LatLng(0.01, 0.004),
             const LatLng(0.0, 0.004),
-          ],
+          ]),
         ],
       );
       final footprints = await service.buildingsIn(
@@ -261,12 +261,12 @@ void main() {
         ),
         buildingService: BuildingAwarenessService(
           buildingDataSource: (sw, ne) async => [
-            [
+            BuildingFootprint([
               const LatLng(-33.875, 150.097),
               const LatLng(-33.872, 150.097),
               const LatLng(-33.872, 150.100),
               const LatLng(-33.875, 150.100),
-            ],
+            ]),
           ],
         ),
       );

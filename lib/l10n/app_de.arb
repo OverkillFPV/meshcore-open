@@ -2066,6 +2066,11 @@
   "losMenuTitle": "LOS-Menü",
   "losMenuSubtitle": "Tippen Sie auf Knoten oder drücken Sie lange auf die Karte, um benutzerdefinierte Punkte anzuzeigen",
   "losShowDisplayNodes": "Anzeigeknoten anzeigen",
+  "losToggleNodeIcons": "Knotensymbole ein-/ausblenden",
+  "losBuildingsToggle": "Gebäude einbeziehen",
+  "losLegendFresnel": "Fresnel 60 %",
+  "losFresnelLabel": "Fresnel (60 %)",
+  "losFresnelInsufficient": "Um {value} {unit} zu gering",
   "losCustomPoints": "Benutzerdefinierte Punkte",
   "losCustomPointLabel": "Benutzerdefiniert {index}",
   "@losCustomPointLabel": {

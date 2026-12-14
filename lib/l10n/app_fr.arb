@@ -1986,6 +1986,11 @@
   "losMenuTitle": "Menu LOS",
   "losMenuSubtitle": "Appuyez sur les nœuds ou appuyez longuement sur la carte pour des points personnalisés",
   "losShowDisplayNodes": "Afficher les nœuds d'affichage",
+  "losToggleNodeIcons": "Afficher/masquer les icônes des nœuds",
+  "losBuildingsToggle": "Inclure les bâtiments",
+  "losLegendFresnel": "Fresnel 60 %",
+  "losFresnelLabel": "Fresnel (60 %)",
+  "losFresnelInsufficient": "Insuffisant de {value} {unit}",
   "losCustomPoints": "Points personnalisés",
   "losCustomPointLabel": "Personnalisé {index}",
   "@losCustomPointLabel": {

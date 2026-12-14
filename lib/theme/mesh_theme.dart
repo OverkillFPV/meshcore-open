@@ -99,6 +99,7 @@ class LosPalette {
   LosPalette._();
 
   static const terrain = Color(0xFFA3E635);
+  static const building = Color(0xFFF97316);
   static const beam = Color(0xFF38BDF8);
   static const horizon = Color(0xFFFBBF24);
   static const blocked = Color(0xFFEF4444);

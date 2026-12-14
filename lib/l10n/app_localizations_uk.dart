@@ -6104,6 +6104,23 @@ class AppLocalizationsUk extends AppLocalizations {
   String get losShowDisplayNodes => 'Показати вузли відображення';
 
   @override
+  String get losToggleNodeIcons => 'Показати/приховати піктограми вузлів';
+
+  @override
+  String get losBuildingsToggle => 'Враховувати будівлі';
+
+  @override
+  String get losLegendFresnel => 'Френель 60 %';
+
+  @override
+  String get losFresnelLabel => 'Френель (60 %)';
+
+  @override
+  String losFresnelInsufficient(String value, String unit) {
+    return 'Бракує $value $unit';
+  }
+
+  @override
   String get losCustomPoints => 'Користувальницькі точки';
 
   @override

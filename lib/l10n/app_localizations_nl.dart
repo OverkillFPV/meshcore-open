@@ -6055,6 +6055,23 @@ class AppLocalizationsNl extends AppLocalizations {
   String get losShowDisplayNodes => 'Weergavenodes tonen';
 
   @override
+  String get losToggleNodeIcons => 'Nodepictogrammen tonen/verbergen';
+
+  @override
+  String get losBuildingsToggle => 'Gebouwen meenemen';
+
+  @override
+  String get losLegendFresnel => 'Fresnel 60%';
+
+  @override
+  String get losFresnelLabel => 'Fresnel (60%)';
+
+  @override
+  String losFresnelInsufficient(String value, String unit) {
+    return 'Onvoldoende met $value $unit';
+  }
+
+  @override
   String get losCustomPoints => 'Aangepaste punten';
 
   @override

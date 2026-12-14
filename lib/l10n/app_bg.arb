@@ -1936,6 +1936,11 @@
   "losMenuTitle": "LOS меню",
   "losMenuSubtitle": "Докоснете възли или натиснете продължително карта за персонализирани точки",
   "losShowDisplayNodes": "Показване на възли на дисплея",
+  "losToggleNodeIcons": "Показване/скриване на икони на възли",
+  "losBuildingsToggle": "Включи сгради",
+  "losLegendFresnel": "Френел 60 %",
+  "losFresnelLabel": "Френел (60 %)",
+  "losFresnelInsufficient": "Недостатъчно с {value} {unit}",
   "losCustomPoints": "Персонализирани точки",
   "losCustomPointLabel": "Персонализирано {index}",
   "@losCustomPointLabel": {

@@ -1941,6 +1941,11 @@
   "losMenuTitle": "Menu LOS",
   "losMenuSubtitle": "Klepnutím na uzly alebo dlhým stlačením mapy získate vlastné body",
   "losShowDisplayNodes": "Zobraziť uzly zobrazenia",
+  "losToggleNodeIcons": "Zobraziť/skryť ikony uzlov",
+  "losBuildingsToggle": "Zahrnúť budovy",
+  "losLegendFresnel": "Fresnel 60 %",
+  "losFresnelLabel": "Fresnel (60 %)",
+  "losFresnelInsufficient": "Nedostatok {value} {unit}",
   "losCustomPoints": "Vlastné body",
   "losCustomPointLabel": "Vlastné {index}",
   "@losCustomPointLabel": {

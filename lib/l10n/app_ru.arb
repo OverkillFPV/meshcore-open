@@ -1121,6 +1121,11 @@
   "losMenuTitle": "ЛОС Меню",
   "losMenuSubtitle": "Коснитесь узлов или нажмите и удерживайте карту для выбора пользовательских точек.",
   "losShowDisplayNodes": "Показать узлы отображения",
+  "losToggleNodeIcons": "Показать/скрыть значки узлов",
+  "losBuildingsToggle": "Учитывать здания",
+  "losLegendFresnel": "Френель 60 %",
+  "losFresnelLabel": "Френель (60 %)",
+  "losFresnelInsufficient": "Не хватает {value} {unit}",
   "losCustomPoints": "Пользовательские точки",
   "losCustomPointLabel": "Пользовательский {index}",
   "@losCustomPointLabel": {

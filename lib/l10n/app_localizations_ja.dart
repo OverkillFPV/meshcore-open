@@ -5797,6 +5797,23 @@ class AppLocalizationsJa extends AppLocalizations {
   String get losShowDisplayNodes => '表示ノードを表示する';
 
   @override
+  String get losToggleNodeIcons => 'ノードアイコンを表示/非表示';
+
+  @override
+  String get losBuildingsToggle => '建物を含める';
+
+  @override
+  String get losLegendFresnel => 'フレネル 60%';
+
+  @override
+  String get losFresnelLabel => 'フレネル (60%)';
+
+  @override
+  String losFresnelInsufficient(String value, String unit) {
+    return '$value $unit 不足';
+  }
+
+  @override
   String get losCustomPoints => 'カスタマイズ可能なポイント';
 
   @override

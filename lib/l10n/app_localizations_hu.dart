@@ -6067,6 +6067,23 @@ class AppLocalizationsHu extends AppLocalizations {
   String get losShowDisplayNodes => 'Megjelenítési csomópontok megjelenítése';
 
   @override
+  String get losToggleNodeIcons => 'Csomópont-ikonok megjelenítése/elrejtése';
+
+  @override
+  String get losBuildingsToggle => 'Épületek bevonása';
+
+  @override
+  String get losLegendFresnel => 'Fresnel 60%';
+
+  @override
+  String get losFresnelLabel => 'Fresnel (60%)';
+
+  @override
+  String losFresnelInsufficient(String value, String unit) {
+    return '$value $unit hiányzik';
+  }
+
+  @override
   String get losCustomPoints => 'Egyedi pontok';
 
   @override

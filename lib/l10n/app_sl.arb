@@ -1866,6 +1866,11 @@
   "losMenuTitle": "LOS meni",
   "losMenuSubtitle": "Tapnite vozlišča ali dolgo pritisnite na zemljevid za točke po meri",
   "losShowDisplayNodes": "Pokaži prikazna vozlišča",
+  "losToggleNodeIcons": "Prikaži/skrij ikone vozlišč",
+  "losBuildingsToggle": "Vključi zgradbe",
+  "losLegendFresnel": "Fresnel 60 %",
+  "losFresnelLabel": "Fresnel (60 %)",
+  "losFresnelInsufficient": "Premalo za {value} {unit}",
   "losCustomPoints": "Točke po meri",
   "losCustomPointLabel": "Po meri {index}",
   "@losCustomPointLabel": {

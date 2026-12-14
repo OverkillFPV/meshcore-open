@@ -2042,6 +2042,11 @@
   "losMenuTitle": "Menù LOS",
   "losMenuSubtitle": "Tocca i nodi o premi a lungo la mappa per punti personalizzati",
   "losShowDisplayNodes": "Mostra i nodi di visualizzazione",
+  "losToggleNodeIcons": "Mostra/nascondi icone dei nodi",
+  "losBuildingsToggle": "Includi edifici",
+  "losLegendFresnel": "Fresnel 60%",
+  "losFresnelLabel": "Fresnel (60%)",
+  "losFresnelInsufficient": "Insufficiente di {value} {unit}",
   "losCustomPoints": "Punti personalizzati",
   "losCustomPointLabel": "Personalizzato {index}",
   "@losCustomPointLabel": {

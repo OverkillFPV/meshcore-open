@@ -1946,6 +1946,11 @@
   "losMenuTitle": "Меню LOS",
   "losMenuSubtitle": "Торкніться вузлів або утримуйте карту, щоб отримати власні точки",
   "losShowDisplayNodes": "Показати вузли відображення",
+  "losToggleNodeIcons": "Показати/приховати піктограми вузлів",
+  "losBuildingsToggle": "Враховувати будівлі",
+  "losLegendFresnel": "Френель 60 %",
+  "losFresnelLabel": "Френель (60 %)",
+  "losFresnelInsufficient": "Бракує {value} {unit}",
   "losCustomPoints": "Користувальницькі точки",
   "losCustomPointLabel": "Власна точка {index}",
   "@losCustomPointLabel": {

@@ -13,6 +13,7 @@ import '../screens/channels_screen.dart';
 import '../screens/contacts_screen.dart';
 import '../models/app_settings.dart';
 import '../services/app_settings_service.dart';
+import '../services/building_awareness_service.dart';
 import '../services/line_of_sight_service.dart';
 import '../services/map_tile_cache_service.dart';
 import '../utils/route_transitions.dart';
@@ -64,9 +65,13 @@ class _LineOfSightMapScreenState extends State<LineOfSightMapScreen> {
   static const double _maxAntennaMeters = _maxAntennaFeet / _metersToFeet;
   static const double _labelZoomThreshold = kPathMapLabelZoomThreshold;
   static const double _marginalClearanceMeters = 5.0;
+  static const double _corridorPaddingMeters = 400.0;
+  static const double _maxCorridorMeters = 80000.0;
+  static const Distance _distance = Distance();
   static const Duration _antennaRerunDebounce = Duration(milliseconds: 400);
 
   final LineOfSightService _lineOfSightService = LineOfSightService();
+  final BuildingAwarenessService _buildingService = BuildingAwarenessService();
   final MapController _mapController = MapController();
   final DraggableScrollableController _panelController =
       DraggableScrollableController();
@@ -83,11 +88,14 @@ class _LineOfSightMapScreenState extends State<LineOfSightMapScreen> {
   bool _showHud = true;
   bool _menuExpanded = false;
   bool _showDisplayNodes = true;
+  bool _showBuildings = true;
   bool _showMarkerLabels = true;
   bool _didReceivePositionUpdate = false;
   int _losRequestNonce = 0;
   bool _initialLosScheduled = false;
   bool _showTerrainLayer = true;
+  // Building footprints fetched for the last run, drawn on the map.
+  List<BuildingFootprint> _buildings = const [];
   // True when the last failure looks like missing connectivity.
   bool _networkError = false;
   // Antenna heights the current [_result] was computed with.
@@ -130,6 +138,7 @@ class _LineOfSightMapScreenState extends State<LineOfSightMapScreen> {
     _mapController.dispose();
     _panelController.dispose();
     _lineOfSightService.dispose();
+    _buildingService.dispose();
     super.dispose();
   }
 
@@ -157,11 +166,13 @@ class _LineOfSightMapScreenState extends State<LineOfSightMapScreen> {
     try {
       final connector = context.read<MeshCoreConnector>();
       final frequencyMHz = _normalizeFrequencyMHz(connector.currentFreqHz);
+      final buildings = await _fetchBuildings(start.point, end.point);
       final result = await _lineOfSightService.analyzePath(
         [start.point, end.point],
         startAntennaHeightMeters: startAntenna,
         endAntennaHeightMeters: endAntenna,
         frequencyMHz: frequencyMHz,
+        buildings: buildings,
       );
       if (!mounted) return;
       if (!_isRunRequestCurrent(requestId: requestId, start: start, end: end)) {
@@ -169,6 +180,7 @@ class _LineOfSightMapScreenState extends State<LineOfSightMapScreen> {
       }
       setState(() {
         _result = result;
+        _buildings = buildings;
         _resultStartAntenna = startAntenna;
         _resultEndAntenna = endAntenna;
         _selectedObstruction = _defaultObstructionFor(result);
@@ -274,8 +286,20 @@ class _LineOfSightMapScreenState extends State<LineOfSightMapScreen> {
     _selectFromMap(endpoint);
   }
 
-  List<LineOfSightEndpoint> _visibleEndpoints() {
+  List<LineOfSightEndpoint> _availableEndpoints() {
     return [if (_showDisplayNodes) ...widget.candidates, ..._customEndpoints];
+  }
+
+  /// Markers and dropdowns: the picked endpoints stay visible even when the
+  /// node icons are switched off.
+  List<LineOfSightEndpoint> _visibleEndpoints() {
+    final endpoints = _availableEndpoints();
+    for (final pinned in [_start, _end]) {
+      if (pinned != null && !endpoints.any((e) => identical(e, pinned))) {
+        endpoints.add(pinned);
+      }
+    }
+    return endpoints;
   }
 
   bool _hasEndpoint(
@@ -287,13 +311,53 @@ class _LineOfSightMapScreenState extends State<LineOfSightMapScreen> {
   }
 
   void _sanitizeSelection() {
-    final visible = _visibleEndpoints();
+    final visible = _availableEndpoints();
     if (!_hasEndpoint(visible, _start)) {
       _start = null;
     }
     if (!_hasEndpoint(visible, _end)) {
       _end = null;
     }
+  }
+
+  /// Footprints along the corridor, so a building can block the beam.
+  /// Overpass is a bonus layer: a failed lookup must not fail the run, and a
+  /// corridor this long is a query the public API should not take.
+  Future<List<BuildingFootprint>> _fetchBuildings(
+    LatLng start,
+    LatLng end,
+  ) async {
+    if (!_showBuildings) return const [];
+    if (_distance.as(LengthUnit.Meter, start, end) > _maxCorridorMeters) {
+      return const [];
+    }
+    final latPad = _corridorPaddingMeters / 111320.0;
+    final lonScale =
+        111320.0 * math.cos(start.latitude * math.pi / 180).clamp(0.05, 1.0);
+    final lonPad = _corridorPaddingMeters / lonScale;
+    final south = math.min(start.latitude, end.latitude) - latPad;
+    final north = math.max(start.latitude, end.latitude) + latPad;
+    final west = math.min(start.longitude, end.longitude) - lonPad;
+    final east = math.max(start.longitude, end.longitude) + lonPad;
+    try {
+      return await _buildingService.buildingsIn(
+        LatLng(south, west),
+        LatLng(north, east),
+      );
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  void _toggleBuildings() {
+    setState(() => _showBuildings = !_showBuildings);
+    if (_start != null && _end != null) _runLos();
+  }
+
+  void _toggleDisplayNodes() {
+    // The picked endpoints stay selected and pinned, so switching the node
+    // icons off does not drop a running analysis.
+    setState(() => _showDisplayNodes = !_showDisplayNodes);
   }
 
   void _clearAllPoints() {
@@ -410,6 +474,8 @@ class _LineOfSightMapScreenState extends State<LineOfSightMapScreen> {
                 context,
                 opacity: _showTerrainLayer ? 1 : 0.72,
               ),
+              if (_showBuildings && _buildings.isNotEmpty)
+                PolygonLayer(polygons: _buildBuildingPolygons()),
               if (_result != null && _result!.segments.isNotEmpty)
                 PolylineLayer(polylines: _buildSegmentPolylines(_result!)),
               MarkerLayer(
@@ -640,6 +706,22 @@ class _LineOfSightMapScreenState extends State<LineOfSightMapScreen> {
                   setState(() => _showTerrainLayer = !_showTerrainLayer),
             ),
             IconButton(
+              color: _showDisplayNodes ? LosPalette.text : LosPalette.textMuted,
+              icon: Icon(
+                _showDisplayNodes ? Icons.visibility : Icons.visibility_off,
+              ),
+              tooltip: context.l10n.losToggleNodeIcons,
+              onPressed: _toggleDisplayNodes,
+            ),
+            IconButton(
+              color: _showBuildings
+                  ? LosPalette.building
+                  : LosPalette.textMuted,
+              icon: const Icon(Icons.apartment),
+              tooltip: context.l10n.losBuildingsToggle,
+              onPressed: _toggleBuildings,
+            ),
+            IconButton(
               color: LosPalette.text,
               icon: Text(
                 _heightUnit(isImperial),
@@ -775,6 +857,37 @@ class _LineOfSightMapScreenState extends State<LineOfSightMapScreen> {
               ),
             ],
           ),
+          if (segment != null && segment.samples.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Icon(
+                  segment.meetsFresnel
+                      ? Icons.check_circle_outline
+                      : Icons.waves,
+                  color: segment.meetsFresnel
+                      ? LosPalette.clear
+                      : LosPalette.marginal,
+                  size: 18,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    segment.meetsFresnel
+                        ? '${context.l10n.losFresnelLabel}: '
+                              '${context.l10n.losStatusClear}'
+                        : '${context.l10n.losFresnelLabel}: '
+                              '${context.l10n.losFresnelInsufficient(_formatHeightValue(segment.minFresnelClearanceMeters.abs(), isImperial), heightUnit)}',
+                    style: const TextStyle(
+                      color: LosPalette.textMuted,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
         ],
       ),
     );
@@ -881,9 +994,8 @@ class _LineOfSightMapScreenState extends State<LineOfSightMapScreen> {
             ),
             const Spacer(),
             Text(
-              context.l10n.losBlockedAmount(
-                '${_formatHeightValue(obstruction.obstructionMeters, isImperial)} $heightUnit',
-              ),
+              '${context.l10n.losBlockedAmount('${_formatHeightValue(obstruction.obstructionMeters, isImperial)} $heightUnit')}'
+              '${obstruction.buildingMeters > 0 ? '  •  ${context.l10n.rssiTriBuildingsToggle}' : ''}',
               style: const TextStyle(
                 color: LosPalette.textMuted,
                 fontSize: 12,
@@ -942,6 +1054,11 @@ class _LineOfSightMapScreenState extends State<LineOfSightMapScreen> {
                 context.l10n.losElevation,
                 '${_formatHeightValue(obstruction.terrainMeters, isImperial)} $heightUnit',
               ),
+              if (obstruction.buildingMeters > 0)
+                _detailValue(
+                  context.l10n.rssiTriBuildingsToggle,
+                  '${_formatHeightValue(obstruction.buildingMeters, isImperial)} $heightUnit',
+                ),
             ],
           ),
           const SizedBox(height: 10),
@@ -1043,8 +1160,10 @@ class _LineOfSightMapScreenState extends State<LineOfSightMapScreen> {
             const SizedBox(height: 10),
             _LosLegend(
               terrainLabel: context.l10n.losLegendTerrain,
+              buildingLabel: context.l10n.rssiTriBuildingsToggle,
               losBeamLabel: context.l10n.losLegendLosBeam,
               radioHorizonLabel: context.l10n.losLegendRadioHorizon,
+              fresnelLabel: context.l10n.losLegendFresnel,
             ),
           ],
           if (obstructions.isNotEmpty) ...[
@@ -1118,14 +1237,17 @@ class _LineOfSightMapScreenState extends State<LineOfSightMapScreen> {
                   style: const TextStyle(fontSize: 12),
                 ),
                 value: _showDisplayNodes,
-                onChanged: (value) {
-                  setState(() {
-                    _showDisplayNodes = value;
-                    _sanitizeSelection();
-                    _result = null;
-                    _selectedObstruction = null;
-                  });
-                },
+                onChanged: (_) => _toggleDisplayNodes(),
+              ),
+              SwitchListTile(
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                title: Text(
+                  context.l10n.losBuildingsToggle,
+                  style: const TextStyle(fontSize: 12),
+                ),
+                value: _showBuildings,
+                onChanged: (_) => _toggleBuildings(),
               ),
               if (_customEndpoints.isNotEmpty) ...[
                 const SizedBox(height: 6),
@@ -1497,6 +1619,19 @@ class _LineOfSightMapScreenState extends State<LineOfSightMapScreen> {
     );
   }
 
+  List<Polygon> _buildBuildingPolygons() {
+    return [
+      for (final footprint in _buildings)
+        if (footprint.ring.length >= 3)
+          Polygon(
+            points: footprint.ring,
+            color: LosPalette.building.withValues(alpha: 0.20),
+            borderStrokeWidth: 1,
+            borderColor: LosPalette.building.withValues(alpha: 0.85),
+          ),
+    ];
+  }
+
   List<Polyline> _buildSegmentPolylines(LineOfSightPathResult result) {
     final polylines = <Polyline>[];
     for (final segment in result.segments) {
@@ -1702,7 +1837,9 @@ class _LineOfSightMapScreenState extends State<LineOfSightMapScreen> {
     final minClearance = result.samples
         .map((sample) => sample.clearanceMeters)
         .reduce(math.min);
-    return minClearance <= _marginalClearanceMeters
+    // Geometrically clear, but grazing the ground or clipping the Fresnel
+    // zone, is marginal for a radio link.
+    return minClearance <= _marginalClearanceMeters || !result.meetsFresnel
         ? _LosDisplayStatus.marginal
         : _LosDisplayStatus.clear;
   }
@@ -1827,7 +1964,10 @@ class _LosProfileGeometry {
       .map(
         (s) => math.min(
           math.min(s.terrainMeters, s.lineHeightMeters),
-          s.refractedHeightMeters,
+          math.min(
+            s.refractedHeightMeters,
+            s.lineHeightMeters - s.fresnelRequiredMeters,
+          ),
         ),
       )
       .reduce(math.min);
@@ -2018,6 +2158,34 @@ class _LosProfilePainter extends CustomPainter {
         ..strokeWidth = 2.5,
     );
 
+    for (var i = 0; i < samples.length - 1; i++) {
+      final a = samples[i];
+      final b = samples[i + 1];
+      if (a.buildingMeters <= 0 && b.buildingMeters <= 0) continue;
+      final buildingBand = ui.Path()
+        ..moveTo(
+          mapPoint(a.distanceMeters, a.groundMeters).dx,
+          mapPoint(a.distanceMeters, a.groundMeters).dy,
+        )
+        ..lineTo(
+          mapPoint(a.distanceMeters, a.terrainMeters).dx,
+          mapPoint(a.distanceMeters, a.terrainMeters).dy,
+        )
+        ..lineTo(
+          mapPoint(b.distanceMeters, b.terrainMeters).dx,
+          mapPoint(b.distanceMeters, b.terrainMeters).dy,
+        )
+        ..lineTo(
+          mapPoint(b.distanceMeters, b.groundMeters).dx,
+          mapPoint(b.distanceMeters, b.groundMeters).dy,
+        )
+        ..close();
+      canvas.drawPath(
+        buildingBand,
+        Paint()..color = LosPalette.building.withValues(alpha: 0.6),
+      );
+    }
+
     final losLine = ui.Path();
     for (int i = 0; i < samples.length; i++) {
       final p = mapPoint(
@@ -2057,6 +2225,28 @@ class _LosProfilePainter extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.5,
     );
+
+    final fresnelPaint = Paint()
+      ..color = LosPalette.marginal
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5;
+    for (int i = 0; i < samples.length - 1; i++) {
+      final a = mapPoint(
+        samples[i].distanceMeters,
+        samples[i].lineHeightMeters - samples[i].fresnelRequiredMeters,
+      );
+      final b = mapPoint(
+        samples[i + 1].distanceMeters,
+        samples[i + 1].lineHeightMeters - samples[i + 1].fresnelRequiredMeters,
+      );
+      // Dashes drawn by hand: canvas path effects are not portable to all
+      // render backends this app ships on.
+      canvas.drawLine(
+        a,
+        Offset(a.dx + (b.dx - a.dx) * 0.6, a.dy + (b.dy - a.dy) * 0.6),
+        fresnelPaint,
+      );
+    }
 
     final capPath = ui.Path();
     for (int i = 0; i < samples.length; i++) {
@@ -2259,13 +2449,17 @@ class _LosProfilePainter extends CustomPainter {
 
 class _LosLegend extends StatelessWidget {
   final String terrainLabel;
+  final String buildingLabel;
   final String losBeamLabel;
   final String radioHorizonLabel;
+  final String fresnelLabel;
 
   const _LosLegend({
     required this.terrainLabel,
+    required this.buildingLabel,
     required this.losBeamLabel,
     required this.radioHorizonLabel,
+    required this.fresnelLabel,
   });
 
   @override
@@ -2284,8 +2478,10 @@ class _LosLegend extends StatelessWidget {
 
     final entries = [
       _LegendEntry(terrainLabel, LosPalette.terrain),
+      _LegendEntry(buildingLabel, LosPalette.building),
       _LegendEntry(losBeamLabel, LosPalette.beam),
       _LegendEntry(radioHorizonLabel, LosPalette.horizon),
+      _LegendEntry(fresnelLabel, LosPalette.marginal),
       _LegendEntry(context.l10n.losStatusBlocked, LosPalette.blocked),
     ];
 

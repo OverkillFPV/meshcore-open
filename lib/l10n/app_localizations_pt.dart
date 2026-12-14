@@ -6075,6 +6075,23 @@ class AppLocalizationsPt extends AppLocalizations {
   String get losShowDisplayNodes => 'Mostrar nós de exibição';
 
   @override
+  String get losToggleNodeIcons => 'Mostrar/ocultar ícones dos nós';
+
+  @override
+  String get losBuildingsToggle => 'Incluir edifícios';
+
+  @override
+  String get losLegendFresnel => 'Fresnel 60%';
+
+  @override
+  String get losFresnelLabel => 'Fresnel (60%)';
+
+  @override
+  String losFresnelInsufficient(String value, String unit) {
+    return 'Insuficiente por $value $unit';
+  }
+
+  @override
   String get losCustomPoints => 'Pontos personalizados';
 
   @override
@@ -16263,6 +16280,23 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
 
   @override
   String get losShowDisplayNodes => 'Mostrar nós no mapa';
+
+  @override
+  String get losToggleNodeIcons => 'Mostrar/ocultar ícones dos nós';
+
+  @override
+  String get losBuildingsToggle => 'Incluir edifícios';
+
+  @override
+  String get losLegendFresnel => 'Fresnel 60%';
+
+  @override
+  String get losFresnelLabel => 'Fresnel (60%)';
+
+  @override
+  String losFresnelInsufficient(String value, String unit) {
+    return 'Insuficiente por $value $unit';
+  }
 
   @override
   String get losCustomPoints => 'Pontos personalizados';

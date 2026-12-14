@@ -5806,6 +5806,23 @@ class AppLocalizationsKo extends AppLocalizations {
   String get losShowDisplayNodes => '노드 표시';
 
   @override
+  String get losToggleNodeIcons => '노드 아이콘 표시/숨김';
+
+  @override
+  String get losBuildingsToggle => '건물 포함';
+
+  @override
+  String get losLegendFresnel => '프레넬 60%';
+
+  @override
+  String get losFresnelLabel => '프레넬 (60%)';
+
+  @override
+  String losFresnelInsufficient(String value, String unit) {
+    return '$value $unit 부족';
+  }
+
+  @override
   String get losCustomPoints => '사용자 지정 포인트';
 
   @override

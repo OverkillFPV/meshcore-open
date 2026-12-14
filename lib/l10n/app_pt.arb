@@ -1866,6 +1866,11 @@
   "losMenuTitle": "Menu LOS",
   "losMenuSubtitle": "Toque nos nós ou mantenha pressionado o mapa para obter pontos personalizados",
   "losShowDisplayNodes": "Mostrar nós de exibição",
+  "losToggleNodeIcons": "Mostrar/ocultar ícones dos nós",
+  "losBuildingsToggle": "Incluir edifícios",
+  "losLegendFresnel": "Fresnel 60%",
+  "losFresnelLabel": "Fresnel (60%)",
+  "losFresnelInsufficient": "Insuficiente por {value} {unit}",
   "losCustomPoints": "Pontos personalizados",
   "losCustomPointLabel": "{index} personalizado",
   "@losCustomPointLabel": {

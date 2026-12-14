@@ -1989,6 +1989,11 @@
   "losMenuTitle": "LOS menü",
   "losMenuSubtitle": "Érintse meg a csomópontokat, vagy tartsa lenyomva a térképet az egyéni pontokhoz",
   "losShowDisplayNodes": "Megjelenítési csomópontok megjelenítése",
+  "losToggleNodeIcons": "Csomópont-ikonok megjelenítése/elrejtése",
+  "losBuildingsToggle": "Épületek bevonása",
+  "losLegendFresnel": "Fresnel 60%",
+  "losFresnelLabel": "Fresnel (60%)",
+  "losFresnelInsufficient": "{value} {unit} hiányzik",
   "losCustomPoints": "Egyedi pontok",
   "losCustomPointLabel": "Egyéni {index}",
   "@losCustomPointLabel": {
