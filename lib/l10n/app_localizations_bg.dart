@@ -3193,6 +3193,9 @@ class AppLocalizationsBg extends AppLocalizations {
   String get chat_path => 'Път';
 
   @override
+  String get chat_details => 'Details';
+
+  @override
   String get chat_viewPathOnMap => 'Покажи пътя на картата';
 
   @override
@@ -5743,6 +5746,9 @@ class AppLocalizationsBg extends AppLocalizations {
 
   @override
   String get channelPath_uniquePathsLabel => 'Unique paths';
+
+  @override
+  String get channelPath_packetHashLabel => 'Packet hash';
 
   @override
   String channelPath_pathLabel(int index) {

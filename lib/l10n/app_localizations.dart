@@ -5449,6 +5449,12 @@ abstract class AppLocalizations {
   /// **'Path'**
   String get chat_path;
 
+  /// No description provided for @chat_details.
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get chat_details;
+
   /// No description provided for @chat_viewPathOnMap.
   ///
   /// In en, this message translates to:
@@ -9760,6 +9766,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Unique paths'**
   String get channelPath_uniquePathsLabel;
+
+  /// No description provided for @channelPath_packetHashLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Packet hash'**
+  String get channelPath_packetHashLabel;
 
   /// No description provided for @channelPath_pathLabel.
   ///

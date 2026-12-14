@@ -100,7 +100,7 @@ The top-right menu has the same Compression item as [direct chats](chat-and-mess
 - **Pinch-to-zoom**: Two-finger zoom (0.8x–1.8x) and double-tap to reset text size
 - **Message tracing mode** (when enabled in App Settings): Each bubble additionally shows path prefix bytes (`via XX,YY,...`), a timestamp, and a repeat count icon
 
-Messages also show a region label when known, independently of message tracing. By default the region chip sits below the hop count; turn on **Region next to hop count** in App Settings → Messaging to show both on one line. Received messages also carry a **latency chip** (sender timestamp versus local receipt, capped at `9999ms` and shown as `unsynced` beyond that, which means the sender clock is not time-synced), a **path byte mode chip** (`1B`/`2B`/`3B`, the routing hash width), a **last-hop chip** (the final repeater prefix of the path) and a **signal chip** (RSSI in dBm and SNR in dB measured by your radio for that copy, coloured green/amber/red by quality); latency, signal and path byte mode hide individually with **Message latency**, **Signal strength** and **Path byte mode** in App Settings → Messaging. The [message-region guide](regions.md#regions-displayed-on-messages) explains why some incoming messages have no label.
+Messages also show a region label when known, independently of message tracing. By default the region chip sits below the hop count; turn on **Region next to hop count** in App Settings → Messaging to show both on one line. Received messages also carry a **latency chip** (how long the packet took to reach you: local receipt time minus the sender's timestamp, with the sender's clock skew measured from its advert subtracted, so an unsynced sender clock still gives a real number; it shows `unsynced` when the corrected travel exceeds `15min`, which means the sender's clock moved between its advert and this packet, and it is hidden for senders whose adverts you have never received), a **path byte mode chip** (`1B`/`2B`/`3B`, the routing hash width), a **last-hop chip** (the final repeater prefix of the path) and a **signal chip** (RSSI in dBm and SNR in dB measured by your radio for that copy, coloured green/amber/red by quality); latency, signal and path byte mode hide individually with **Message latency**, **Signal strength** and **Path byte mode** in App Settings → Messaging. The [message-region guide](regions.md#regions-displayed-on-messages) explains why some incoming messages have no label.
 
 ### Message Types in Chat
 
@@ -130,7 +130,7 @@ The app bar overflow menu (⋮) has **Filter messages in this channel** (shown w
 
 ### Message Path Viewing
 
-- **All platforms**: Long-press a message bubble (or right-click it in a desktop app or desktop browser, or click **More options** beside it with a mouse) then "Path"
+- **All platforms**: Long-press a message bubble (or right-click it in a desktop app or desktop browser, or click **More options** beside it with a mouse) then "Details"
 - Opens the Channel Message Path Screen (see [Additional Features](additional-features.md))
 
 ### Channel Auto-Resend
@@ -147,7 +147,7 @@ Where your radio only hears nearby repeaters, turn on **Also count different nea
 | Action | Availability | Description |
 |---|---|---|
 | Reply | All messages | Triggers reply mode |
-| Path | All messages | Opens message path view |
+| Details | All messages | Opens the message details (path, packet hash, travel time) |
 | Add Reaction | Incoming messages only | Opens emoji picker (cannot react to your own messages) |
 | Mark as spam / Filter this sender / Filter messages like this… | Incoming messages (when filtering is on for the channel) | Hides spam; see [Message filter](message-filter.md) |
 | Copy | All messages | Copies text to clipboard |

@@ -1582,8 +1582,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                 },
               ),
               ListTile(
-                leading: const Icon(Icons.route),
-                title: Text(context.l10n.chat_path),
+                leading: const Icon(Icons.info_outline),
+                title: Text(context.l10n.chat_details),
                 onTap: () {
                   Navigator.pop(sheetContext);
                   _openMessagePath(message, contact);

@@ -3191,6 +3191,9 @@ class AppLocalizationsSk extends AppLocalizations {
   String get chat_path => 'Cesta';
 
   @override
+  String get chat_details => 'Details';
+
+  @override
   String get chat_viewPathOnMap => 'Zobraziť cestu na mape';
 
   @override
@@ -5735,6 +5738,9 @@ class AppLocalizationsSk extends AppLocalizations {
 
   @override
   String get channelPath_uniquePathsLabel => 'Unique paths';
+
+  @override
+  String get channelPath_packetHashLabel => 'Packet hash';
 
   @override
   String channelPath_pathLabel(int index) {

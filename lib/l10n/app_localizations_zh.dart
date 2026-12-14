@@ -3004,6 +3004,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get chat_path => '路径';
 
   @override
+  String get chat_details => 'Details';
+
+  @override
   String get chat_viewPathOnMap => '在地图上查看路径';
 
   @override
@@ -5357,6 +5360,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get channelPath_uniquePathsLabel => 'Unique paths';
+
+  @override
+  String get channelPath_packetHashLabel => 'Packet hash';
 
   @override
   String channelPath_pathLabel(int index) {

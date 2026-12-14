@@ -3049,6 +3049,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get chat_path => '道';
 
   @override
+  String get chat_details => 'Details';
+
+  @override
   String get chat_viewPathOnMap => '地図で経路を表示';
 
   @override
@@ -5468,6 +5471,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get channelPath_uniquePathsLabel => 'Unique paths';
+
+  @override
+  String get channelPath_packetHashLabel => 'Packet hash';
 
   @override
   String channelPath_pathLabel(int index) {

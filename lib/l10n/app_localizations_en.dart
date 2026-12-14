@@ -3140,6 +3140,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chat_path => 'Path';
 
   @override
+  String get chat_details => 'Details';
+
+  @override
   String get chat_viewPathOnMap => 'View path on map';
 
   @override
@@ -5664,6 +5667,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get channelPath_uniquePathsLabel => 'Unique paths';
+
+  @override
+  String get channelPath_packetHashLabel => 'Packet hash';
 
   @override
   String channelPath_pathLabel(int index) {

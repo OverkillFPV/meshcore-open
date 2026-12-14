@@ -1728,6 +1728,7 @@
   "chat_pathDeviceNotConfirmed": "Device not confirmed yet.",
   "chat_type": "Type",
   "chat_path": "Path",
+  "chat_details": "Details",
   "chat_viewPathOnMap": "View path on map",
   "chat_publicKey": "Public Key",
   "chat_floodForced": "Flood (forced)",
@@ -3128,6 +3129,7 @@
   "channelPath_senderLabel": "Sender",
   "channelPath_timeLabel": "Time",
   "channelPath_uniquePathsLabel": "Unique paths",
+  "channelPath_packetHashLabel": "Packet hash",
   "channelPath_pathLabel": "Path {index}",
   "channelPath_observedPathTitle": "Observed path {index} • {hops}",
   "@channelPath_observedPathTitle": {

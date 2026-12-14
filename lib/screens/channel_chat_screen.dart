@@ -30,6 +30,7 @@ import '../helpers/ipfs_link_attach_flow.dart';
 import '../helpers/contact_share_message.dart';
 import '../helpers/marker_message.dart';
 import '../helpers/mention_autocomplete.dart';
+import '../helpers/message_latency.dart';
 import '../helpers/message_search.dart';
 import '../widgets/chat_search_results.dart';
 import '../helpers/message_url_image_helper.dart';
@@ -3773,8 +3774,8 @@ class _ChannelChatScreenState extends State<ChannelChatScreen>
                 },
               ),
               ListTile(
-                leading: const Icon(Icons.route),
-                title: Text(context.l10n.chat_path),
+                leading: const Icon(Icons.info_outline),
+                title: Text(context.l10n.chat_details),
                 onTap: () {
                   Navigator.pop(sheetContext);
                   _showMessagePathInfo(message);
@@ -4429,16 +4430,18 @@ class _ChannelChatScreenState extends State<ChannelChatScreen>
     return region.startsWith('#') ? region.substring(1) : region;
   }
 
-  /// Delivery latency: sender timestamp versus the local clock when the
-  /// message arrived. Null for outgoing messages or when the sender clock
-  /// runs ahead of the local one. Values above 99999 ms are treated as clock
-  /// drift and reported as unsynced.
+  /// Delivery latency: the packet's travel time, with the sender's advert
+  /// clock skew removed so an unsynced sender clock does not read as drift.
   String? _formatLatency(ChannelMessage message, AppLocalizations l10n) {
-    if (message.isOutgoing) return null;
-    final latency = message.receivedAt.difference(message.timestamp);
-    if (latency.isNegative) return null;
-    if (latency.inMilliseconds > 99999) return l10n.chat_latencyUnsynced;
-    return l10n.chat_latencyMilliseconds(latency.inMilliseconds);
+    final senderKeyHex = message.senderKeyHex;
+    final sender = senderKeyHex == null
+        ? null
+        : context.read<MeshCoreConnector>().getContactByPubKeyHex(senderKeyHex);
+    final result = measureDeliveryLatency(message, sender);
+    if (result.unsynced) return l10n.chat_latencyUnsynced;
+    final travel = result.travel;
+    if (travel == null) return null;
+    return l10n.chat_latencyMilliseconds(travel.inMilliseconds);
   }
 
   Future<void> openRegionSelectDialog(Channel channel) async {

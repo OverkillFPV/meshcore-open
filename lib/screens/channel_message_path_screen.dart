@@ -13,6 +13,7 @@ import 'package:provider/provider.dart';
 import '../connector/meshcore_connector.dart';
 import '../helpers/network_map_fill.dart';
 import '../helpers/path_hop_resolver.dart';
+import '../helpers/message_latency.dart';
 import '../helpers/snack_bar_builder.dart';
 import '../services/map_tile_cache_service.dart';
 import '../services/app_settings_service.dart';
@@ -328,7 +329,15 @@ class _ChannelMessagePathScreenState extends State<ChannelMessagePathScreen> {
       selfPoint,
       anchorAtStart: widget.message.isOutgoing,
     );
-    final travelTime = _travelTime(widget.message);
+    final senderKeyHex = widget.message.senderKeyHex;
+    final delivery = measureDeliveryLatency(
+      widget.message,
+      senderKeyHex == null
+          ? null
+          : context.read<MeshCoreConnector>().getContactByPubKeyHex(
+              senderKeyHex,
+            ),
+    );
 
     return MeshCard(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
@@ -360,18 +369,33 @@ class _ChannelMessagePathScreenState extends State<ChannelMessagePathScreen> {
             _formatTime(context, widget.message.displayTime),
             scheme: scheme,
           ),
-          if (widget.message.repeatCount > 0)
+          if (widget.message.packetHash != null)
+            _buildDetailRow(
+              context,
+              l10n.channelPath_packetHashLabel,
+              '',
+              scheme: scheme,
+              valueWidget: SelectableText(
+                widget.message.packetHash!,
+                style: MeshTheme.mono(fontSize: 12),
+              ),
+            ),
+          if (widget.message.isOutgoing && widget.message.repeatCount > 0)
             _buildDetailRow(
               context,
               l10n.channelPath_repeatsLabel,
               widget.message.repeatCount.toString(),
               scheme: scheme,
             ),
-          if (travelTime != null)
+          if (delivery.travel != null || delivery.unsynced)
             _buildDetailRow(
               context,
               l10n.channelPath_travelLabel,
-              _formatTravelTime(travelTime, l10n),
+              delivery.unsynced
+                  ? l10n.chat_latencyUnsynced
+                  : l10n.chat_latencyMilliseconds(
+                      delivery.travel!.inMilliseconds,
+                    ),
               scheme: scheme,
             ),
           if (uniquePathCount > 1)
@@ -453,15 +477,6 @@ class _ChannelMessagePathScreenState extends State<ChannelMessagePathScreen> {
     ];
     if (points.length < 2) return null;
     return getPathDistanceMeters(points);
-  }
-
-  /// Estimated one-way travel time: sender timestamp versus the local clock
-  /// when the message was received. Only meaningful for incoming messages;
-  /// returns null when the sender clock runs ahead of the local one.
-  Duration? _travelTime(ChannelMessage message) {
-    if (message.isOutgoing) return null;
-    final travel = message.receivedAt.difference(message.timestamp);
-    return travel.isNegative ? null : travel;
   }
 
   void _showHopCandidates(BuildContext context, _PathHop hop) {
@@ -2465,11 +2480,6 @@ String _formatHopCount(
   AppLocalizations l10n,
 ) {
   return l10n.chat_hopsCount(_hopCountFromBytes(byteCount, hashByteWidth));
-}
-
-String _formatTravelTime(Duration travel, AppLocalizations l10n) {
-  if (travel.inMilliseconds > 99999) return l10n.chat_latencyUnsynced;
-  return l10n.chat_latencyMilliseconds(travel.inMilliseconds);
 }
 
 String _resolveName(Contact? contact, AppLocalizations l10n) {

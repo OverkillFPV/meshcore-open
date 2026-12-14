@@ -3050,6 +3050,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get chat_path => '경로';
 
   @override
+  String get chat_details => 'Details';
+
+  @override
   String get chat_viewPathOnMap => '지도에서 경로 보기';
 
   @override
@@ -5476,6 +5479,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get channelPath_uniquePathsLabel => 'Unique paths';
+
+  @override
+  String get channelPath_packetHashLabel => 'Packet hash';
 
   @override
   String channelPath_pathLabel(int index) {
