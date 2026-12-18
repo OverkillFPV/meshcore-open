@@ -9967,8 +9967,4 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get companionCli_requiresFirmware =>
       'Requires firmware v1.18+ (ver code 14+)';
-
-  @override
-  String get settings_companionCliSubtitle =>
-      'Run commands on this companion radio';
 }

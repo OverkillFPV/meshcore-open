@@ -283,19 +283,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
         const Divider(height: 1, indent: 16),
         MeshNavTile(
-          icon: Icons.terminal,
-          title: l10n.companionCli_title,
-          subtitle: !connected
-              ? offline
-              : !connector.supportsCompanionCli
-              ? l10n.companionCli_requiresFirmware
-              : l10n.settings_companionCliSubtitle,
-          onTap: connector.isConnected && connector.supportsCompanionCli
-              ? () => _push(context, const CompanionCliScreen())
-              : null,
-        ),
-        const Divider(height: 1, indent: 16),
-        MeshNavTile(
           icon: Icons.thermostat_outlined,
           title: l10n.contact_telemetry,
           subtitle: connected ? l10n.repeater_telemetrySubtitle : offline,

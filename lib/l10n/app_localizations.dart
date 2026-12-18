@@ -17502,12 +17502,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Requires firmware v1.18+ (ver code 14+)'**
   String get companionCli_requiresFirmware;
-
-  /// No description provided for @settings_companionCliSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Run commands on this companion radio'**
-  String get settings_companionCliSubtitle;
 }
 
 class _AppLocalizationsDelegate

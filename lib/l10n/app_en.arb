@@ -7551,6 +7551,5 @@
   "@chess_moveConfirmPlay": {
     "description": "Confirms and sends the chosen chess move"
   },
-  "companionCli_requiresFirmware": "Requires firmware v1.18+ (ver code 14+)",
-  "settings_companionCliSubtitle": "Run commands on this companion radio"
+  "companionCli_requiresFirmware": "Requires firmware v1.18+ (ver code 14+)"
 }

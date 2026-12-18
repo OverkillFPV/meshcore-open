@@ -152,8 +152,7 @@
     "chatCompression_smaz2",
     "chatCompression_smaz2Description",
     "messageMeta_smaz2Compressed",
-    "companionCli_requiresFirmware",
-    "settings_companionCliSubtitle"
+    "companionCli_requiresFirmware"
   ],
 
   "cs": [
@@ -315,8 +314,7 @@
     "chatCompression_smaz2",
     "chatCompression_smaz2Description",
     "messageMeta_smaz2Compressed",
-    "companionCli_requiresFirmware",
-    "settings_companionCliSubtitle"
+    "companionCli_requiresFirmware"
   ],
 
   "de": [
@@ -472,8 +470,7 @@
     "chatCompression_smaz2",
     "chatCompression_smaz2Description",
     "messageMeta_smaz2Compressed",
-    "companionCli_requiresFirmware",
-    "settings_companionCliSubtitle"
+    "companionCli_requiresFirmware"
   ],
 
   "es": [
@@ -629,8 +626,7 @@
     "chatCompression_smaz2",
     "chatCompression_smaz2Description",
     "messageMeta_smaz2Compressed",
-    "companionCli_requiresFirmware",
-    "settings_companionCliSubtitle"
+    "companionCli_requiresFirmware"
   ],
 
   "fr": [
@@ -786,8 +782,7 @@
     "chatCompression_smaz2",
     "chatCompression_smaz2Description",
     "messageMeta_smaz2Compressed",
-    "companionCli_requiresFirmware",
-    "settings_companionCliSubtitle"
+    "companionCli_requiresFirmware"
   ],
 
   "hu": [
@@ -943,8 +938,7 @@
     "chatCompression_smaz2",
     "chatCompression_smaz2Description",
     "messageMeta_smaz2Compressed",
-    "companionCli_requiresFirmware",
-    "settings_companionCliSubtitle"
+    "companionCli_requiresFirmware"
   ],
 
   "it": [
@@ -1100,8 +1094,7 @@
     "chatCompression_smaz2",
     "chatCompression_smaz2Description",
     "messageMeta_smaz2Compressed",
-    "companionCli_requiresFirmware",
-    "settings_companionCliSubtitle"
+    "companionCli_requiresFirmware"
   ],
 
   "ja": [
@@ -1257,8 +1250,7 @@
     "chatCompression_smaz2",
     "chatCompression_smaz2Description",
     "messageMeta_smaz2Compressed",
-    "companionCli_requiresFirmware",
-    "settings_companionCliSubtitle"
+    "companionCli_requiresFirmware"
   ],
 
   "ko": [
@@ -1414,8 +1406,7 @@
     "chatCompression_smaz2",
     "chatCompression_smaz2Description",
     "messageMeta_smaz2Compressed",
-    "companionCli_requiresFirmware",
-    "settings_companionCliSubtitle"
+    "companionCli_requiresFirmware"
   ],
 
   "nl": [
@@ -1571,8 +1562,7 @@
     "chatCompression_smaz2",
     "chatCompression_smaz2Description",
     "messageMeta_smaz2Compressed",
-    "companionCli_requiresFirmware",
-    "settings_companionCliSubtitle"
+    "companionCli_requiresFirmware"
   ],
 
   "pl": [
@@ -1728,8 +1718,7 @@
     "chatCompression_smaz2",
     "chatCompression_smaz2Description",
     "messageMeta_smaz2Compressed",
-    "companionCli_requiresFirmware",
-    "settings_companionCliSubtitle"
+    "companionCli_requiresFirmware"
   ],
 
   "pt": [
@@ -1885,8 +1874,7 @@
     "chatCompression_smaz2",
     "chatCompression_smaz2Description",
     "messageMeta_smaz2Compressed",
-    "companionCli_requiresFirmware",
-    "settings_companionCliSubtitle"
+    "companionCli_requiresFirmware"
   ],
 
   "pt_PT": [
@@ -2042,8 +2030,7 @@
     "chatCompression_smaz2",
     "chatCompression_smaz2Description",
     "messageMeta_smaz2Compressed",
-    "companionCli_requiresFirmware",
-    "settings_companionCliSubtitle"
+    "companionCli_requiresFirmware"
   ],
 
   "ru": [
@@ -2199,8 +2186,7 @@
     "chatCompression_smaz2",
     "chatCompression_smaz2Description",
     "messageMeta_smaz2Compressed",
-    "companionCli_requiresFirmware",
-    "settings_companionCliSubtitle"
+    "companionCli_requiresFirmware"
   ],
 
   "sk": [
@@ -2356,8 +2342,7 @@
     "chatCompression_smaz2",
     "chatCompression_smaz2Description",
     "messageMeta_smaz2Compressed",
-    "companionCli_requiresFirmware",
-    "settings_companionCliSubtitle"
+    "companionCli_requiresFirmware"
   ],
 
   "sl": [
@@ -2513,8 +2498,7 @@
     "chatCompression_smaz2",
     "chatCompression_smaz2Description",
     "messageMeta_smaz2Compressed",
-    "companionCli_requiresFirmware",
-    "settings_companionCliSubtitle"
+    "companionCli_requiresFirmware"
   ],
 
   "sv": [
@@ -2670,8 +2654,7 @@
     "chatCompression_smaz2",
     "chatCompression_smaz2Description",
     "messageMeta_smaz2Compressed",
-    "companionCli_requiresFirmware",
-    "settings_companionCliSubtitle"
+    "companionCli_requiresFirmware"
   ],
 
   "uk": [
@@ -2827,8 +2810,7 @@
     "chatCompression_smaz2",
     "chatCompression_smaz2Description",
     "messageMeta_smaz2Compressed",
-    "companionCli_requiresFirmware",
-    "settings_companionCliSubtitle"
+    "companionCli_requiresFirmware"
   ],
 
   "zh": [
@@ -2984,7 +2966,6 @@
     "chatCompression_smaz2",
     "chatCompression_smaz2Description",
     "messageMeta_smaz2Compressed",
-    "companionCli_requiresFirmware",
-    "settings_companionCliSubtitle"
+    "companionCli_requiresFirmware"
   ]
 }
