@@ -134,10 +134,7 @@ void main() {
         )!;
         expect(compressedMsg.text, _compressibleText);
         expect(compressedMsg.isSmazCompressed, isTrue);
-        expect(
-          compressedMsg.compressionType,
-          MessageCompressionType.smaz2,
-        );
+        expect(compressedMsg.compressionType, MessageCompressionType.smaz2);
         expect(
           compressedMsg.copyWith(retryCount: 1).compressionType,
           MessageCompressionType.smaz2,

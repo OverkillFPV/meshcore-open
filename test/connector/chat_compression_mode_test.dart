@@ -140,10 +140,7 @@ void main() {
       expect(await _channelStore().loadCyr2LatEnabled(channelId), isFalse);
       expect(await _channelStore().loadSmazEnabled(channelId), isTrue);
 
-      await connector.setChannelCompressionMode(
-        1,
-        ChatCompressionMode.smaz2,
-      );
+      await connector.setChannelCompressionMode(1, ChatCompressionMode.smaz2);
       expect(connector.channelCompressionMode(1), ChatCompressionMode.smaz2);
       expect(connector.isChannelSmazEnabled(1), isFalse);
       expect(connector.isChannelSmaz2Enabled(1), isTrue);
