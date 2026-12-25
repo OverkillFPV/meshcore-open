@@ -110,13 +110,16 @@ void main() {
       radio.emitForTest(_discoverResp(tag: tag, key: target.publicKey));
     };
 
+    final stopwatch = Stopwatch()..start();
     final (firstHops, targetHeardDirect) = await connector
         .discoverLoginFirstHops(
           target,
           timeout: const Duration(milliseconds: 600),
         );
+    stopwatch.stop();
 
-    expect(firstHops, {'a1', 'b2', '7a'});
+    expect(stopwatch.elapsed.inMilliseconds, lessThan(500));
+    expect(firstHops, {'a1', 'b2'});
     expect(targetHeardDirect, isTrue, reason: 'target answered its scan');
   });
 

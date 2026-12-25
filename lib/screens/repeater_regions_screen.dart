@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -25,7 +26,14 @@ class RepeaterRegionEntry {
   final String name;
   final bool floodAllowed;
 
-  const RepeaterRegionEntry({required this.name, required this.floodAllowed});
+  /// Regions above this one, outermost first, without the wildcard root.
+  final List<String> ancestors;
+
+  const RepeaterRegionEntry({
+    required this.name,
+    required this.floodAllowed,
+    this.ancestors = const [],
+  });
 
   bool get isWildcard => name == '*';
 
@@ -45,6 +53,30 @@ List<String> parseRepeaterRegionNames(String reply) {
       .where((name) => name.isNotEmpty && name != '-none-')
       .map((name) => name.startsWith('#') ? name.substring(1) : name)
       .toList();
+}
+
+/// Parses the tree printed by a bare `region` command into each region's
+/// ancestors, outermost first and without the `*` root. Every level is
+/// indented by one more space; `^` marks the home region and a trailing ` F`
+/// means flooding is allowed.
+///
+/// The firmware cuts the reply at 160 bytes, so a last line without a newline
+/// may be incomplete and is skipped.
+Map<String, List<String>> parseRepeaterRegionTree(String reply) {
+  final lines = reply.split('\n')..removeLast();
+  final ancestors = <String, List<String>>{};
+  final path = <String>[];
+  for (final line in lines) {
+    final text = line.trimLeft();
+    final depth = line.length - text.length - 1;
+    if (depth < 0) continue; // The `*` root.
+    if (depth > path.length) break;
+    final name = text.split(' ').first.replaceFirst(RegExp(r'\^$'), '');
+    path.removeRange(depth, path.length);
+    ancestors[name] = List.of(path);
+    path.add(name);
+  }
+  return ancestors;
 }
 
 /// Parses `region home` / `region home <name>` replies ("home is eu",
@@ -89,6 +121,7 @@ List<RepeaterRegionEntry> applyRepeaterRegionPending({
   required Set<String> adds,
   required Set<String> removes,
   required Set<String> floodToggles,
+  Map<String, List<String>> addAncestors = const <String, List<String>>{},
 }) {
   final entries = <String, RepeaterRegionEntry>{
     for (final entry in baseline) entry.name: entry,
@@ -99,7 +132,11 @@ List<RepeaterRegionEntry> applyRepeaterRegionPending({
   for (final name in adds) {
     entries.putIfAbsent(
       name,
-      () => RepeaterRegionEntry(name: name, floodAllowed: true),
+      () => RepeaterRegionEntry(
+        name: name,
+        floodAllowed: true,
+        ancestors: addAncestors[name] ?? const [],
+      ),
     );
   }
   for (final name in floodToggles) {
@@ -112,9 +149,11 @@ List<RepeaterRegionEntry> applyRepeaterRegionPending({
     }
   }
   final result = entries.values.toList();
+  String sortKey(RepeaterRegionEntry entry) =>
+      [...entry.ancestors, entry.name].join('\u0000');
   result.sort((a, b) {
     if (a.isWildcard != b.isWildcard) return a.isWildcard ? -1 : 1;
-    return a.name.compareTo(b.name);
+    return sortKey(a).compareTo(sortKey(b));
   });
   return result;
 }
@@ -131,12 +170,14 @@ List<RepeaterRegionSaveCommand> buildRepeaterRegionSaveCommands({
   required String? baselineDefault,
   required bool homeChanged,
   required bool defaultChanged,
+  Map<String, List<String>> addAncestors = const <String, List<String>>{},
 }) {
   final current = applyRepeaterRegionPending(
     baseline: baseline,
     adds: adds,
     removes: removes,
     floodToggles: floodToggles,
+    addAncestors: addAncestors,
   );
   final commands = <RepeaterRegionSaveCommand>[];
 
@@ -154,9 +195,12 @@ List<RepeaterRegionSaveCommand> buildRepeaterRegionSaveCommands({
     ));
   }
   for (final name in adds) {
+    final ancestors = addAncestors[name] ?? const <String>[];
     commands.add((
       kind: RepeaterRegionEditKind.add,
-      command: 'region put $name',
+      command: ancestors.isEmpty
+          ? 'region put $name'
+          : 'region put $name ${ancestors.last}',
       action: l10n.repeater_regionsAddAction,
       name: name,
       targetFlood: false,
@@ -236,6 +280,7 @@ class _RepeaterRegionsScreenState extends State<RepeaterRegionsScreen> {
   String? _currentDefault;
 
   final Set<String> _pendingAdds = {};
+  final Map<String, List<String>> _pendingAddAncestors = {};
   final Set<String> _pendingRemoves = {};
   final Set<String> _pendingFlood = {};
   bool _homeDirty = false;
@@ -340,11 +385,17 @@ class _RepeaterRegionsScreenState extends State<RepeaterRegionsScreen> {
           !baseline.any((entry) => entry.name == name) &&
           !_pendingAdds.contains(name),
     );
+    _pendingAddAncestors.removeWhere(
+      (name, _) =>
+          baseline.any((entry) => entry.name == name) ||
+          !_pendingAdds.contains(name),
+    );
     _currentEntries = applyRepeaterRegionPending(
       baseline: baseline,
       adds: _pendingAdds,
       removes: _pendingRemoves,
       floodToggles: _pendingFlood,
+      addAncestors: _pendingAddAncestors,
     );
     if (!_homeDirty) _currentHome = _baselineHome;
     if (!_defaultDirty) _currentDefault = _baselineDefault;
@@ -376,12 +427,34 @@ class _RepeaterRegionsScreenState extends State<RepeaterRegionsScreen> {
         );
         return;
       }
+      var tree = const <String, List<String>>{};
+      try {
+        tree = parseRepeaterRegionTree(await _send('region'));
+      } catch (e) {
+        appLogger.error(
+          'Error loading region tree: $e',
+          tag: 'RepeaterRegionsScreen',
+        );
+      }
+      RepeaterRegionEntry entry(String name, bool floodAllowed) =>
+          RepeaterRegionEntry(
+            name: name,
+            floodAllowed: floodAllowed,
+            ancestors: tree[name] ?? const [],
+          );
       final entries = <RepeaterRegionEntry>[
         for (final name in parseRepeaterRegionNames(allowedOk ? allowed : ''))
-          RepeaterRegionEntry(name: name, floodAllowed: true),
+          entry(name, true),
         for (final name in parseRepeaterRegionNames(deniedOk ? denied : ''))
-          RepeaterRegionEntry(name: name, floodAllowed: false),
+          entry(name, false),
       ];
+      // Alphabetical at each level, with children right after their parent.
+      String sortKey(RepeaterRegionEntry entry) =>
+          [...entry.ancestors, entry.name].join('\u0000');
+      entries.sort((a, b) {
+        if (a.isWildcard != b.isWildcard) return a.isWildcard ? -1 : 1;
+        return sortKey(a).compareTo(sortKey(b));
+      });
       String? home;
       String? defaultRegion;
       try {
@@ -421,7 +494,7 @@ class _RepeaterRegionsScreenState extends State<RepeaterRegionsScreen> {
     }
   }
 
-  void _queueAdd(String name) {
+  void _queueAdd(String name, {List<String> ancestors = const []}) {
     final trimmed = name.trim();
     if (_currentEntries?.any((entry) => entry.name == trimmed) ?? false) {
       showDismissibleSnackBar(
@@ -434,8 +507,14 @@ class _RepeaterRegionsScreenState extends State<RepeaterRegionsScreen> {
     _pendingRemoves.remove(trimmed);
     if (_baselineEntries?.any((entry) => entry.name == trimmed) ?? false) {
       _pendingAdds.remove(trimmed);
+      _pendingAddAncestors.remove(trimmed);
     } else {
       _pendingAdds.add(trimmed);
+      if (ancestors.isEmpty) {
+        _pendingAddAncestors.remove(trimmed);
+      } else {
+        _pendingAddAncestors[trimmed] = ancestors;
+      }
     }
     _pendingFlood.remove(trimmed);
     setState(_rebuildCurrent);
@@ -443,6 +522,7 @@ class _RepeaterRegionsScreenState extends State<RepeaterRegionsScreen> {
 
   void _queueRemove(RepeaterRegionEntry entry) {
     _pendingAdds.remove(entry.name);
+    _pendingAddAncestors.remove(entry.name);
     _pendingFlood.remove(entry.name);
     if (_baselineEntries?.any((e) => e.name == entry.name) ?? false) {
       _pendingRemoves.add(entry.name);
@@ -494,6 +574,7 @@ class _RepeaterRegionsScreenState extends State<RepeaterRegionsScreen> {
           RepeaterRegionEntry(name: command.name, floodAllowed: true),
         );
         _pendingAdds.remove(command.name);
+        _pendingAddAncestors.remove(command.name);
         _rebuildCurrent();
         break;
       case RepeaterRegionEditKind.flood:
@@ -543,6 +624,7 @@ class _RepeaterRegionsScreenState extends State<RepeaterRegionsScreen> {
       baselineDefault: _baselineDefault,
       homeChanged: _homeDirty,
       defaultChanged: _defaultDirty,
+      addAncestors: _pendingAddAncestors,
     );
     if (commands.isEmpty) return false;
 
@@ -556,7 +638,11 @@ class _RepeaterRegionsScreenState extends State<RepeaterRegionsScreen> {
       try {
         final response = await _send(command.command);
         success = !isRepeaterRegionError(response);
-        if (!success) error = response.trim();
+        if (!success) {
+          error = response.trim() == 'Err - not empty'
+              ? l10n.repeater_regionsHasChildren
+              : response.trim();
+        }
       } catch (e) {
         error = e.toString();
       }
@@ -642,12 +728,17 @@ class _RepeaterRegionsScreenState extends State<RepeaterRegionsScreen> {
   }
 
   Future<void> _showAddDialog() async {
-    final name = await showDialog<String>(
+    final parents = [
+      for (final entry in _currentEntries ?? const <RepeaterRegionEntry>[])
+        if (!entry.isWildcard) entry.name,
+    ];
+    final region = await showDialog<({String name, String? parent})>(
       context: context,
-      builder: (_) => const _AddRegionDialog(),
+      builder: (_) => _AddRegionDialog(parents: parents),
     );
-    if (name == null || !mounted) return;
-    _queueAdd(name);
+    if (region == null || !mounted) return;
+    final (:name, :parent) = region;
+    _queueAdd(name, ancestors: parent == null ? const [] : [parent]);
   }
 
   Widget _buildScopeSelector({
@@ -720,9 +811,15 @@ class _RepeaterRegionsScreenState extends State<RepeaterRegionsScreen> {
   Widget _buildRegionTile(RepeaterRegionEntry entry) {
     final l10n = context.l10n;
     final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
     return MeshCard(
       key: ValueKey(entry.name),
-      padding: const EdgeInsets.only(left: 14, right: 4),
+      margin: EdgeInsetsDirectional.only(
+        start: 16.0 * min(entry.ancestors.length, 4),
+        top: 4,
+        bottom: 4,
+      ),
+      padding: const EdgeInsets.fromLTRB(14, 8, 4, 8),
       child: Row(
         children: [
           Icon(
@@ -733,18 +830,35 @@ class _RepeaterRegionsScreenState extends State<RepeaterRegionsScreen> {
           ),
           const SizedBox(width: 12),
           Expanded(
-            child: Text(
-              entry.displayName(l10n),
-              style: Theme.of(context).textTheme.bodyMedium,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  entry.displayName(l10n),
+                  style: textTheme.bodyMedium,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                if (entry.ancestors.isNotEmpty)
+                  Text(
+                    l10n.repeater_regionsChildOf(entry.ancestors.last),
+                    style: textTheme.bodyMedium?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                const SizedBox(height: 4),
+                StatusChip(
+                  label: entry.floodAllowed
+                      ? l10n.repeater_regionsFloodAllowed
+                      : l10n.repeater_regionsFloodDenied,
+                  color: entry.floodAllowed
+                      ? MeshPalette.signal
+                      : MeshPalette.warn,
+                ),
+              ],
             ),
-          ),
-          StatusChip(
-            label: entry.floodAllowed
-                ? l10n.repeater_regionsFloodAllowed
-                : l10n.repeater_regionsFloodDenied,
-            color: entry.floodAllowed ? MeshPalette.signal : MeshPalette.warn,
           ),
           IconButton(
             tooltip: entry.floodAllowed
@@ -857,9 +971,12 @@ class _RepeaterRegionsScreenState extends State<RepeaterRegionsScreen> {
 }
 
 /// Region-name entry, restricted to the characters the firmware accepts
-/// (lowercase letters, digits and hyphens, up to 30 characters).
+/// (lowercase letters, digits and hyphens, up to 30 characters), with an
+/// optional parent picked from the repeater's existing regions.
 class _AddRegionDialog extends StatefulWidget {
-  const _AddRegionDialog();
+  final List<String> parents;
+
+  const _AddRegionDialog({required this.parents});
 
   @override
   State<_AddRegionDialog> createState() => _AddRegionDialogState();
@@ -867,6 +984,7 @@ class _AddRegionDialog extends StatefulWidget {
 
 class _AddRegionDialogState extends State<_AddRegionDialog> {
   final TextEditingController _controller = TextEditingController();
+  String? _parent;
 
   @override
   void dispose() {
@@ -877,7 +995,7 @@ class _AddRegionDialogState extends State<_AddRegionDialog> {
   void _submit() {
     final name = _controller.text.trim();
     if (name.isEmpty) return;
-    Navigator.pop(context, name);
+    Navigator.pop(context, (name: name, parent: _parent));
   }
 
   @override
@@ -885,19 +1003,55 @@ class _AddRegionDialogState extends State<_AddRegionDialog> {
     final l10n = context.l10n;
     return AlertDialog(
       title: Text(l10n.settings_regionName),
-      content: TextField(
-        controller: _controller,
-        autofocus: true,
-        textInputAction: TextInputAction.send,
-        onSubmitted: (_) => _submit(),
-        decoration: InputDecoration(
-          hintText: l10n.settings_regionNameHint,
-          border: const OutlineInputBorder(),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: _controller,
+              autofocus: true,
+              textInputAction: TextInputAction.send,
+              onSubmitted: (_) => _submit(),
+              decoration: InputDecoration(
+                hintText: l10n.settings_regionNameHint,
+                border: const OutlineInputBorder(),
+              ),
+              inputFormatters: <TextInputFormatter>[
+                FilteringTextInputFormatter.allow(RegExp("[a-z0-9-]")),
+              ],
+              maxLength: 30,
+            ),
+            if (widget.parents.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: DropdownButtonFormField<String>(
+                  isExpanded: true,
+                  initialValue: _parent,
+                  decoration: InputDecoration(
+                    labelText: l10n.repeater_regionsParent,
+                    helperText: l10n.repeater_regionsParentHelper,
+                    helperMaxLines: 3,
+                    border: const OutlineInputBorder(),
+                  ),
+                  items: [
+                    DropdownMenuItem(
+                      value: null,
+                      child: Text(
+                        l10n.repeater_regionsDefaultNone,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    for (final parent in widget.parents)
+                      DropdownMenuItem(
+                        value: parent,
+                        child: Text(parent, overflow: TextOverflow.ellipsis),
+                      ),
+                  ],
+                  onChanged: (value) => setState(() => _parent = value),
+                ),
+              ),
+          ],
         ),
-        inputFormatters: <TextInputFormatter>[
-          FilteringTextInputFormatter.allow(RegExp("[a-z0-9-]")),
-        ],
-        maxLength: 30,
       ),
       actions: [
         TextButton(

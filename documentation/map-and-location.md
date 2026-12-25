@@ -145,7 +145,7 @@ Nodes without a location can't be tapped on the map, so **Path trace by hashes**
 1. Enter the hop prefixes in order, e.g. `A1,B2,C3`. Commas, spaces, `>`, `→`, `-` or `/` separate hops; 2, 4 or 6 hex characters give 1-, 2- or 3-byte hops (all hops must be the same width). A continuous string is split by the radio's current path hash size.
 2. Or tap **Pick repeaters** to build the list by tapping repeaters and rooms in a searchable picker (favourites first, then alphabetical); the picked hops replace what you typed.
 3. Each hop is listed with the known repeaters or rooms whose key starts with it, or "Unknown node".
-4. Choose **Round trip** or **As entered**, then tap **Run path trace**. The result opens on the path trace map; hops without a location are listed but not drawn. 3-byte hops are traced as 4-byte key prefixes, so they must belong to known contacts.
+4. Choose **Round trip** or **As entered**, then tap **Run path trace**. The result opens on the path trace map; hops without a location are listed but not drawn. 3-byte hops are traced as 4-byte key prefixes, so they must belong to known contacts; the result still shows 3-byte IDs.
 
 The typed hops and mode are kept for the app session.
 

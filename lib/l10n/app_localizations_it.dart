@@ -8589,6 +8589,13 @@ class AppLocalizationsIt extends AppLocalizations {
       'Lunghe sequenze dello stesso carattere, come «aaaaaaaaaaaaaaaaaaaa»';
 
   @override
+  String get messageFilter_futureTimestamps => 'Future Message Times';
+
+  @override
+  String get messageFilter_futureTimestampsSubtitle =>
+      'Sent with a time more than 5 minutes ahead. Also hides people whose radio clock is wrong.';
+
+  @override
   String get messageFilter_learning => 'Impara dalle segnalazioni di spam';
 
   @override
@@ -8673,6 +8680,10 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get messageFilter_reasonCrossSenderDuplicate =>
       'Filtrato: stesso messaggio da più mittenti';
+
+  @override
+  String get messageFilter_reasonFutureTimestamp =>
+      'Filtered: sent with a time in the future';
 
   @override
   String get messageFilter_reasonLearned =>
@@ -9495,6 +9506,22 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get messageUrlImageLoadFailed => 'Impossibile caricare l\'immagine';
+
+  @override
+  String repeater_regionsChildOf(String parent) {
+    return 'Child of $parent';
+  }
+
+  @override
+  String get repeater_regionsHasChildren =>
+      'it has child regions. Remove them first';
+
+  @override
+  String get repeater_regionsParent => 'Parent region';
+
+  @override
+  String get repeater_regionsParentHelper =>
+      'Optional. Places the new region under an existing one';
 
   @override
   String deviceInfo_lastConnectedAgo(String time) {
