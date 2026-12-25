@@ -78,7 +78,7 @@ The group editor lists **Current members (N)** first, each with a remove button.
 
 | Action | Availability | Description |
 |---|---|---|
-| Ping | Repeaters only | Opens PathTraceMapScreen targeting the repeater |
+| Ping | Repeaters only | Sends a direct ping to the repeater without using its saved multi-hop path |
 | Path Trace | Rooms (always); Chat/Sensor only if `pathLength > 0` | Opens PathTraceMapScreen. For rooms, label shows "Ping" when no path bytes are known, "Path Trace" when path bytes are available |
 | Manage Repeater | Repeaters only | Login dialog → RepeaterHubScreen |
 | Room Login | Rooms only | Login dialog → ChatScreen |

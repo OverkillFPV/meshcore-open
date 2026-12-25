@@ -10,6 +10,7 @@ import 'dart:typed_data';
 
 import 'package:meshcore_open/connector/meshcore_connector.dart';
 import 'package:meshcore_open/connector/meshcore_protocol.dart';
+import 'package:meshcore_open/screens/contacts_screen.dart';
 import 'package:meshcore_open/screens/path_trace_map.dart';
 import 'package:meshcore_open/services/app_settings_service.dart';
 import 'package:meshcore_open/services/map_tile_cache_service.dart';
@@ -17,6 +18,7 @@ import 'package:meshcore_open/models/contact.dart';
 import 'package:meshcore_open/l10n/app_localizations.dart';
 import 'package:meshcore_open/services/path_history_service.dart';
 import 'package:meshcore_open/services/storage_service.dart';
+import 'package:meshcore_open/services/ui_view_state_service.dart';
 import 'package:meshcore_open/models/path_history.dart';
 import 'package:meshcore_open/widgets/mesh_ui.dart';
 
@@ -58,6 +60,9 @@ class _FakeMeshCoreConnector extends MeshCoreConnector {
 
   @override
   List<Contact> get contacts => _peerContacts;
+
+  @override
+  bool get hasLoadedContacts => true;
 
   final bool _isConnected;
   double? _selfLat;
@@ -132,6 +137,9 @@ Widget _buildTestApp({
       ),
       ChangeNotifierProvider<PathHistoryService>(
         create: (_) => PathHistoryService(_FakeStorageService()),
+      ),
+      ChangeNotifierProvider<UiViewStateService>(
+        create: (_) => UiViewStateService(),
       ),
     ],
     child: MaterialApp(
@@ -297,6 +305,40 @@ void main() {
 
     await tester.pumpWidget(_buildTestApp(connector: connector, child: screen));
     await tester.pump();
+
+    expect(connector.sentFrames.length, 1);
+    final sentFrame = connector.sentFrames.first;
+    expect(sentFrame[0], cmdSendTracePath);
+    final payload = sentFrame.sublist(10);
+    expect(payload, Uint8List.fromList([0xAA]));
+  });
+
+  testWidgets('Contacts repeater ping sends a direct path only', (
+    tester,
+  ) async {
+    final target = Contact(
+      publicKey: Uint8List.fromList(List.generate(32, (i) => 0xAA)),
+      name: 'Repeater Node',
+      type: advTypeRepeater,
+      path: Uint8List.fromList([0x11, 0x22]),
+      pathLength: 2,
+      pathHashWidth: 1,
+      lastSeen: DateTime.now(),
+    );
+    final connector = _FakeMeshCoreConnector(
+      isConnected: true,
+      allContacts: [target],
+      peerContacts: [target],
+    );
+
+    await tester.pumpWidget(
+      _buildTestApp(connector: connector, child: const ContactsScreen()),
+    );
+    await tester.pump();
+    await tester.longPress(find.text('Repeater Node'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ping'));
+    await tester.pumpAndSettle();
 
     expect(connector.sentFrames.length, 1);
     final sentFrame = connector.sentFrames.first;

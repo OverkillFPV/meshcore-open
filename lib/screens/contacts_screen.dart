@@ -1459,10 +1459,7 @@ class _ContactsScreenState extends State<ContactsScreen> {
                       MaterialPageRoute(
                         builder: (context) => PathTraceMapScreen(
                           title: context.l10n.contacts_repeaterPing,
-                          path: contact.pathBytesForDisplay.isNotEmpty
-                              ? contact.pathBytesForDisplay
-                              : _contactPathPrefix(contact, hw),
-                          flipPathAround: true,
+                          path: _contactPathPrefix(contact, hw),
                           targetContact: contact,
                           pathHashByteWidth: hw,
                         ),
