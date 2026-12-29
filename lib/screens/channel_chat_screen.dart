@@ -1981,6 +1981,7 @@ class _ChannelChatScreenState extends State<ChannelChatScreen>
                                     isFailed:
                                         message.status ==
                                         ChannelMessageStatus.failed,
+                                    viaBackup: message.heardViaBackup,
                                     onColor: metaColor,
                                   ),
                                 if (displayPath.isNotEmpty &&
@@ -1998,6 +1999,25 @@ class _ChannelChatScreenState extends State<ChannelChatScreen>
                                   if (lastHopHex != null) metaChip(lastHopHex),
                                   ?signalText,
                                 ],
+                                if (!isOutgoing && message.viaBackupDelivery)
+                                  Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        Icons.cloud,
+                                        size: 14 * textScale,
+                                        color: metaColor,
+                                      ),
+                                      const SizedBox(width: 2),
+                                      Text(
+                                        context.l10n.backupCompanion_via,
+                                        style: MeshTheme.mono(
+                                          fontSize: 12 * textScale,
+                                          color: metaColor,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                               ],
                             ),
                           ),

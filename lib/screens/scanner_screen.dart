@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../utils/platform_info.dart';
@@ -8,6 +9,7 @@ import 'package:provider/provider.dart';
 import '../connector/meshcore_connector.dart';
 import '../helpers/radio_name.dart';
 import '../l10n/l10n.dart';
+import '../services/backup_companion_service.dart';
 import '../services/linux_ble_error_classifier.dart';
 import '../utils/app_logger.dart';
 import '../widgets/device_tile.dart';
@@ -20,7 +22,9 @@ import '../utils/main_navigation.dart';
 /// Bluetooth tab of the connect screen: scans for and connects to MeshCore
 /// devices.
 class ScannerScreen extends StatefulWidget {
-  const ScannerScreen({super.key});
+  const ScannerScreen({super.key, this.backupRole = false});
+
+  final bool backupRole;
 
   @override
   State<ScannerScreen> createState() => _ScannerScreenState();
@@ -98,7 +102,8 @@ class _ScannerScreenState extends State<ScannerScreen> {
     // auto-reconnect (state disconnected) or a USB/TCP/review link is left
     // alone, so peeking at the scanner from the main screens is harmless.
     final state = _connector.state;
-    if (!_changedNavigation &&
+    if (!widget.backupRole &&
+        !_changedNavigation &&
         _connector.activeTransport == MeshCoreTransportType.bluetooth &&
         (state == MeshCoreConnectionState.connecting ||
             state == MeshCoreConnectionState.connected)) {
@@ -212,7 +217,12 @@ class _ScannerScreenState extends State<ScannerScreen> {
       return;
     }
     if (mounted && connector.scanResults.isNotEmpty) {
-      await _connectToDevice(context, connector, connector.scanResults.first);
+      await _connectToDevice(
+        context,
+        connector,
+        connector.scanResults.first,
+        fromBackupService: false,
+      );
     }
   }
 
@@ -276,7 +286,12 @@ class _ScannerScreenState extends State<ScannerScreen> {
                 ? null
                 // The page's context: on web a failed connect can remove
                 // this entry before the message is shown.
-                : () => _connectToDevice(this.context, connector, result),
+                : () => _connectToDevice(
+                    this.context,
+                    connector,
+                    result,
+                    fromBackupService: widget.backupRole,
+                  ),
           ),
         );
       },
@@ -286,9 +301,30 @@ class _ScannerScreenState extends State<ScannerScreen> {
   Future<void> _connectToDevice(
     BuildContext context,
     MeshCoreConnector connector,
-    ScanResult result,
-  ) async {
+    ScanResult result, {
+    required bool fromBackupService,
+  }) async {
     final name = scannedRadioName(result, connector.lastRadio).name;
+    if (fromBackupService && !PlatformInfo.isWeb) {
+      setState(() {
+        _connectingDeviceId = result.device.remoteId.toString();
+      });
+      final connected = await context
+          .read<BackupCompanionService>()
+          .connectBleDevice(result.device, displayName: name);
+      if (!context.mounted) return;
+      setState(() {
+        _connectingDeviceId = null;
+      });
+      if (!connected) {
+        showDismissibleSnackBar(
+          context,
+          content: Text(context.l10n.backupCompanion_connectFailed),
+          backgroundColor: Theme.of(context).colorScheme.error,
+        );
+      }
+      return;
+    }
     setState(() {
       _connectingDeviceId = result.device.remoteId.toString();
     });

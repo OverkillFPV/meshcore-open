@@ -13,6 +13,7 @@ import '../l10n/app_localizations.dart';
 import '../l10n/l10n.dart';
 import '../models/app_settings.dart';
 import '../services/app_settings_service.dart';
+import '../services/backup_companion_service.dart';
 import '../services/background_service.dart';
 import '../services/image_codec_service.dart';
 import '../services/map_tile_cache_service.dart';
@@ -21,6 +22,7 @@ import '../utils/platform_info.dart';
 import '../widgets/adaptive_app_bar_title.dart';
 import '../widgets/image_codec_models_section.dart';
 import '../widgets/confirm_clear_dialog.dart';
+import '../widgets/connect_sheet.dart';
 import '../widgets/cyr2lat_profile_dialog.dart';
 import '../widgets/language_picker_sheet.dart';
 import '../widgets/mesh_nav_tile.dart';
@@ -272,6 +274,17 @@ class AppSettingsScreen extends StatelessWidget {
           ),
           onTap: () => showLanguagePickerSheet(context, settingsService),
         ),
+        if (Provider.of<BackupCompanionService>(
+          context,
+          listen: false,
+        ).canManage) ...[
+          const Divider(height: 1, indent: 16),
+          MeshNavTile(
+            icon: Icons.settings_backup_restore,
+            title: context.l10n.backupCompanion_manage,
+            onTap: () => unawaited(showBackupCompanionSheet(context)),
+          ),
+        ],
       ],
     );
   }

@@ -23,9 +23,12 @@ class ConnectScreen extends StatefulWidget {
   /// The tab to open on; the first tab when the platform lacks it.
   final MeshCoreTransportType initialTransport;
 
+  final bool backupRole;
+
   const ConnectScreen({
     super.key,
     this.initialTransport = MeshCoreTransportType.bluetooth,
+    this.backupRole = false,
   });
 
   @override
@@ -150,9 +153,13 @@ class _ConnectScreenState extends State<ConnectScreen>
                         for (final transport in _transports)
                           ScaffoldMessenger(
                             child: switch (transport) {
-                              MeshCoreTransportType.usb => const UsbScreen(),
-                              MeshCoreTransportType.tcp => const TcpScreen(),
-                              _ => const ScannerScreen(),
+                              MeshCoreTransportType.usb => UsbScreen(
+                                backupRole: widget.backupRole,
+                              ),
+                              MeshCoreTransportType.tcp => TcpScreen(
+                                backupRole: widget.backupRole,
+                              ),
+                              _ => ScannerScreen(backupRole: widget.backupRole),
                             },
                           ),
                       ],

@@ -184,7 +184,22 @@
     "repeater_regionsParentHelper",
     "repeaterInfo_basedOn",
     "repeaterInfo_buildId",
-    "companionCli_requiresFirmware"
+    "companionCli_requiresFirmware",
+    "backupCompanion_title",
+    "backupCompanion_sendAfter",
+    "backupCompanion_connected",
+    "backupCompanion_disconnected",
+    "backupCompanion_disconnect",
+    "backupCompanion_via",
+    "backupCompanion_tick",
+    "backupCompanion_reconnect",
+    "backupCompanion_transportBluetooth",
+    "backupCompanion_transportUsb",
+    "backupCompanion_transportTcp",
+    "backupCompanion_manage",
+    "backupCompanion_connectFailed",
+    "backupCompanion_connectUsb",
+    "backupCompanion_connectTcp"
   ],
 
   "cs": [
@@ -378,7 +393,22 @@
     "repeater_regionsParentHelper",
     "repeaterInfo_basedOn",
     "repeaterInfo_buildId",
-    "companionCli_requiresFirmware"
+    "companionCli_requiresFirmware",
+    "backupCompanion_title",
+    "backupCompanion_sendAfter",
+    "backupCompanion_connected",
+    "backupCompanion_disconnected",
+    "backupCompanion_disconnect",
+    "backupCompanion_via",
+    "backupCompanion_tick",
+    "backupCompanion_reconnect",
+    "backupCompanion_transportBluetooth",
+    "backupCompanion_transportUsb",
+    "backupCompanion_transportTcp",
+    "backupCompanion_manage",
+    "backupCompanion_connectFailed",
+    "backupCompanion_connectUsb",
+    "backupCompanion_connectTcp"
   ],
 
   "de": [
@@ -566,7 +596,22 @@
     "repeater_regionsParentHelper",
     "repeaterInfo_basedOn",
     "repeaterInfo_buildId",
-    "companionCli_requiresFirmware"
+    "companionCli_requiresFirmware",
+    "backupCompanion_title",
+    "backupCompanion_sendAfter",
+    "backupCompanion_connected",
+    "backupCompanion_disconnected",
+    "backupCompanion_disconnect",
+    "backupCompanion_via",
+    "backupCompanion_tick",
+    "backupCompanion_reconnect",
+    "backupCompanion_transportBluetooth",
+    "backupCompanion_transportUsb",
+    "backupCompanion_transportTcp",
+    "backupCompanion_manage",
+    "backupCompanion_connectFailed",
+    "backupCompanion_connectUsb",
+    "backupCompanion_connectTcp"
   ],
 
   "es": [
@@ -754,7 +799,22 @@
     "repeater_regionsParentHelper",
     "repeaterInfo_basedOn",
     "repeaterInfo_buildId",
-    "companionCli_requiresFirmware"
+    "companionCli_requiresFirmware",
+    "backupCompanion_title",
+    "backupCompanion_sendAfter",
+    "backupCompanion_connected",
+    "backupCompanion_disconnected",
+    "backupCompanion_disconnect",
+    "backupCompanion_via",
+    "backupCompanion_tick",
+    "backupCompanion_reconnect",
+    "backupCompanion_transportBluetooth",
+    "backupCompanion_transportUsb",
+    "backupCompanion_transportTcp",
+    "backupCompanion_manage",
+    "backupCompanion_connectFailed",
+    "backupCompanion_connectUsb",
+    "backupCompanion_connectTcp"
   ],
 
   "fr": [
@@ -942,7 +1002,22 @@
     "repeater_regionsParentHelper",
     "repeaterInfo_basedOn",
     "repeaterInfo_buildId",
-    "companionCli_requiresFirmware"
+    "companionCli_requiresFirmware",
+    "backupCompanion_title",
+    "backupCompanion_sendAfter",
+    "backupCompanion_connected",
+    "backupCompanion_disconnected",
+    "backupCompanion_disconnect",
+    "backupCompanion_via",
+    "backupCompanion_tick",
+    "backupCompanion_reconnect",
+    "backupCompanion_transportBluetooth",
+    "backupCompanion_transportUsb",
+    "backupCompanion_transportTcp",
+    "backupCompanion_manage",
+    "backupCompanion_connectFailed",
+    "backupCompanion_connectUsb",
+    "backupCompanion_connectTcp"
   ],
 
   "hu": [
@@ -1130,7 +1205,22 @@
     "repeater_regionsParentHelper",
     "repeaterInfo_basedOn",
     "repeaterInfo_buildId",
-    "companionCli_requiresFirmware"
+    "companionCli_requiresFirmware",
+    "backupCompanion_title",
+    "backupCompanion_sendAfter",
+    "backupCompanion_connected",
+    "backupCompanion_disconnected",
+    "backupCompanion_disconnect",
+    "backupCompanion_via",
+    "backupCompanion_tick",
+    "backupCompanion_reconnect",
+    "backupCompanion_transportBluetooth",
+    "backupCompanion_transportUsb",
+    "backupCompanion_transportTcp",
+    "backupCompanion_manage",
+    "backupCompanion_connectFailed",
+    "backupCompanion_connectUsb",
+    "backupCompanion_connectTcp"
   ],
 
   "it": [
@@ -1318,7 +1408,22 @@
     "repeater_regionsParentHelper",
     "repeaterInfo_basedOn",
     "repeaterInfo_buildId",
-    "companionCli_requiresFirmware"
+    "companionCli_requiresFirmware",
+    "backupCompanion_title",
+    "backupCompanion_sendAfter",
+    "backupCompanion_connected",
+    "backupCompanion_disconnected",
+    "backupCompanion_disconnect",
+    "backupCompanion_via",
+    "backupCompanion_tick",
+    "backupCompanion_reconnect",
+    "backupCompanion_transportBluetooth",
+    "backupCompanion_transportUsb",
+    "backupCompanion_transportTcp",
+    "backupCompanion_manage",
+    "backupCompanion_connectFailed",
+    "backupCompanion_connectUsb",
+    "backupCompanion_connectTcp"
   ],
 
   "ja": [
@@ -1506,7 +1611,22 @@
     "repeater_regionsParentHelper",
     "repeaterInfo_basedOn",
     "repeaterInfo_buildId",
-    "companionCli_requiresFirmware"
+    "companionCli_requiresFirmware",
+    "backupCompanion_title",
+    "backupCompanion_sendAfter",
+    "backupCompanion_connected",
+    "backupCompanion_disconnected",
+    "backupCompanion_disconnect",
+    "backupCompanion_via",
+    "backupCompanion_tick",
+    "backupCompanion_reconnect",
+    "backupCompanion_transportBluetooth",
+    "backupCompanion_transportUsb",
+    "backupCompanion_transportTcp",
+    "backupCompanion_manage",
+    "backupCompanion_connectFailed",
+    "backupCompanion_connectUsb",
+    "backupCompanion_connectTcp"
   ],
 
   "ko": [
@@ -1694,7 +1814,22 @@
     "repeater_regionsParentHelper",
     "repeaterInfo_basedOn",
     "repeaterInfo_buildId",
-    "companionCli_requiresFirmware"
+    "companionCli_requiresFirmware",
+    "backupCompanion_title",
+    "backupCompanion_sendAfter",
+    "backupCompanion_connected",
+    "backupCompanion_disconnected",
+    "backupCompanion_disconnect",
+    "backupCompanion_via",
+    "backupCompanion_tick",
+    "backupCompanion_reconnect",
+    "backupCompanion_transportBluetooth",
+    "backupCompanion_transportUsb",
+    "backupCompanion_transportTcp",
+    "backupCompanion_manage",
+    "backupCompanion_connectFailed",
+    "backupCompanion_connectUsb",
+    "backupCompanion_connectTcp"
   ],
 
   "nl": [
@@ -1882,7 +2017,22 @@
     "repeater_regionsParentHelper",
     "repeaterInfo_basedOn",
     "repeaterInfo_buildId",
-    "companionCli_requiresFirmware"
+    "companionCli_requiresFirmware",
+    "backupCompanion_title",
+    "backupCompanion_sendAfter",
+    "backupCompanion_connected",
+    "backupCompanion_disconnected",
+    "backupCompanion_disconnect",
+    "backupCompanion_via",
+    "backupCompanion_tick",
+    "backupCompanion_reconnect",
+    "backupCompanion_transportBluetooth",
+    "backupCompanion_transportUsb",
+    "backupCompanion_transportTcp",
+    "backupCompanion_manage",
+    "backupCompanion_connectFailed",
+    "backupCompanion_connectUsb",
+    "backupCompanion_connectTcp"
   ],
 
   "pl": [
@@ -2070,7 +2220,22 @@
     "repeater_regionsParentHelper",
     "repeaterInfo_basedOn",
     "repeaterInfo_buildId",
-    "companionCli_requiresFirmware"
+    "companionCli_requiresFirmware",
+    "backupCompanion_title",
+    "backupCompanion_sendAfter",
+    "backupCompanion_connected",
+    "backupCompanion_disconnected",
+    "backupCompanion_disconnect",
+    "backupCompanion_via",
+    "backupCompanion_tick",
+    "backupCompanion_reconnect",
+    "backupCompanion_transportBluetooth",
+    "backupCompanion_transportUsb",
+    "backupCompanion_transportTcp",
+    "backupCompanion_manage",
+    "backupCompanion_connectFailed",
+    "backupCompanion_connectUsb",
+    "backupCompanion_connectTcp"
   ],
 
   "pt": [
@@ -2258,7 +2423,22 @@
     "repeater_regionsParentHelper",
     "repeaterInfo_basedOn",
     "repeaterInfo_buildId",
-    "companionCli_requiresFirmware"
+    "companionCli_requiresFirmware",
+    "backupCompanion_title",
+    "backupCompanion_sendAfter",
+    "backupCompanion_connected",
+    "backupCompanion_disconnected",
+    "backupCompanion_disconnect",
+    "backupCompanion_via",
+    "backupCompanion_tick",
+    "backupCompanion_reconnect",
+    "backupCompanion_transportBluetooth",
+    "backupCompanion_transportUsb",
+    "backupCompanion_transportTcp",
+    "backupCompanion_manage",
+    "backupCompanion_connectFailed",
+    "backupCompanion_connectUsb",
+    "backupCompanion_connectTcp"
   ],
 
   "pt_PT": [
@@ -2446,7 +2626,22 @@
     "repeater_regionsParentHelper",
     "repeaterInfo_basedOn",
     "repeaterInfo_buildId",
-    "companionCli_requiresFirmware"
+    "companionCli_requiresFirmware",
+    "backupCompanion_title",
+    "backupCompanion_sendAfter",
+    "backupCompanion_connected",
+    "backupCompanion_disconnected",
+    "backupCompanion_disconnect",
+    "backupCompanion_via",
+    "backupCompanion_tick",
+    "backupCompanion_reconnect",
+    "backupCompanion_transportBluetooth",
+    "backupCompanion_transportUsb",
+    "backupCompanion_transportTcp",
+    "backupCompanion_manage",
+    "backupCompanion_connectFailed",
+    "backupCompanion_connectUsb",
+    "backupCompanion_connectTcp"
   ],
 
   "ru": [
@@ -2634,7 +2829,22 @@
     "repeater_regionsParentHelper",
     "repeaterInfo_basedOn",
     "repeaterInfo_buildId",
-    "companionCli_requiresFirmware"
+    "companionCli_requiresFirmware",
+    "backupCompanion_title",
+    "backupCompanion_sendAfter",
+    "backupCompanion_connected",
+    "backupCompanion_disconnected",
+    "backupCompanion_disconnect",
+    "backupCompanion_via",
+    "backupCompanion_tick",
+    "backupCompanion_reconnect",
+    "backupCompanion_transportBluetooth",
+    "backupCompanion_transportUsb",
+    "backupCompanion_transportTcp",
+    "backupCompanion_manage",
+    "backupCompanion_connectFailed",
+    "backupCompanion_connectUsb",
+    "backupCompanion_connectTcp"
   ],
 
   "sk": [
@@ -2822,7 +3032,22 @@
     "repeater_regionsParentHelper",
     "repeaterInfo_basedOn",
     "repeaterInfo_buildId",
-    "companionCli_requiresFirmware"
+    "companionCli_requiresFirmware",
+    "backupCompanion_title",
+    "backupCompanion_sendAfter",
+    "backupCompanion_connected",
+    "backupCompanion_disconnected",
+    "backupCompanion_disconnect",
+    "backupCompanion_via",
+    "backupCompanion_tick",
+    "backupCompanion_reconnect",
+    "backupCompanion_transportBluetooth",
+    "backupCompanion_transportUsb",
+    "backupCompanion_transportTcp",
+    "backupCompanion_manage",
+    "backupCompanion_connectFailed",
+    "backupCompanion_connectUsb",
+    "backupCompanion_connectTcp"
   ],
 
   "sl": [
@@ -3010,7 +3235,22 @@
     "repeater_regionsParentHelper",
     "repeaterInfo_basedOn",
     "repeaterInfo_buildId",
-    "companionCli_requiresFirmware"
+    "companionCli_requiresFirmware",
+    "backupCompanion_title",
+    "backupCompanion_sendAfter",
+    "backupCompanion_connected",
+    "backupCompanion_disconnected",
+    "backupCompanion_disconnect",
+    "backupCompanion_via",
+    "backupCompanion_tick",
+    "backupCompanion_reconnect",
+    "backupCompanion_transportBluetooth",
+    "backupCompanion_transportUsb",
+    "backupCompanion_transportTcp",
+    "backupCompanion_manage",
+    "backupCompanion_connectFailed",
+    "backupCompanion_connectUsb",
+    "backupCompanion_connectTcp"
   ],
 
   "sv": [
@@ -3198,7 +3438,22 @@
     "repeater_regionsParentHelper",
     "repeaterInfo_basedOn",
     "repeaterInfo_buildId",
-    "companionCli_requiresFirmware"
+    "companionCli_requiresFirmware",
+    "backupCompanion_title",
+    "backupCompanion_sendAfter",
+    "backupCompanion_connected",
+    "backupCompanion_disconnected",
+    "backupCompanion_disconnect",
+    "backupCompanion_via",
+    "backupCompanion_tick",
+    "backupCompanion_reconnect",
+    "backupCompanion_transportBluetooth",
+    "backupCompanion_transportUsb",
+    "backupCompanion_transportTcp",
+    "backupCompanion_manage",
+    "backupCompanion_connectFailed",
+    "backupCompanion_connectUsb",
+    "backupCompanion_connectTcp"
   ],
 
   "uk": [
@@ -3386,7 +3641,22 @@
     "repeater_regionsParentHelper",
     "repeaterInfo_basedOn",
     "repeaterInfo_buildId",
-    "companionCli_requiresFirmware"
+    "companionCli_requiresFirmware",
+    "backupCompanion_title",
+    "backupCompanion_sendAfter",
+    "backupCompanion_connected",
+    "backupCompanion_disconnected",
+    "backupCompanion_disconnect",
+    "backupCompanion_via",
+    "backupCompanion_tick",
+    "backupCompanion_reconnect",
+    "backupCompanion_transportBluetooth",
+    "backupCompanion_transportUsb",
+    "backupCompanion_transportTcp",
+    "backupCompanion_manage",
+    "backupCompanion_connectFailed",
+    "backupCompanion_connectUsb",
+    "backupCompanion_connectTcp"
   ],
 
   "zh": [
@@ -3574,6 +3844,21 @@
     "repeater_regionsParentHelper",
     "repeaterInfo_basedOn",
     "repeaterInfo_buildId",
-    "companionCli_requiresFirmware"
+    "companionCli_requiresFirmware",
+    "backupCompanion_title",
+    "backupCompanion_sendAfter",
+    "backupCompanion_connected",
+    "backupCompanion_disconnected",
+    "backupCompanion_disconnect",
+    "backupCompanion_via",
+    "backupCompanion_tick",
+    "backupCompanion_reconnect",
+    "backupCompanion_transportBluetooth",
+    "backupCompanion_transportUsb",
+    "backupCompanion_transportTcp",
+    "backupCompanion_manage",
+    "backupCompanion_connectFailed",
+    "backupCompanion_connectUsb",
+    "backupCompanion_connectTcp"
   ]
 }

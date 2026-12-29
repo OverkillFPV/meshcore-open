@@ -10,6 +10,7 @@ import 'package:meshcore_open/screens/scanner_screen.dart';
 import 'package:meshcore_open/screens/tcp_screen.dart';
 import 'package:meshcore_open/screens/usb_screen.dart';
 import 'package:meshcore_open/services/app_settings_service.dart';
+import 'package:meshcore_open/services/backup_companion_service.dart';
 import 'package:meshcore_open/storage/last_radio_store.dart';
 import 'package:meshcore_open/storage/prefs_manager.dart';
 import 'package:meshcore_open/utils/platform_info.dart';
@@ -45,11 +46,18 @@ LastRadio _lastRadio(String transport) => LastRadio(
 );
 
 Widget _buildTestApp(MeshCoreConnector connector, {Widget? home}) {
+  final settings = AppSettingsService();
+  final backupConnector = MeshCoreConnector()..backupRole = true;
   return MultiProvider(
     providers: [
       ChangeNotifierProvider<MeshCoreConnector>.value(value: connector),
-      ChangeNotifierProvider<AppSettingsService>(
-        create: (_) => AppSettingsService(),
+      ChangeNotifierProvider<AppSettingsService>.value(value: settings),
+      ChangeNotifierProvider<BackupCompanionService>.value(
+        value: BackupCompanionService(
+          primaryConnector: connector,
+          backupConnector: backupConnector,
+          appSettingsService: settings,
+        ),
       ),
     ],
     child: MaterialApp(
@@ -82,6 +90,12 @@ Future<void> _unmount(WidgetTester tester) async {
 }
 
 void main() {
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    PrefsManager.reset();
+    await PrefsManager.initialize();
+  });
+
   testWidgets('a USB last radio opens the USB tab, and Bluetooth is a tap '
       'away', (tester) async {
     final connector = _FakeMeshCoreConnector()

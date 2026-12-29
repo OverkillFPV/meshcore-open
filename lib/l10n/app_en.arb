@@ -7828,5 +7828,27 @@
   "@chess_moveConfirmPlay": {
     "description": "Confirms and sends the chosen chess move"
   },
-  "companionCli_requiresFirmware": "Requires firmware v1.18+ (ver code 14+)"
+  "companionCli_requiresFirmware": "Requires firmware v1.18+ (ver code 14+)",
+  "backupCompanion_title": "Backup companion",
+  "backupCompanion_sendAfter": "Sends before routing via backup",
+  "backupCompanion_connected": "Backup companion connected",
+  "backupCompanion_disconnected": "Backup companion not connected",
+  "backupCompanion_disconnect": "Disconnect backup companion",
+  "backupCompanion_via": "via backup",
+  "backupCompanion_tick": "Reached the wider mesh via backup",
+  "backupCompanion_reconnect": "Reconnect backup companion ({transport})",
+  "@backupCompanion_reconnect": {
+    "placeholders": {
+      "transport": {
+        "type": "String"
+      }
+    }
+  },
+  "backupCompanion_transportBluetooth": "Bluetooth",
+  "backupCompanion_transportUsb": "USB",
+  "backupCompanion_transportTcp": "TCP",
+  "backupCompanion_manage": "Backup companion",
+  "backupCompanion_connectFailed": "Could not reach the backup companion",
+  "backupCompanion_connectUsb": "Connect via USB",
+  "backupCompanion_connectTcp": "Connect via TCP"
 }

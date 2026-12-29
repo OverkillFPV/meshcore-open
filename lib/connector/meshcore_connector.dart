@@ -38,6 +38,7 @@ import '../helpers/raw_rx_packet_decoder.dart' show destPrefixSize;
 import '../helpers/smaz.dart';
 import '../helpers/smaz2.dart';
 import '../services/app_debug_log_service.dart';
+import '../services/backup_companion_service.dart';
 import '../services/ble_debug_log_service.dart';
 import '../services/linux_ble_error_classifier.dart';
 import '../services/linux_ble_pairing_service_stub.dart'
@@ -649,6 +650,48 @@ class MeshCoreConnector extends ChangeNotifier {
   double get _initialRouteWeight =>
       _appSettingsService?.settings.initialRouteWeight ?? 1.0;
   BackgroundService? _backgroundService;
+
+  /// True on the backup companion connector, set before connecting. A backup
+  /// owns none of the shared app state (storage scope, last radio,
+  /// notification wiring) and forwards what it hears to the primary through
+  /// the service sinks below.
+  bool backupRole = false;
+
+  /// Transport path the backup service registers on the primary, so mesh
+  /// sends can be escalated to the backup radio.
+  BackupLink? backupLink;
+
+  /// Sinks the backup service registers on the backup connector: channel
+  /// messages and group-packet hashes it hears belong to the primary.
+  BackupCompanionService? backupMessageSink;
+  BackupCompanionService? backupHashSink;
+
+  /// Notified instead of the connector when this instance's UI state lives on
+  /// the service. Set on both connectors by the service.
+  BackupCompanionService? backupServiceNotify;
+
+  /// Message ids whose send was routed through the backup link; shared by the
+  /// escalation loop and the resend closure so one send is never doubled.
+  final Set<String> _sentViaBackupIds = {};
+
+  /// Packet hashes already stamped `heardViaBackup`, so one tick never fires
+  /// twice.
+  final Set<String> _heardViaBackupIds = {};
+
+  /// Set on the backup connector by the service. An OK/ERR for a frame written
+  /// over this connector belongs to the primary's send queue; [queueId] is the
+  /// primary's message id.
+  void Function(String queueId)? onForwardQueueId;
+  void Function(String queueId)? onForwardErrQueueId;
+
+  bool get isBackupRole => backupRole;
+  Set<String> get sentViaBackupMessageIds => _sentViaBackupIds;
+  Set<String> get heardViaBackupMessageIds => _heardViaBackupIds;
+
+  void uiNotify() {
+    (backupServiceNotify ?? this).notifyListeners();
+  }
+
   final NotificationService _notificationService = NotificationService();
   BleDebugLogService? _bleDebugLogService;
   AppDebugLogService? _appDebugLogService;
@@ -2780,16 +2823,20 @@ class MeshCoreConnector extends ChangeNotifier {
     _tcpConnector.setDebugLogService(_appDebugLogService);
 
     // Initialize notification service
-    _notificationService.initialize();
-    _notificationService.isBulkSyncActive = () => isSyncingQueuedMessages;
-    _notificationService.unreadTotalProvider = getTotalUnreadCount;
-    _notificationReplySubscription ??= _notificationService.replies.listen(
-      (reply) => unawaited(
-        handleNotificationReply(reply).catchError((Object e) {
-          appLogger.warn('Notification action failed: $e');
-        }),
-      ),
-    );
+    // The shared NotificationService singleton is wired once, by the primary;
+    // a backup connector must not take over its providers or reply stream.
+    if (!backupRole) {
+      _notificationService.initialize();
+      _notificationService.isBulkSyncActive = () => isSyncingQueuedMessages;
+      _notificationService.unreadTotalProvider = getTotalUnreadCount;
+      _notificationReplySubscription ??= _notificationService.replies.listen(
+        (reply) => unawaited(
+          handleNotificationReply(reply).catchError((Object e) {
+            appLogger.warn('Notification action failed: $e');
+          }),
+        ),
+      );
+    }
     _loadChannelOrder();
 
     // Initialize retry service callbacks
@@ -4780,11 +4827,14 @@ class MeshCoreConnector extends ChangeNotifier {
     if (channelSync != null && !channelSync.isCompleted) channelSync.complete();
   }
 
-  bool get _shouldAutoReconnect =>
-      !_disposed &&
-      !_manualDisconnect &&
-      _lastDeviceId != null &&
-      _activeTransport == MeshCoreTransportType.bluetooth;
+  bool get _shouldAutoReconnect {
+    // The backup service decides when the backup link reconnects.
+    if (backupRole) return false;
+    return !_disposed &&
+        !_manualDisconnect &&
+        _lastDeviceId != null &&
+        _activeTransport == MeshCoreTransportType.bluetooth;
+  }
 
   /// TCP links drop when Android parks Wi-Fi in the background (#571), so a
   /// non-manual TCP disconnect reconnects to the last handshaked endpoint.
@@ -6380,18 +6430,32 @@ class MeshCoreConnector extends ChangeNotifier {
     final outboundText = prepared.text;
     // Resends reuse the timestamp, so they are the same packet: repeaters
     // that already forwarded it drop the copy and recipients see it once.
-    Future<void> transmit({bool isResend = false}) =>
-        _runScopedChannelSend(() async {
-          await _waitForRadioQuiet(lastInboundRxTime: _lastChannelMsgRxTime);
-          await _sendFrameAndWaitForCommandAck(
-            buildSendChannelTextMsgFrame(
-              channel.index,
-              outboundText,
-              timestamp: message.timestamp.millisecondsSinceEpoch ~/ 1000,
-            ),
-            channelSendQueueId: isResend ? null : message.messageId,
-          );
-        }, region: sendScope);
+    Future<void> transmit({bool isResend = false}) async {
+      // A resend already claimed by the backup link goes out over it.
+      if (_sentViaBackupIds.contains(message.messageId) && backupLink != null) {
+        await backupLink!.sendFrame(
+          buildSendChannelTextMsgFrame(
+            channel.index,
+            outboundText,
+            timestamp: message.timestamp.millisecondsSinceEpoch ~/ 1000,
+          ),
+          queueId: message.messageId,
+        );
+        return;
+      }
+      await _runScopedChannelSend(() async {
+        await _waitForRadioQuiet(lastInboundRxTime: _lastChannelMsgRxTime);
+        await _sendFrameAndWaitForCommandAck(
+          buildSendChannelTextMsgFrame(
+            channel.index,
+            outboundText,
+            timestamp: message.timestamp.millisecondsSinceEpoch ~/ 1000,
+          ),
+          channelSendQueueId: isResend ? null : message.messageId,
+        );
+      }, region: sendScope);
+    }
+
     try {
       await transmit();
     } catch (_) {
@@ -6411,6 +6475,19 @@ class MeshCoreConnector extends ChangeNotifier {
           () => transmit(isResend: true),
           minHops: settings.channelMinHops,
           maxResends: settings.channelMinHopsRetries,
+        ),
+      );
+    }
+    if (settings != null &&
+        settings.backupCompanionEnabled &&
+        backupLink != null) {
+      unawaited(
+        _escalateToBackupAfterSends(
+          channel,
+          message.messageId,
+          outboundText,
+          () => transmit(isResend: true),
+          threshold: settings.backupCompanionSendAfterSends,
         ),
       );
     }
@@ -6467,6 +6544,16 @@ class MeshCoreConnector extends ChangeNotifier {
           maxResends: maxResends,
         );
         notifyListeners();
+        // Once the message has been through enough sends, the next resend
+        // rides the backup link instead of this radio (see the transmit
+        // closure in sendChannelMessage, which routes claimed messages).
+        if (_appSettingsService?.settings.backupCompanionEnabled == true &&
+            attempt + 1 >=
+                _appSettingsService!.settings.backupCompanionSendAfterSends &&
+            backupLink != null &&
+            message.pathLength == 0) {
+          _sentViaBackupIds.add(messageId);
+        }
         try {
           await resend();
         } catch (e) {
@@ -6490,6 +6577,46 @@ class MeshCoreConnector extends ChangeNotifier {
     }
   }
 
+  /// Watches a message that has no resend loop of its own: mesh-listens for
+  /// [threshold] sends, then routes the next one through the backup link.
+  /// Gives up quietly when the message is heard through the mesh first or
+  /// disappears. [channel] and [outboundText] are the prepared send, passed
+  /// through so the backup frame matches the mesh one.
+  Future<void> _escalateToBackupAfterSends(
+    Channel channel,
+    String messageId,
+    String outboundText,
+    Future<void> Function() transmitAgain, {
+    required int threshold,
+  }) async {
+    for (var sends = 1; sends < threshold; sends++) {
+      await Future<void>.delayed(_channelHopCheckDelay);
+      final message = _findChannelMessageById(messageId);
+      if (message == null) return;
+      if (message.status == ChannelMessageStatus.failed) return;
+      // Heard through the mesh: it does not need the backup.
+      if ((message.pathLength ?? 0) > 0) return;
+      if (_sentViaBackupIds.contains(messageId)) return;
+    }
+    final message = _findChannelMessageById(messageId);
+    if (message == null || message.status == ChannelMessageStatus.failed) {
+      return;
+    }
+    if (backupLink?.isConnected != true) {
+      await transmitAgain();
+      return;
+    }
+    if (!_sentViaBackupIds.add(messageId)) return;
+    await backupLink!.sendFrame(
+      buildSendChannelTextMsgFrame(
+        channel.index,
+        outboundText,
+        timestamp: message.timestamp.millisecondsSinceEpoch ~/ 1000,
+      ),
+      queueId: messageId,
+    );
+  }
+
   final Map<String, ({int resends, int maxResends})> _channelHopChecks = {};
   final Map<String, ({int hops, int required})> _channelHopShortfalls = {};
 
@@ -6511,6 +6638,47 @@ class MeshCoreConnector extends ChangeNotifier {
     }
     return null;
   }
+
+  /// Stores a channel message the backup companion heard, as called by the
+  /// backup service on the primary. [_addChannelMessage] already schedules
+  /// persistence for new messages, so no explicit save is needed here.
+  Future<void> addBackupChannelMessage(
+    int channelIndex,
+    ChannelMessage message,
+  ) async {
+    _addChannelMessage(channelIndex, message);
+    uiNotify();
+  }
+
+  /// Stamps the message whose [hash] it matches as heard through the backup
+  /// companion, so the chat can tick the send that reached the wider mesh that
+  /// way. Runs once per hash.
+  void markHeardViaBackup(String hash) {
+    if (_heardViaBackupIds.contains(hash)) return;
+    for (final entry in _channelMessages.entries) {
+      final channelMessages = entry.value;
+      for (int i = channelMessages.length - 1; i >= 0; i--) {
+        final message = channelMessages[i];
+        if (message.packetHash != hash) continue;
+        if (message.heardViaBackup) continue;
+        if (!_heardViaBackupIds.add(hash)) return;
+        channelMessages[i] = message.copyWith(heardViaBackup: true);
+        unawaited(_saveChannelMessages(entry.key, channelMessages));
+        uiNotify();
+        return;
+      }
+    }
+  }
+
+  /// Set by the backup service on backup connectors only: OK for a frame
+  /// written over this connector resolves [queueId] on the primary.
+  void handleForwardedQueueId(String queueId) => _handleOk();
+
+  void handleForwardedErrQueueId(String queueId) =>
+      _handleErrorFrame(Uint8List.fromList([respCodeErr, 0]));
+
+  Future<void> writeFrameOverTransport(Uint8List frame, {String? queueId}) =>
+      sendFrame(frame, channelSendQueueId: queueId);
 
   /// Minimum companion firmware version code whose CMD_SEND_CHANNEL_DATA (62)
   /// / RESP_CODE_CHANNEL_DATA_RECV (27) layout matches ours (v1.15.0, ver 11).
@@ -8755,6 +8923,10 @@ class MeshCoreConnector extends ChangeNotifier {
         failedAck.channelSendQueueId == null) {
       return;
     }
+    if (onForwardErrQueueId != null) {
+      onForwardErrQueueId!(failedAck.channelSendQueueId!);
+      return;
+    }
     _pendingChannelSentQueue.remove(failedAck.channelSendQueueId);
     _markPendingChannelMessageFailedById(failedAck.channelSendQueueId!);
   }
@@ -8891,7 +9063,9 @@ class MeshCoreConnector extends ChangeNotifier {
 
     // A different radio answered (for example after a dropped BLE link):
     // drop the previous radio's history before this radio's stores load.
-    if (_messageStateOwnerKey != null &&
+    // The backup owns no session history; the primary's stores are its own.
+    if (!backupRole &&
+        _messageStateOwnerKey != null &&
         _messageStateOwnerKey != selfPublicKeyHex) {
       _clearSessionMessageState();
       _channels.clear();
@@ -8921,7 +9095,9 @@ class MeshCoreConnector extends ChangeNotifier {
       _heardDirectAt.clear();
       _heardNeighboursRadioKey = selfPublicKeyHex;
     }
-    unawaited(_notificationService.bindRadio(selfPublicKeyHex));
+    if (!backupRole) {
+      unawaited(_notificationService.bindRadio(selfPublicKeyHex));
+    }
 
     // Now that we have self info, we can load all the persisted data for this node
     loadContactCache();
@@ -10363,10 +10539,16 @@ class MeshCoreConnector extends ChangeNotifier {
       _recordCleanChannelMessage(message, isNew: isNew);
       // Filtered messages are stored but never count as unread, notify or
       // get auto-translated.
-      if (!message.isFiltered) {
+      if (!message.isFiltered && !backupRole) {
         _maybeIncrementChannelUnread(message, isNew: isNew);
       }
-      notifyListeners();
+      if (backupRole) {
+        backupMessageSink?.onIncomingChannelMessage(
+          parsed.channelIndex!,
+          message,
+        );
+      }
+      uiNotify();
       if (isNew && !message.isOutgoing && !message.isFiltered) {
         final msg = message; // capture for closure
         unawaited(() async {
@@ -10374,7 +10556,12 @@ class MeshCoreConnector extends ChangeNotifier {
             msg.channelIndex!,
             msg,
           );
-          _maybeNotifyChannelMessage(msg, translationResult: translationResult);
+          if (!backupRole) {
+            _maybeNotifyChannelMessage(
+              msg,
+              translationResult: translationResult,
+            );
+          }
         }());
       }
     }
@@ -10452,6 +10639,9 @@ class MeshCoreConnector extends ChangeNotifier {
           }
 
           final pktHash = computePacketHash(packet.payloadType, packet.payload);
+          if (backupRole) {
+            backupHashSink?.onGroupPacketHash(pktHash);
+          }
 
           final incoming = (ChannelMessage(
             senderKey: null,
@@ -10477,6 +10667,10 @@ class MeshCoreConnector extends ChangeNotifier {
             packetHash: pktHash,
           ));
 
+          if (backupRole) {
+            backupMessageSink?.onIncomingChannelMessage(slot, incoming);
+          }
+
           _updateContactLastMessageAtByName(
             parsed.senderName,
             incoming.displayTime,
@@ -10496,10 +10690,10 @@ class MeshCoreConnector extends ChangeNotifier {
           _recordCleanChannelMessage(message, isNew: isNew);
           // Filtered messages are stored but never count as unread, notify
           // or get auto-translated.
-          if (!message.isFiltered) {
+          if (!message.isFiltered && !backupRole) {
             _maybeIncrementChannelUnread(message, isNew: isNew);
           }
-          notifyListeners();
+          uiNotify();
           if (isNew && !message.isFiltered) {
             // Run translation + notification asynchronously to avoid blocking
             unawaited(() async {
@@ -10507,11 +10701,13 @@ class MeshCoreConnector extends ChangeNotifier {
                 slot,
                 message,
               );
-              _maybeNotifyChannelMessage(
-                message,
-                channelName: channel.muteKey,
-                translationResult: translationResult,
-              );
+              if (!backupRole) {
+                _maybeNotifyChannelMessage(
+                  message,
+                  channelName: channel.muteKey,
+                  translationResult: translationResult,
+                );
+              }
             }());
           }
           return;
@@ -10617,6 +10813,10 @@ class MeshCoreConnector extends ChangeNotifier {
     }
 
     final queueId = pendingAck.channelSendQueueId!;
+    if (onForwardQueueId != null) {
+      onForwardQueueId!(queueId);
+      return;
+    }
     _pendingChannelSentQueue.remove(queueId);
     if (_isReactionSendQueueId(queueId)) {
       return;
@@ -11752,8 +11952,12 @@ class MeshCoreConnector extends ChangeNotifier {
     _processedContactReactions.clear();
     _channelHopChecks.clear();
     _channelHopShortfalls.clear();
-    _messageStore.forgetArchive();
-    _channelMessageStore.forgetArchive();
+    // The backup never binds a storage scope; the primary's archives are the
+    // app's only ones.
+    if (!backupRole) {
+      _messageStore.forgetArchive();
+      _channelMessageStore.forgetArchive();
+    }
     _slotChannelIds.clear();
     _channelMapConfirmed = false;
     _messageStateOwnerKey = null;
@@ -11762,6 +11966,9 @@ class MeshCoreConnector extends ChangeNotifier {
 
   /// Points every per-radio store at [keyHex].
   void _bindStorageScope(String keyHex) {
+    // The backup companion never binds the shared stores; the primary owns
+    // them and a second binding would steal them mid-session.
+    if (backupRole) return;
     // Queued writes and the debounced unread write read their store key
     // synchronously, so they still land under the previous radio.
     unawaited(_coalescedWrites.flush());
@@ -11785,6 +11992,9 @@ class MeshCoreConnector extends ChangeNotifier {
   /// Records the connected radio so its data can be shown offline later.
   /// The simulated review radio is never remembered.
   void _rememberLastRadio({String? tcpHost, int? tcpPort}) {
+    // The primary's last radio is the app's; the backup service keeps the
+    // backup's own target.
+    if (backupRole) return;
     if (_activeTransport == MeshCoreTransportType.review) return;
     final keyHex = selfPublicKeyHex;
     if (keyHex.isEmpty) return;
@@ -11822,6 +12032,8 @@ class MeshCoreConnector extends ChangeNotifier {
   /// Also called when the app leaves the screen, as it may be killed there
   /// with the link still up.
   void stampLastRadio() {
+    // The backup never touches the primary's remembered radio.
+    if (backupRole) return;
     final radio = _lastRadio;
     if (radio == null ||
         _selfPublicKey == null ||
@@ -12855,4 +13067,13 @@ class _PendingReaction {
   final DateTime receivedAt;
 
   _PendingReaction(this.info, this.receivedAt);
+}
+
+/// Transport path a backup companion registers on the primary connector, so
+/// prepared channel-send frames can be handed to the second radio. Implement-
+/// ers live in the backup service.
+abstract class BackupLink {
+  bool get isConnected;
+
+  Future<void> sendFrame(Uint8List frame, {String? queueId});
 }

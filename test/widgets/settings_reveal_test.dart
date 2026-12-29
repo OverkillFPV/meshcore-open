@@ -5,6 +5,7 @@ import 'package:meshcore_open/l10n/app_localizations.dart';
 import 'package:meshcore_open/models/image_codec_support.dart';
 import 'package:meshcore_open/screens/app_settings_screen.dart';
 import 'package:meshcore_open/services/app_settings_service.dart';
+import 'package:meshcore_open/services/backup_companion_service.dart';
 import 'package:meshcore_open/services/image_codec_service.dart';
 import 'package:meshcore_open/services/image_codec_settings_store.dart';
 import 'package:meshcore_open/services/network_map/network_map_upload_service.dart';
@@ -16,6 +17,22 @@ import 'package:meshcore_open/widgets/image_codec_models_section.dart';
 import 'package:meshcore_open/widgets/settings_reveal.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+ChangeNotifierProvider<BackupCompanionService> _backupProvider(
+  WidgetTester tester,
+  MeshCoreConnector connector,
+  AppSettingsService settings,
+) {
+  final backupConnector = MeshCoreConnector()..backupRole = true;
+  final service = BackupCompanionService(
+    primaryConnector: connector,
+    backupConnector: backupConnector,
+    appSettingsService: settings,
+  );
+  addTearDown(service.dispose);
+  addTearDown(backupConnector.dispose);
+  return ChangeNotifierProvider<BackupCompanionService>.value(value: service);
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -150,6 +167,7 @@ void main() {
             ChangeNotifierProvider.value(value: translation),
             ChangeNotifierProvider.value(value: codec),
             ChangeNotifierProvider.value(value: uploads),
+            _backupProvider(tester, connector, settings),
           ],
           child: MaterialApp(
             theme: MeshTheme.dark(),
@@ -247,6 +265,7 @@ void main() {
           ChangeNotifierProvider.value(value: translation),
           ChangeNotifierProvider.value(value: codec),
           ChangeNotifierProvider.value(value: uploads),
+          _backupProvider(tester, connector, settings),
         ],
         child: MaterialApp(
           localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -319,6 +338,7 @@ void main() {
               ChangeNotifierProvider.value(value: translation),
               ChangeNotifierProvider.value(value: codec),
               ChangeNotifierProvider.value(value: uploads),
+              _backupProvider(tester, connector, settings),
             ],
             child: MaterialApp(
               theme: MeshTheme.light(),

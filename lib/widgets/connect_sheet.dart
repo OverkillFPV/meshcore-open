@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -6,6 +8,10 @@ import '../helpers/snack_bar_builder.dart';
 import '../l10n/l10n.dart';
 import '../screens/connect_screen.dart';
 import '../screens/settings_screen.dart';
+import '../screens/tcp_screen.dart';
+import '../screens/usb_screen.dart';
+import '../services/app_settings_service.dart';
+import '../services/backup_companion_service.dart';
 import '../storage/last_radio_store.dart';
 import '../theme/theme_icons.dart';
 import '../utils/dialog_utils.dart';
@@ -13,11 +19,21 @@ import '../utils/platform_info.dart';
 import 'mesh_ui.dart';
 
 /// Ways to get a radio connected: reconnect to the last one, pick another,
-/// or stop a pending automatic reconnect.
-Future<void> showConnectSheet(BuildContext context) {
+/// or stop a pending automatic reconnect. [backupRole] routes the sheet's
+/// pick through the backup companion instead of the primary.
+Future<void> showConnectSheet(BuildContext context, {bool backupRole = false}) {
   return showMeshSheet<void>(
     context,
-    builder: (sheetContext) => _ConnectSheet(hostContext: context),
+    builder: (sheetContext) =>
+        _ConnectSheet(hostContext: context, backupRole: backupRole),
+  );
+}
+
+/// Management sheet for the backup companion link, opened from settings.
+Future<void> showBackupCompanionSheet(BuildContext context) {
+  return showMeshSheet<void>(
+    context,
+    builder: (_) => _BackupCompanionSheet(hostContext: context),
   );
 }
 
@@ -25,7 +41,10 @@ class _ConnectSheet extends StatelessWidget {
   /// Context of the screen that opened the sheet; it outlives the sheet.
   final BuildContext hostContext;
 
-  const _ConnectSheet({required this.hostContext});
+  /// True when picks from this sheet are for the backup companion radio.
+  final bool backupRole;
+
+  const _ConnectSheet({required this.hostContext, this.backupRole = false});
 
   Future<void> _reconnect(BuildContext context, String name) async {
     final connector = context.read<MeshCoreConnector>();
@@ -48,7 +67,19 @@ class _ConnectSheet extends StatelessWidget {
     };
     Navigator.of(hostContext).push(
       MaterialPageRoute(
-        builder: (_) => ConnectScreen(initialTransport: transport),
+        builder: (_) =>
+            ConnectScreen(initialTransport: transport, backupRole: backupRole),
+      ),
+    );
+  }
+
+  void _showBackupCompanionSheet(BuildContext context) {
+    Navigator.of(context).pop();
+    if (!hostContext.mounted) return;
+    unawaited(
+      showMeshSheet<void>(
+        hostContext,
+        builder: (_) => _BackupCompanionSheet(hostContext: hostContext),
       ),
     );
   }
@@ -104,6 +135,127 @@ class _ConnectSheet extends StatelessWidget {
             onTap: () {
               connector.cancelAutoReconnect();
               Navigator.of(context).pop();
+            },
+          ),
+        if (context.read<BackupCompanionService>().canManage)
+          ListTile(
+            minTileHeight: 64,
+            leading: const Icon(Icons.settings_backup_restore, size: 28),
+            title: Text(l10n.backupCompanion_manage, style: titleStyle),
+            onTap: () => _showBackupCompanionSheet(context),
+          ),
+        const SizedBox(height: 12),
+      ],
+    );
+  }
+}
+
+/// Management sheet for the backup companion link: current status, reconnect
+/// to the remembered target, ways to connect, and the sends threshold.
+class _BackupCompanionSheet extends StatelessWidget {
+  /// Context of the screen that opened the sheet; it outlives the sheet.
+  final BuildContext hostContext;
+
+  const _BackupCompanionSheet({required this.hostContext});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final textTheme = Theme.of(context).textTheme;
+    final service = context.watch<BackupCompanionService>();
+    final appSettingsService = context.watch<AppSettingsService>();
+    final titleStyle = textTheme.titleMedium;
+    final target = service.rememberedTarget;
+    final connected = service.isConnected;
+
+    final transportLabel = switch (target?.transport) {
+      BackupCompanionTarget.transportBluetooth =>
+        l10n.backupCompanion_transportBluetooth,
+      BackupCompanionTarget.transportUsb => l10n.backupCompanion_transportUsb,
+      _ => l10n.backupCompanion_transportTcp,
+    };
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        BottomSheetHeader(title: l10n.backupCompanion_title),
+        ListTile(
+          minTileHeight: 64,
+          leading: Icon(connected ? Icons.link : Icons.link_off, size: 28),
+          title: Text(
+            connected
+                ? l10n.backupCompanion_connected
+                : l10n.backupCompanion_disconnected,
+            style: titleStyle,
+          ),
+        ),
+        if (target != null && target.canReconnect)
+          ListTile(
+            minTileHeight: 64,
+            leading: const Icon(Icons.sync, size: 28),
+            title: Text(
+              l10n.backupCompanion_reconnect(transportLabel),
+              style: titleStyle,
+            ),
+            onTap: () {
+              Navigator.of(context).pop();
+              unawaited(service.connectViaTarget(target));
+            },
+          ),
+        ListTile(
+          minTileHeight: 64,
+          leading: const Icon(Icons.usb, size: 28),
+          title: Text(l10n.backupCompanion_connectUsb, style: titleStyle),
+          onTap: () {
+            Navigator.of(context).pop();
+            if (!hostContext.mounted) return;
+            Navigator.of(hostContext).push(
+              MaterialPageRoute(
+                builder: (_) => const UsbScreen(backupRole: true),
+              ),
+            );
+          },
+        ),
+        ListTile(
+          minTileHeight: 64,
+          leading: const Icon(Icons.lan, size: 28),
+          title: Text(l10n.backupCompanion_connectTcp, style: titleStyle),
+          onTap: () {
+            Navigator.of(context).pop();
+            if (!hostContext.mounted) return;
+            Navigator.of(hostContext).push(
+              MaterialPageRoute(
+                builder: (_) => const TcpScreen(backupRole: true),
+              ),
+            );
+          },
+        ),
+        PopupMenuButton<int>(
+          onSelected: (value) => unawaited(
+            appSettingsService.setBackupCompanionSendAfterSends(value),
+          ),
+          itemBuilder: (menuContext) => [
+            for (var value = 1; value <= 10; value++)
+              PopupMenuItem(value: value, child: Text('$value')),
+          ],
+          child: ListTile(
+            minTileHeight: 64,
+            leading: const Icon(Icons.route, size: 28),
+            title: Text(l10n.backupCompanion_sendAfter, style: titleStyle),
+            trailing: Text(
+              '${appSettingsService.settings.backupCompanionSendAfterSends}',
+            ),
+          ),
+        ),
+        if (connected)
+          ListTile(
+            minTileHeight: 64,
+            leading: const Icon(Icons.logout, size: 28),
+            title: Text(l10n.backupCompanion_disconnect, style: titleStyle),
+            onTap: () {
+              Navigator.of(context).pop();
+              unawaited(service.disconnect());
             },
           ),
         const SizedBox(height: 12),

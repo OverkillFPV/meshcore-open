@@ -123,6 +123,14 @@ class ChannelMessage {
   /// Extra context for [filterReason], e.g. the matching rule pattern.
   final String? filterDetail;
 
+  /// How the app got this message: `'mesh'` normally, `'via_backup'` when it
+  /// was delivered through the backup companion.
+  final String egress;
+
+  /// True when a raw packet with this message's hash was heard on the backup
+  /// companion, confirming it reached the wider mesh.
+  final bool heardViaBackup;
+
   ChannelMessage({
     this.senderKey,
     required this.senderName,
@@ -159,6 +167,8 @@ class ChannelMessage {
     Map<String, List<String?>>? reactions,
     this.filterReason,
     this.filterDetail,
+    String? egress,
+    bool? heardViaBackup,
   }) : compressionType = resolveMessageCompressionType(
          type: compressionType,
          compressed: isSmazCompressed,
@@ -184,9 +194,13 @@ class ChannelMessage {
          snrDb,
          rssiDbm,
          pathSignals,
-       );
+       ),
+       egress = egress ?? 'mesh',
+       heardViaBackup = heardViaBackup ?? false;
 
   bool get isFiltered => filterReason != null;
+
+  bool get viaBackupDelivery => egress == 'via_backup';
 
   /// Full wire/sent text, restoring the `@[sender] ` reply prefix when it
   /// was split into [replyToSenderName] on storage.
@@ -249,6 +263,8 @@ class ChannelMessage {
     int? channelIndex,
     String? filterReason,
     String? filterDetail,
+    String? egress,
+    bool? heardViaBackup,
     bool clearFilter = false,
   }) {
     return ChannelMessage(
@@ -300,6 +316,8 @@ class ChannelMessage {
       reactions: reactions ?? this.reactions,
       filterReason: clearFilter ? null : (filterReason ?? this.filterReason),
       filterDetail: clearFilter ? null : (filterDetail ?? this.filterDetail),
+      egress: egress ?? this.egress,
+      heardViaBackup: heardViaBackup ?? this.heardViaBackup,
     );
   }
 

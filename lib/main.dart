@@ -34,6 +34,7 @@ import 'services/path_history_service.dart';
 import 'services/packet_path_service.dart';
 import 'services/activity_reattach.dart';
 import 'services/app_settings_service.dart';
+import 'services/backup_companion_service.dart';
 import 'services/network_map/network_map_upload_service.dart';
 import 'services/notification_navigator.dart';
 import 'services/notification_service.dart';
@@ -240,6 +241,23 @@ void main() async {
     onChannelStorageCleared: mcoimgMessageStore.clearChannel,
   );
 
+  // The backup companion gets its own connector with per-instance services;
+  // the shared singletons wired above stay with the primary.
+  final backupCompanionConnector = MeshCoreConnector()..backupRole = true;
+  backupCompanionConnector.initialize(
+    retryService: MessageRetryService(),
+    pathHistoryService: PathHistoryService(StorageService()),
+  );
+  final backupCompanionService = BackupCompanionService(
+    primaryConnector: connector,
+    backupConnector: backupCompanionConnector,
+    appSettingsService: appSettingsService,
+    appDebugLogService: appDebugLogService,
+  );
+  await backupCompanionService.initialize();
+  // Resume the remembered backup link before any UI can open.
+  unawaited(backupCompanionService.reconnectOnLaunch());
+
   final networkMapUploadService = NetworkMapUploadService(
     connector: connector,
     settings: appSettingsService,
@@ -280,6 +298,7 @@ void main() async {
       chessService: chessService,
       chatBackgroundService: chatBackgroundService,
       messageFilterService: messageFilterService,
+      backupCompanionService: backupCompanionService,
     ),
   );
 }
@@ -462,6 +481,7 @@ class MeshCoreApp extends StatefulWidget {
   final ChessService chessService;
   final ChatBackgroundService chatBackgroundService;
   final MessageFilterService messageFilterService;
+  final BackupCompanionService backupCompanionService;
 
   const MeshCoreApp({
     super.key,
@@ -486,6 +506,7 @@ class MeshCoreApp extends StatefulWidget {
     required this.chessService,
     required this.chatBackgroundService,
     required this.messageFilterService,
+    required this.backupCompanionService,
   });
 
   @override
@@ -602,6 +623,7 @@ class _MeshCoreAppState extends State<MeshCoreApp> with WidgetsBindingObserver {
         ChangeNotifierProvider.value(value: widget.chessService),
         ChangeNotifierProvider.value(value: widget.chatBackgroundService),
         ChangeNotifierProvider.value(value: widget.messageFilterService),
+        ChangeNotifierProvider.value(value: widget.backupCompanionService),
       ],
       child: Consumer<AppSettingsService>(
         builder: (context, settingsService, child) {

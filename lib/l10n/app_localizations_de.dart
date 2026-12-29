@@ -10721,4 +10721,52 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get companionCli_requiresFirmware =>
       'Requires firmware v1.18+ (ver code 14+)';
+
+  @override
+  String get backupCompanion_title => 'Backup companion';
+
+  @override
+  String get backupCompanion_sendAfter => 'Sends before routing via backup';
+
+  @override
+  String get backupCompanion_connected => 'Backup companion connected';
+
+  @override
+  String get backupCompanion_disconnected => 'Backup companion not connected';
+
+  @override
+  String get backupCompanion_disconnect => 'Disconnect backup companion';
+
+  @override
+  String get backupCompanion_via => 'via backup';
+
+  @override
+  String get backupCompanion_tick => 'Reached the wider mesh via backup';
+
+  @override
+  String backupCompanion_reconnect(String transport) {
+    return 'Reconnect backup companion ($transport)';
+  }
+
+  @override
+  String get backupCompanion_transportBluetooth => 'Bluetooth';
+
+  @override
+  String get backupCompanion_transportUsb => 'USB';
+
+  @override
+  String get backupCompanion_transportTcp => 'TCP';
+
+  @override
+  String get backupCompanion_manage => 'Backup companion';
+
+  @override
+  String get backupCompanion_connectFailed =>
+      'Could not reach the backup companion';
+
+  @override
+  String get backupCompanion_connectUsb => 'Connect via USB';
+
+  @override
+  String get backupCompanion_connectTcp => 'Connect via TCP';
 }

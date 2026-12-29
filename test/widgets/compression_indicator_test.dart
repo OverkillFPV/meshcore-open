@@ -17,6 +17,7 @@ import 'package:meshcore_open/screens/channel_chat_screen.dart';
 import 'package:meshcore_open/screens/chat_screen.dart';
 import 'package:meshcore_open/services/app_debug_log_service.dart';
 import 'package:meshcore_open/services/app_settings_service.dart';
+import 'package:meshcore_open/services/backup_companion_service.dart';
 import 'package:meshcore_open/services/ble_debug_log_service.dart';
 import 'package:meshcore_open/services/chat_text_scale_service.dart';
 import 'package:meshcore_open/services/image_codec_service.dart';
@@ -212,6 +213,9 @@ class _Harness {
         ChangeNotifierProvider.value(
           value: disposables[11] as NetworkMapUploadService,
         ),
+        ChangeNotifierProvider.value(
+          value: disposables[12] as BackupCompanionService,
+        ),
       ],
       child: MaterialApp(
         theme: theme ?? MeshTheme.light(),
@@ -276,6 +280,12 @@ Future<_Harness> _createHarness({bool showIndicator = false}) async {
     connector: connector,
     settings: settings,
   );
+  final backupConnector = MeshCoreConnector()..backupRole = true;
+  final backupService = BackupCompanionService(
+    primaryConnector: connector,
+    backupConnector: backupConnector,
+    appSettingsService: settings,
+  );
   await connector.restoreLastRadio();
   return _Harness(connector, settings, [
     retry,
@@ -290,6 +300,8 @@ Future<_Harness> _createHarness({bool showIndicator = false}) async {
     imageCodec,
     receivedImage,
     networkMap,
+    backupService,
+    backupConnector,
   ]);
 }
 
