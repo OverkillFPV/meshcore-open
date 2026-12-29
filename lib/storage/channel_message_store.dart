@@ -189,6 +189,8 @@ class ChannelMessageStore {
       'reactions': msg.reactions,
       if (msg.filterReason != null) 'filterReason': msg.filterReason,
       if (msg.filterDetail != null) 'filterDetail': msg.filterDetail,
+      if (msg.egress != 'mesh') 'egress': msg.egress,
+      if (msg.heardViaBackup) 'heardViaBackup': true,
       // `text` is stored decoded; legacy records without this flag may still
       // hold a Smaz payload.
       'plainText': true,
@@ -305,6 +307,8 @@ class ChannelMessageStore {
           {},
       filterReason: json['filterReason'] as String?,
       filterDetail: json['filterDetail'] as String?,
+      egress: json['egress'] as String?,
+      heardViaBackup: json['heardViaBackup'] == true,
     );
   }
 

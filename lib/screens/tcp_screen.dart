@@ -7,13 +7,16 @@ import 'package:provider/provider.dart';
 import '../connector/meshcore_connector.dart';
 import '../l10n/l10n.dart';
 import '../services/app_settings_service.dart';
+import '../services/backup_companion_service.dart';
 import '../theme/mesh_theme.dart';
 import '../widgets/mesh_ui.dart';
 import '../helpers/snack_bar_builder.dart';
 import '../utils/main_navigation.dart';
 
 class TcpScreen extends StatefulWidget {
-  const TcpScreen({super.key});
+  const TcpScreen({super.key, this.backupRole = false});
+
+  final bool backupRole;
 
   @override
   State<TcpScreen> createState() => _TcpScreenState();
@@ -78,7 +81,8 @@ class _TcpScreenState extends State<TcpScreen> {
     _connector.removeListener(_connectionListener);
     // Only cancel a connection this tab started; an automatic reconnect is
     // left alone.
-    if (_startedConnect &&
+    if (!widget.backupRole &&
+        _startedConnect &&
         !_navigatedToChannels &&
         _connector.activeTransport == MeshCoreTransportType.tcp &&
         _connector.state != MeshCoreConnectionState.disconnected) {
@@ -307,7 +311,16 @@ class _TcpScreenState extends State<TcpScreen> {
 
     _startedConnect = true;
     try {
-      await _connector.connectTcp(host: host, port: parsedPort);
+      if (widget.backupRole) {
+        final connected = await context
+            .read<BackupCompanionService>()
+            .connectTcpEndpoint(host, parsedPort);
+        if (!connected && mounted) {
+          _showError(context.l10n.backupCompanion_connectFailed);
+        }
+      } else {
+        await _connector.connectTcp(host: host, port: parsedPort);
+      }
     } catch (error) {
       if (!mounted) return;
       _showError(_friendlyErrorMessage(error));

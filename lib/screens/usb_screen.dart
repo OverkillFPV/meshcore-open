@@ -9,6 +9,7 @@ import '../l10n/l10n.dart';
 import '../utils/app_logger.dart';
 import '../utils/platform_info.dart';
 import '../utils/usb_port_labels.dart';
+import '../services/backup_companion_service.dart';
 import '../widgets/device_tile.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/mesh_ui.dart';
@@ -16,7 +17,9 @@ import '../helpers/snack_bar_builder.dart';
 import '../utils/main_navigation.dart';
 
 class UsbScreen extends StatefulWidget {
-  const UsbScreen({super.key});
+  const UsbScreen({super.key, this.backupRole = false});
+
+  final bool backupRole;
 
   @override
   State<UsbScreen> createState() => _UsbScreenState();
@@ -101,7 +104,8 @@ class _UsbScreenState extends State<UsbScreen> with WidgetsBindingObserver {
     _hotPlugTimer?.cancel();
     _hotPlugTimer = null;
     _connector.removeListener(_connectionListener);
-    if (!_navigatedToChannels &&
+    if (!widget.backupRole &&
+        !_navigatedToChannels &&
         _connector.activeTransport == MeshCoreTransportType.usb &&
         _connector.state != MeshCoreConnectionState.disconnected) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -314,7 +318,16 @@ class _UsbScreenState extends State<UsbScreen> with WidgetsBindingObserver {
 
     setState(() => _connectingPort = port);
     try {
-      await _connector.connectUsb(portName: rawPortName);
+      if (widget.backupRole) {
+        final connected = await context
+            .read<BackupCompanionService>()
+            .connectUsbPort(rawPortName);
+        if (!connected && mounted) {
+          _showError(context.l10n.backupCompanion_connectFailed);
+        }
+      } else {
+        await _connector.connectUsb(portName: rawPortName);
+      }
     } catch (error, stackTrace) {
       appLogger.error(
         'Connect failed for $rawPortName: $error\n$stackTrace',

@@ -19440,6 +19440,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not open the installer'**
   String get update_installFailed;
+
+  /// No description provided for @backupCompanion_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup companion'**
+  String get backupCompanion_title;
+
+  /// No description provided for @backupCompanion_sendAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'Sends before routing via backup'**
+  String get backupCompanion_sendAfter;
+
+  /// No description provided for @backupCompanion_connected.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup companion connected'**
+  String get backupCompanion_connected;
+
+  /// No description provided for @backupCompanion_disconnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup companion not connected'**
+  String get backupCompanion_disconnected;
+
+  /// No description provided for @backupCompanion_disconnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect backup companion'**
+  String get backupCompanion_disconnect;
+
+  /// No description provided for @backupCompanion_via.
+  ///
+  /// In en, this message translates to:
+  /// **'via backup'**
+  String get backupCompanion_via;
+
+  /// No description provided for @backupCompanion_tick.
+  ///
+  /// In en, this message translates to:
+  /// **'Reached the wider mesh via backup'**
+  String get backupCompanion_tick;
+
+  /// No description provided for @backupCompanion_reconnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconnect backup companion ({transport})'**
+  String backupCompanion_reconnect(String transport);
+
+  /// No description provided for @backupCompanion_transportBluetooth.
+  ///
+  /// In en, this message translates to:
+  /// **'Bluetooth'**
+  String get backupCompanion_transportBluetooth;
+
+  /// No description provided for @backupCompanion_transportUsb.
+  ///
+  /// In en, this message translates to:
+  /// **'USB'**
+  String get backupCompanion_transportUsb;
+
+  /// No description provided for @backupCompanion_transportTcp.
+  ///
+  /// In en, this message translates to:
+  /// **'TCP'**
+  String get backupCompanion_transportTcp;
+
+  /// No description provided for @backupCompanion_manage.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup companion'**
+  String get backupCompanion_manage;
+
+  /// No description provided for @backupCompanion_connectFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not reach the backup companion'**
+  String get backupCompanion_connectFailed;
+
+  /// No description provided for @backupCompanion_connectUsb.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect via USB'**
+  String get backupCompanion_connectUsb;
+
+  /// No description provided for @backupCompanion_connectTcp.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect via TCP'**
+  String get backupCompanion_connectTcp;
+
+  /// No description provided for @backupCompanion_threshold.
+  ///
+  /// In en, this message translates to:
+  /// **'Send via backup after'**
+  String get backupCompanion_threshold;
 }
 
 class _AppLocalizationsDelegate

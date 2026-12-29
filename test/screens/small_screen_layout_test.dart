@@ -78,6 +78,7 @@ import 'package:meshcore_open/screens/usb_screen.dart';
 import 'package:meshcore_open/services/app_debug_log_service.dart';
 import 'package:meshcore_open/services/app_settings_service.dart';
 import 'package:meshcore_open/services/backup_service.dart';
+import 'package:meshcore_open/services/backup_companion_service.dart';
 import 'package:meshcore_open/services/ble_debug_log_service.dart';
 import 'package:meshcore_open/services/chat_text_scale_service.dart';
 import 'package:meshcore_open/services/image_codec_service.dart';
@@ -119,6 +120,12 @@ Future<_Env> _connect(WidgetTester tester) async {
   final filter = MessageFilterService(
     trainer: MessageFilterService.trainInline,
   );
+  final backupConnector = MeshCoreConnector()..backupRole = true;
+  final backupService = BackupCompanionService(
+    primaryConnector: connector,
+    backupConnector: backupConnector,
+    appSettingsService: settings,
+  );
   final chess = ChessService(
     link: ConnectorChessLink(connector, settings: settings),
     startHousekeeping: false,
@@ -146,6 +153,7 @@ Future<_Env> _connect(WidgetTester tester) async {
       value: NetworkMapUploadService(connector: connector, settings: settings),
     ),
     ChangeNotifierProvider.value(value: filter),
+    ChangeNotifierProvider.value(value: backupService),
   ]);
   await tester.runAsync(() async {
     await settings.loadSettings();

@@ -21,6 +21,10 @@ class MessageStatusIcon extends StatefulWidget {
   /// Set when resending gave up before the message was heard through the
   /// required number of repeaters.
   final ({int hops, int required})? hopShortfall;
+
+  /// The message reached the wider mesh through the backup companion rather
+  /// than through this radio's own routes.
+  final bool viaBackup;
   final double size;
 
   /// Base tint for the sent/sending state. On a colored (outgoing) bubble a
@@ -37,6 +41,7 @@ class MessageStatusIcon extends StatefulWidget {
     this.repeatCount = 0,
     this.resendProgress,
     this.hopShortfall,
+    this.viaBackup = false,
     this.size = 16,
     this.onColor,
   });
@@ -149,10 +154,21 @@ class _MessageStatusIconState extends State<MessageStatusIcon>
         ],
       );
     } else if (widget.isChannel) {
-      label = l10n.messageStatus_sentChannel;
-      icon = Icon(Icons.done, size: size, color: baseColor);
+      label = widget.viaBackup
+          ? l10n.backupCompanion_tick
+          : l10n.messageStatus_sentChannel;
+      icon = widget.viaBackup
+          ? SvgPicture.asset(
+              'assets/icons/done_all.svg',
+              width: size,
+              height: size,
+              colorFilter: ColorFilter.mode(confirmedColor, BlendMode.srcIn),
+            )
+          : Icon(Icons.done, size: size, color: baseColor);
     } else if (widget.isAcked) {
-      label = l10n.messageStatus_delivered;
+      label = widget.viaBackup
+          ? l10n.backupCompanion_tick
+          : l10n.messageStatus_delivered;
       icon = SvgPicture.asset(
         'assets/icons/done_all.svg',
         width: size,
@@ -160,8 +176,17 @@ class _MessageStatusIconState extends State<MessageStatusIcon>
         colorFilter: ColorFilter.mode(confirmedColor, BlendMode.srcIn),
       );
     } else {
-      label = l10n.messageStatus_sentDirect;
-      icon = Icon(Icons.done, size: size, color: baseColor);
+      label = widget.viaBackup
+          ? l10n.backupCompanion_tick
+          : l10n.messageStatus_sentDirect;
+      icon = widget.viaBackup
+          ? SvgPicture.asset(
+              'assets/icons/done_all.svg',
+              width: size,
+              height: size,
+              colorFilter: ColorFilter.mode(confirmedColor, BlendMode.srcIn),
+            )
+          : Icon(Icons.done, size: size, color: baseColor);
     }
 
     return Tooltip(

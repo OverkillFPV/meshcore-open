@@ -16,6 +16,7 @@ import 'package:meshcore_open/screens/radio_settings_screen.dart';
 import 'package:meshcore_open/screens/settings_screen.dart';
 import 'package:meshcore_open/services/app_debug_log_service.dart';
 import 'package:meshcore_open/services/app_settings_service.dart';
+import 'package:meshcore_open/services/backup_companion_service.dart';
 import 'package:meshcore_open/services/ble_debug_log_service.dart';
 import 'package:meshcore_open/services/chat_text_scale_service.dart';
 import 'package:meshcore_open/services/map_tile_cache_service.dart';
@@ -41,6 +42,7 @@ class _Harness {
   final TranslationService translation;
   final NetworkMapUploadService uploads;
   final MessageFilterService filter;
+  final BackupCompanionService backup;
   final _storage = StorageService();
 
   _Harness._(
@@ -49,6 +51,7 @@ class _Harness {
     this.translation,
     this.uploads,
     this.filter,
+    this.backup,
   );
 
   // One simulated radio for all connected tests, left connected: its link
@@ -98,12 +101,19 @@ class _Harness {
       connector: connector,
       settings: settings,
     );
+    final backupConnector = MeshCoreConnector()..backupRole = true;
+    final backup = BackupCompanionService(
+      primaryConnector: connector,
+      backupConnector: backupConnector,
+      appSettingsService: settings,
+    );
     final harness = _Harness._(
       connector,
       settings,
       translation,
       uploads,
       filter,
+      backup,
     );
     if (connect) _connected = harness;
     return harness;
@@ -116,6 +126,7 @@ class _Harness {
       ChangeNotifierProvider.value(value: translation),
       ChangeNotifierProvider.value(value: uploads),
       ChangeNotifierProvider.value(value: filter),
+      ChangeNotifierProvider.value(value: backup),
       ChangeNotifierProvider(create: (_) => ChatTextScaleService()),
       ChangeNotifierProvider(create: (_) => PathHistoryService(_storage)),
       ChangeNotifierProvider(create: (_) => BleDebugLogService()),

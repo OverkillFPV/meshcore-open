@@ -11,6 +11,7 @@ import 'package:meshcore_open/connector/meshcore_connector.dart';
 import 'package:meshcore_open/l10n/app_localizations.dart';
 import 'package:meshcore_open/screens/app_settings_screen.dart';
 import 'package:meshcore_open/services/app_settings_service.dart';
+import 'package:meshcore_open/services/backup_companion_service.dart';
 import 'package:meshcore_open/services/chat_text_scale_service.dart';
 import 'package:meshcore_open/services/network_map/network_map_upload_service.dart';
 import 'package:meshcore_open/services/notification_service.dart';
@@ -57,6 +58,15 @@ Future<void> _pumpAppSettingsScreen(
   addTearDown(translation.dispose);
   addTearDown(uploads.dispose);
 
+  final backupConnector = MeshCoreConnector()..backupRole = true;
+  final backupService = BackupCompanionService(
+    primaryConnector: connector,
+    backupConnector: backupConnector,
+    appSettingsService: settings,
+  );
+  addTearDown(backupService.dispose);
+  addTearDown(backupConnector.dispose);
+
   await tester.pumpWidget(
     MultiProvider(
       providers: [
@@ -65,6 +75,7 @@ Future<void> _pumpAppSettingsScreen(
         ChangeNotifierProvider.value(value: translation),
         ChangeNotifierProvider.value(value: uploads),
         ChangeNotifierProvider(create: (_) => ChatTextScaleService()),
+        ChangeNotifierProvider.value(value: backupService),
       ],
       child: MaterialApp(
         theme: MeshTheme.light(),
@@ -480,6 +491,15 @@ void main() {
       addTearDown(translation.dispose);
       addTearDown(uploads.dispose);
 
+      final backupConnector = MeshCoreConnector()..backupRole = true;
+      final backupService = BackupCompanionService(
+        primaryConnector: connector,
+        backupConnector: backupConnector,
+        appSettingsService: settings,
+      );
+      addTearDown(backupService.dispose);
+      addTearDown(backupConnector.dispose);
+
       await tester.pumpWidget(
         MultiProvider(
           providers: [
@@ -488,6 +508,7 @@ void main() {
             ChangeNotifierProvider.value(value: translation),
             ChangeNotifierProvider.value(value: uploads),
             ChangeNotifierProvider(create: (_) => ChatTextScaleService()),
+            ChangeNotifierProvider.value(value: backupService),
           ],
           child: MaterialApp(
             theme: MeshTheme.light(),

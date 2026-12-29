@@ -369,6 +369,14 @@ class _ChannelMessagePathScreenState extends State<ChannelMessagePathScreen> {
             _formatTime(context, widget.message.displayTime),
             scheme: scheme,
           ),
+          if (widget.message.viaBackupDelivery || widget.message.heardViaBackup)
+            Row(
+              children: [
+                Icon(Icons.cloud, size: 16, color: scheme.onSurfaceVariant),
+                const SizedBox(width: 8),
+                Expanded(child: Text(l10n.backupCompanion_tick)),
+              ],
+            ),
           if (widget.message.packetHash != null)
             _buildDetailRow(
               context,

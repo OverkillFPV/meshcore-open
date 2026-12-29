@@ -668,6 +668,16 @@ class AppSettingsService extends ChangeNotifier {
     await updateSettings(_settings.copyWith(tcpConnectionHistory: updated));
   }
 
+  Future<void> setBackupCompanionEnabled(bool value) async {
+    await updateSettings(_settings.copyWith(backupCompanionEnabled: value));
+  }
+
+  Future<void> setBackupCompanionSendAfterSends(int value) async {
+    await updateSettings(
+      _settings.copyWith(backupCompanionSendAfterSends: value.clamp(1, 10)),
+    );
+  }
+
   Future<void> setJumpToOldestUnread(bool value) async {
     await updateSettings(_settings.copyWith(jumpToOldestUnread: value));
   }
