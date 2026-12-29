@@ -12003,6 +12003,9 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get backupCompanion_threshold => 'Send via backup after';
+
+  @override
+  String get appSettings_batteryLipoCurve => 'LiPo (discharge curve)';
 }
 
 /// The translations for Portuguese, as used in Portugal (`pt_PT`).

@@ -11526,4 +11526,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get backupCompanion_threshold => 'Send via backup after';
+
+  @override
+  String get appSettings_batteryLipoCurve => 'LiPo (discharge curve)';
 }

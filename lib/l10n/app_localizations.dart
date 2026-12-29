@@ -19536,6 +19536,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Send via backup after'**
   String get backupCompanion_threshold;
+
+  /// No description provided for @appSettings_batteryLipoCurve.
+  ///
+  /// In en, this message translates to:
+  /// **'LiPo (discharge curve)'**
+  String get appSettings_batteryLipoCurve;
 }
 
 class _AppLocalizationsDelegate
