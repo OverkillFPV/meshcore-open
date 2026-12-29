@@ -8,7 +8,8 @@ enum LoRaBandwidth {
   bw62_5(62500, '62.5 kHz'),
   bw125(125000, '125 kHz'),
   bw250(250000, '250 kHz'),
-  bw500(500000, '500 kHz');
+  bw500(500000, '500 kHz'),
+  bw406_25(406250, '406.25 kHz');
 
   final int hz;
   final String label;
@@ -61,6 +62,16 @@ class RadioSettings {
 
   // Regional preset configurations
   static final List<(String, RadioSettings)> presets = [
+    (
+      '2.4 GHz',
+      RadioSettings(
+        frequencyMHz: 2483.000,
+        bandwidth: LoRaBandwidth.bw406_25,
+        spreadingFactor: LoRaSpreadingFactor.sf11,
+        codingRate: LoRaCodingRate.cr4_5,
+        txPowerDbm: 20,
+      ),
+    ),
     (
       'Australia',
       RadioSettings(
