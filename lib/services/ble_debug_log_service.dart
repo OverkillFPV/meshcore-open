@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 import '../connector/meshcore_protocol.dart';
 import '../models/rx_log_entry.dart';
+import '../review_mode/review_radio.dart';
 import 'storage_service.dart';
 
 class BleDebugLogEntry {
@@ -44,9 +45,6 @@ class BleDebugLogService extends ChangeNotifier {
   List<BleDebugLogEntry> get entries => List.unmodifiable(_entries);
   List<RxLogEntry> get rawLogRxEntries => List.unmodifiable(_rawLogRxEntries);
 
-  /// The RX log in its saved form, oldest first.
-  List<RxLogEntry> get persistedEntries => List.unmodifiable(_rawLogRxEntries);
-
   /// Restores the saved RX log for the storage's current scope.
   Future<void> loadPersisted() async {
     final storage = _storage;
@@ -64,6 +62,11 @@ class BleDebugLogService extends ChangeNotifier {
 
   @override
   void dispose() {
+    // Don't drop a save that was already scheduled; let it land.
+    final storage = _storage;
+    if (_persistTimer != null && storage != null) {
+      unawaited(storage.saveRxLog(_rawLogRxEntries));
+    }
     _persistTimer?.cancel();
     super.dispose();
   }
@@ -116,12 +119,14 @@ class BleDebugLogService extends ChangeNotifier {
   void _schedulePersist() {
     final storage = _storage;
     if (storage == null) return;
+    // Review-mode scope: simulated logins leave nothing behind.
+    if (storage.publicKeyHexScope == ReviewRadio.storagePrefix) return;
     _persistTimer?.cancel();
     // Packet bursts share one save; the tail of a burst is written once it
     // settles.
     _persistTimer = Timer(
       const Duration(seconds: 2),
-      () => unawaited(storage.saveRxLog(persistedEntries)),
+      () => unawaited(storage.saveRxLog(_rawLogRxEntries)),
     );
   }
 

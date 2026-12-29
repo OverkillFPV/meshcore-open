@@ -221,6 +221,8 @@ void main() async {
     receivedImageStore: receivedImageStore,
     messageFilterService: messageFilterService,
     storageService: storage,
+    // The RX log reloads whenever the storage scope is bound to a radio.
+    onStorageScopeBound: () => unawaited(bleDebugLogService.loadPersisted()),
     // ImageStreamReassembler.addChunk already forwards every outcome to the
     // store together with the channel index (which ImageChunkOutcome itself
     // does not carry), so onImageChunk would be a second, channel-blind path.
@@ -252,7 +254,8 @@ void main() async {
   // Web only: makes room under the browser's storage limit before any chat
   // loads.
   await HistoryArchive.trimOldest(HistoryStore.instance);
-  // Restore the saved RX log before the first screen reads it.
+  // Restore the saved RX log before the first screen reads it; the connector
+  // reloads it whenever the storage scope is bound to a radio.
   await bleDebugLogService.loadPersisted();
   await connector.restoreLastRadio();
 

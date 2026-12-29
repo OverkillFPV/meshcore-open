@@ -118,7 +118,7 @@ void main() {
       final service = BleDebugLogService(storage);
       service.logFrame(logRxFrame(), outgoing: false);
       await Future<void>.delayed(const Duration(seconds: 3));
-      expect(service.persistedEntries, hasLength(1));
+      expect(service.rawLogRxEntries, hasLength(1));
 
       final reloaded = await StorageService().loadRxLog();
       expect(reloaded, hasLength(1));
@@ -134,7 +134,7 @@ void main() {
       final service = BleDebugLogService(storage);
       service.logFrame(logRxFrame(), outgoing: false);
       await Future<void>.delayed(const Duration(seconds: 3));
-      expect(service.persistedEntries, hasLength(1));
+      expect(service.rawLogRxEntries, hasLength(1));
 
       await service.clear();
 

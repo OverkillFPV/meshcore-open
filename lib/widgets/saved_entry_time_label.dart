@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../theme/mesh_theme.dart';
 
-/// Muted monospace clock label for a saved log line, shared by the RX log and
-/// the repeater CLI history.
+/// Muted monospace clock label for a saved log line, as shown in the repeater
+/// CLI history.
 class SavedEntryTimeLabel extends StatelessWidget {
   final DateTime timestamp;
 

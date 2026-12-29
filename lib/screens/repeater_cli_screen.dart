@@ -8,6 +8,7 @@ import '../models/cli_history_entry.dart';
 import '../models/contact.dart';
 import '../connector/meshcore_connector.dart';
 import '../connector/meshcore_protocol.dart';
+import '../review_mode/review_radio.dart';
 import '../services/repeater_command_service.dart';
 import '../services/storage_service.dart';
 import '../theme/mesh_theme.dart';
@@ -40,6 +41,8 @@ class _RepeaterCliScreenState extends State<RepeaterCliScreen> {
   final ScrollController _scrollController = ScrollController();
   final List<CliHistoryEntry> _commandHistory = [];
   StorageService? _storage;
+  bool _loaded = false;
+  Timer? _persistTimer;
   int _historyIndex = -1;
   StreamSubscription<Uint8List>? _frameSubscription;
   RepeaterCommandService? _commandService;
@@ -65,11 +68,13 @@ class _RepeaterCliScreenState extends State<RepeaterCliScreen> {
     _commandService = RepeaterCommandService(connector);
     _storage = Provider.of<StorageService>(context, listen: false);
     _setupMessageListener();
+    _loaded = _storage == null;
     unawaited(_loadPersisted());
   }
 
   @override
   void dispose() {
+    _persistTimer?.cancel();
     _frameSubscription?.cancel();
     _commandService?.dispose();
     _commandController.dispose();
@@ -127,6 +132,7 @@ class _RepeaterCliScreenState extends State<RepeaterCliScreen> {
     final storage = _storage;
     if (storage == null) return;
     final saved = await storage.loadCliHistory(widget.repeater.publicKeyHex);
+    _loaded = true;
     if (!mounted || saved.isEmpty) return;
     setState(() {
       _commandHistory
@@ -135,7 +141,11 @@ class _RepeaterCliScreenState extends State<RepeaterCliScreen> {
     });
   }
 
-  void _addHistoryEntry({required bool command, required String text}) {
+  void _addHistoryEntry({
+    required bool command,
+    required String text,
+    bool debounce = false,
+  }) {
     setState(() {
       _commandHistory.add(
         CliHistoryEntry(
@@ -145,12 +155,31 @@ class _RepeaterCliScreenState extends State<RepeaterCliScreen> {
         ),
       );
     });
+    if (debounce) {
+      _debouncePersist();
+      return;
+    }
     unawaited(_persistHistory());
+  }
+
+  void _debouncePersist() {
+    final storage = _storage;
+    if (storage == null) return;
+    _persistTimer?.cancel();
+    // Region-load lines arrive in bursts (pasted files); one save covers them.
+    _persistTimer = Timer(
+      const Duration(milliseconds: 750),
+      () => unawaited(_persistHistory()),
+    );
   }
 
   Future<void> _persistHistory() async {
     final storage = _storage;
-    if (storage == null) return;
+    // Until the first load lands, a save would rewrite the key with only what
+    // this screen holds and drop everything already saved.
+    if (storage == null || !_loaded) return;
+    // Review-mode scope: simulated logins leave nothing behind.
+    if (storage.publicKeyHexScope == ReviewRadio.storagePrefix) return;
     await storage.saveCliHistory(widget.repeater.publicKeyHex, _commandHistory);
   }
 
@@ -235,6 +264,7 @@ class _RepeaterCliScreenState extends State<RepeaterCliScreen> {
     _addHistoryEntry(
       command: true,
       text: isTerminator ? context.l10n.repeater_cliRegionLoadEnd : line,
+      debounce: true,
     );
     _commandController.clear();
     _historyIndex = -1;
@@ -262,7 +292,7 @@ class _RepeaterCliScreenState extends State<RepeaterCliScreen> {
     if (!mounted) return;
     if (ended) setState(() => _regionLoadActive = false);
     if (response != null) {
-      _addHistoryEntry(command: false, text: response);
+      _addHistoryEntry(command: false, text: response, debounce: true);
     }
     _scrollToBottom();
   }
@@ -322,9 +352,16 @@ class _RepeaterCliScreenState extends State<RepeaterCliScreen> {
       _historyIndex = -1;
     });
     final storage = _storage;
-    if (storage != null) {
-      await storage.clearCliHistory(widget.repeater.publicKeyHex);
+    if (storage == null) return;
+    if (_persistTimer != null) {
+      _persistTimer!.cancel();
+      _persistTimer = null;
+      // The flush covers the whole cleared list.
+      await storage.saveCliHistory(widget.repeater.publicKeyHex, []);
+      return;
     }
+    if (storage.publicKeyHexScope == ReviewRadio.storagePrefix) return;
+    await storage.clearCliHistory(widget.repeater.publicKeyHex);
   }
 
   Future<void> _confirmClearHistory() async {

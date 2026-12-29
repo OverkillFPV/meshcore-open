@@ -47,6 +47,10 @@ class StorageService {
   set setPublicKeyHex(String value) =>
       _publicKeyHex = value.length > 10 ? value.substring(0, 10) : '';
 
+  /// The radio scope keys are currently written under; empty until a radio is
+  /// bound.
+  String get publicKeyHexScope => _publicKeyHex;
+
   String _pathHistoryKey(String contactPubKeyHex) => _publicKeyHex.isEmpty
       ? '$_pathHistoryPrefix$contactPubKeyHex'
       : '$_pathHistoryPrefix${_publicKeyHex}_$contactPubKeyHex';

@@ -632,6 +632,7 @@ class MeshCoreConnector extends ChangeNotifier {
   PathHistoryService? _pathHistoryService;
   PacketPathService? _packetPathService;
   StorageService? _storageService;
+  VoidCallback? _onStorageScopeBound;
   AppSettingsService? _appSettingsService;
 
   /// Paths proven by a successful login. They stay fixed for the radio link
@@ -2752,6 +2753,7 @@ class MeshCoreConnector extends ChangeNotifier {
     ReceivedImageStore? receivedImageStore,
     MessageFilterService? messageFilterService,
     StorageService? storageService,
+    VoidCallback? onStorageScopeBound,
     void Function(ImageChunkOutcome outcome)? onImageChunk,
     void Function(int senderPrefix)? onImageSenderPrefix,
     bool Function(McoimgIncomingChannelData data)? onMcoimgChannelData,
@@ -2761,6 +2763,7 @@ class MeshCoreConnector extends ChangeNotifier {
     _pathHistoryService = pathHistoryService;
     _packetPathService = packetPathService;
     _storageService = storageService;
+    _onStorageScopeBound = onStorageScopeBound;
     _appSettingsService = appSettingsService;
     _lastShowLinkImagesByDefault = _showLinkImagesByDefault;
     appSettingsService?.addListener(_onAppSettingsChanged);
@@ -11785,6 +11788,7 @@ class MeshCoreConnector extends ChangeNotifier {
     _pathHistoryService?.setDevicePublicKey(keyHex);
     _packetPathService?.setDevicePublicKey(keyHex);
     _storageService?.setPublicKeyHex = keyHex;
+    _onStorageScopeBound?.call();
   }
 
   /// Records the connected radio so its data can be shown offline later.
