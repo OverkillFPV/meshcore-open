@@ -392,6 +392,17 @@ List<SettingsSearchEntry> settingsSearchEntries(BuildContext context) {
         l10n.settings_clientRepeatSwitch,
         description: l10n.settings_clientRepeatDescription,
       ),
+    radio(
+      Icons.settings_backup_restore,
+      l10n.backupCompanion_enableTitle,
+      keywords: l10n.settingsSearch_wordsBackupCompanion,
+    ),
+    radio(
+      Icons.settings_backup_restore,
+      l10n.backupCompanion_manage,
+      keywords: l10n.settingsSearch_wordsBackupCompanion,
+      shownBy: l10n.backupCompanion_enableTitle,
+    ),
 
     // Location.
     location(Icons.location_on_outlined, l10n.settings_latitude),

@@ -217,6 +217,8 @@ void main() {
               entry.title,
               if (entry.shownBy == _l10n.settings_advertLocation)
                 entry.shownBy!,
+              if (entry.shownBy == _l10n.backupCompanion_enableTitle)
+                entry.shownBy!,
             ],
             child: entry.page!(),
           ),
@@ -237,7 +239,11 @@ void main() {
         }
         expect(
           _titleOf(row),
-          anyOf(entry.title, _l10n.settings_advertLocation),
+          anyOf(
+            entry.title,
+            _l10n.settings_advertLocation,
+            _l10n.backupCompanion_enableTitle,
+          ),
         );
       }
     }

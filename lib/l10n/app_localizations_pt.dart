@@ -10993,6 +10993,10 @@ class AppLocalizationsPt extends AppLocalizations {
       'LoRa, frequência, alcance, predefinição, preset';
 
   @override
+  String get settingsSearch_wordsBackupCompanion =>
+      'internet, second connection, failover, second radio';
+
+  @override
   String get settingsSearch_wordsTxPower =>
       'força do sinal, transmissão, alcance, sinal fraco, antena';
 
@@ -11955,6 +11959,13 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get backupCompanion_title => 'Backup companion';
+
+  @override
+  String get backupCompanion_enableTitle => 'Backup internet companion';
+
+  @override
+  String get backupCompanion_enableSubtitle =>
+      'Keep a second connection to the wider mesh and send through it after the threshold.';
 
   @override
   String get backupCompanion_sendAfter => 'Sends before routing via backup';

@@ -10568,6 +10568,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get settingsSearch_wordsRadio => 'LoRa, 주파수, 통신 거리, 프리셋, 전파';
 
   @override
+  String get settingsSearch_wordsBackupCompanion =>
+      'internet, second connection, failover, second radio';
+
+  @override
   String get settingsSearch_wordsTxPower => '송신 출력, 신호 세기, 통신 거리, 전파 세기';
 
   @override
@@ -11488,6 +11492,13 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get backupCompanion_title => 'Backup companion';
+
+  @override
+  String get backupCompanion_enableTitle => 'Backup internet companion';
+
+  @override
+  String get backupCompanion_enableSubtitle =>
+      'Keep a second connection to the wider mesh and send through it after the threshold.';
 
   @override
   String get backupCompanion_sendAfter => 'Sends before routing via backup';

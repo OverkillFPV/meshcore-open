@@ -10,9 +10,13 @@ import '../helpers/snack_bar_builder.dart';
 import '../l10n/l10n.dart';
 import '../models/radio_settings.dart';
 import '../services/app_debug_log_service.dart';
+import '../services/app_settings_service.dart';
 import '../theme/mesh_theme.dart';
 import '../theme/theme_icons.dart';
+import '../widgets/connect_sheet.dart';
+import '../widgets/mesh_nav_tile.dart';
 import '../widgets/mesh_ui.dart';
+import '../widgets/settings_reveal.dart';
 import '../widgets/unsaved_changes_guard.dart';
 
 /// Convert device coding-rate value (1-4 on some firmware, 5-8 on others)
@@ -674,6 +678,7 @@ class _RadioSettingsScreenState extends State<RadioSettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final settingsService = context.watch<AppSettingsService>();
     return SaveToRadioPage(
       title: l10n.settings_radioSettings,
       hasChanges: _hasChanges,
@@ -730,6 +735,37 @@ class _RadioSettingsScreenState extends State<RadioSettingsScreen> {
             ),
           ),
         ],
+        SectionHeader(l10n.backupCompanion_title),
+        MeshCard(
+          padding: EdgeInsets.zero,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SwitchListTile(
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 4,
+                ),
+                secondary: const Icon(Icons.settings_backup_restore, size: 24),
+                title: Text(l10n.backupCompanion_enableTitle),
+                subtitle: Text(l10n.backupCompanion_enableSubtitle),
+                value: settingsService.settings.backupCompanionEnabled,
+                onChanged: (value) =>
+                    unawaited(settingsService.setBackupCompanionEnabled(value)),
+              ),
+              SettingsReveal(
+                visible: settingsService.settings.backupCompanionEnabled,
+                children: [
+                  MeshNavTile(
+                    icon: Icons.settings_backup_restore,
+                    title: l10n.backupCompanion_manage,
+                    onTap: () => unawaited(showBackupCompanionSheet(context)),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
         MeshCard(
           child: Text(
             l10n.settings_radioMatchWarning,

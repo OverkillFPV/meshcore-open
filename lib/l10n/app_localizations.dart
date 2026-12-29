@@ -18217,6 +18217,12 @@ abstract class AppLocalizations {
   /// **'LoRa, preset, range'**
   String get settingsSearch_wordsRadio;
 
+  /// No description provided for @settingsSearch_wordsBackupCompanion.
+  ///
+  /// In en, this message translates to:
+  /// **'internet, second connection, failover, second radio'**
+  String get settingsSearch_wordsBackupCompanion;
+
   /// Hidden search words for Settings search, comma-separated, never shown. Everyday words people might type for the setting TX Power; add natural synonyms in your language rather than translating word for word.
   ///
   /// In en, this message translates to:
@@ -19446,6 +19452,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Backup companion'**
   String get backupCompanion_title;
+
+  /// No description provided for @backupCompanion_enableTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup internet companion'**
+  String get backupCompanion_enableTitle;
+
+  /// No description provided for @backupCompanion_enableSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep a second connection to the wider mesh and send through it after the threshold.'**
+  String get backupCompanion_enableSubtitle;
 
   /// No description provided for @backupCompanion_sendAfter.
   ///
