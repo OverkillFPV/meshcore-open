@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:meshcore_open/screens/path_trace_map.dart';
 import 'package:meshcore_open/screens/manual_path_trace_screen.dart';
+import 'package:meshcore_open/screens/trace_reliability_screen.dart';
 import 'package:meshcore_open/services/notification_service.dart';
 import 'package:meshcore_open/utils/app_logger.dart';
 import 'package:meshcore_open/utils/platform_info.dart';
@@ -440,6 +441,14 @@ class _ContactsScreenState extends State<ContactsScreen> {
                     label: menuContext.l10n.manualTrace_menuItem,
                   ),
                   onTap: () => ManualPathTraceScreen.open(context),
+                ),
+                PopupMenuItem(
+                  enabled: !readOnly,
+                  child: MeshMenuItemRow(
+                    icon: Icons.network_check_outlined,
+                    label: menuContext.l10n.traceReliability_menuItem,
+                  ),
+                  onTap: () => TraceReliabilityScreen.open(context),
                 ),
                 ...mainOverflowTrailingItems(context, menuContext),
               ],

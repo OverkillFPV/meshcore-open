@@ -16,6 +16,7 @@ import '../widgets/app_bar.dart';
 import '../widgets/mesh_ui.dart';
 import '../widgets/path_editor_sheet.dart';
 import 'path_trace_map.dart';
+import 'trace_reliability_screen.dart';
 
 class ManualPathTraceScreen extends StatefulWidget {
   /// Optional prefill; when null the last entry of this session is restored.
@@ -170,6 +171,16 @@ class _ManualPathTraceScreenState extends State<ManualPathTraceScreen> {
       appBar: AppBar(
         title: AppBarTitle(l10n.contacts_pathTrace),
         centerTitle: true,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.network_check_outlined),
+            onPressed: () => TraceReliabilityScreen.open(
+              context,
+              initialText: _controller.text,
+            ),
+            tooltip: l10n.traceReliability_menuItem,
+          ),
+        ],
       ),
       body: SafeArea(
         child: ListView(

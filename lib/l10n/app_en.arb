@@ -1955,6 +1955,65 @@
       }
     }
   },
+  "traceReliability_menuItem": "Trace reliability",
+  "traceReliability_inputLabel": "Repeater hashes",
+  "traceReliability_helper": "Example: {example}. Separate with commas or spaces.",
+  "@traceReliability_helper": {
+    "placeholders": {
+      "example": {
+        "type": "String"
+      }
+    }
+  },
+  "traceReliability_attemptsLabel": "Attempts",
+  "traceReliability_attemptsHelper": "Default 10",
+  "traceReliability_delayLabel": "Per-attempt delay",
+  "traceReliability_delayHelper": "Normal command delay plus 50%",
+  "traceReliability_run": "Run reliability test",
+  "traceReliability_stop": "Stop",
+  "traceReliability_running": "Running {current} of {total}…",
+  "@traceReliability_running": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "traceReliability_summaryTitle": "Summary",
+  "traceReliability_successRate": "Success",
+  "traceReliability_averageLatency": "Average latency",
+  "traceReliability_minLatency": "Minimum",
+  "traceReliability_maxLatency": "Maximum",
+  "traceReliability_resultsTitle": "Per-trace results",
+  "traceReliability_colAttempt": "#",
+  "traceReliability_colLatency": "Latency",
+  "traceReliability_colResult": "Result",
+  "traceReliability_resultSuccess": "OK",
+  "traceReliability_resultTimeout": "No reply",
+  "traceReliability_latencyMs": "{ms} ms",
+  "@traceReliability_latencyMs": {
+    "placeholders": {
+      "ms": {
+        "type": "int"
+      }
+    }
+  },
+  "traceReliability_countOf": "{success} of {total}",
+  "@traceReliability_countOf": {
+    "placeholders": {
+      "success": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "traceReliability_noLatencyData": "No replies yet",
+  "traceReliability_notConnected": "Connect to a radio to run a test",
   "mapCache_title": "Offline Map Cache",
   "mapCache_selectAreaFirst": "Select an area to cache first",
   "mapCache_noTilesToDownload": "No tiles to download for this area",
