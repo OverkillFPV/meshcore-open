@@ -6307,6 +6307,156 @@ abstract class AppLocalizations {
   /// **'Too many hops to trace in one request. Remove some hops or choose As entered.'**
   String get manualTrace_errorTraceTooLong;
 
+  /// No description provided for @traceReliability_menuItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Trace reliability'**
+  String get traceReliability_menuItem;
+
+  /// No description provided for @traceReliability_inputLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeater hashes'**
+  String get traceReliability_inputLabel;
+
+  /// No description provided for @traceReliability_helper.
+  ///
+  /// In en, this message translates to:
+  /// **'Example: {example}. Separate with commas or spaces.'**
+  String traceReliability_helper(String example);
+
+  /// No description provided for @traceReliability_attemptsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Attempts'**
+  String get traceReliability_attemptsLabel;
+
+  /// No description provided for @traceReliability_attemptsHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Default 10'**
+  String get traceReliability_attemptsHelper;
+
+  /// No description provided for @traceReliability_delayLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Per-attempt delay'**
+  String get traceReliability_delayLabel;
+
+  /// No description provided for @traceReliability_delayHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Normal command delay plus 50%'**
+  String get traceReliability_delayHelper;
+
+  /// No description provided for @traceReliability_run.
+  ///
+  /// In en, this message translates to:
+  /// **'Run reliability test'**
+  String get traceReliability_run;
+
+  /// No description provided for @traceReliability_stop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get traceReliability_stop;
+
+  /// No description provided for @traceReliability_running.
+  ///
+  /// In en, this message translates to:
+  /// **'Running {current} of {total}…'**
+  String traceReliability_running(int current, int total);
+
+  /// No description provided for @traceReliability_summaryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Summary'**
+  String get traceReliability_summaryTitle;
+
+  /// No description provided for @traceReliability_successRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Success'**
+  String get traceReliability_successRate;
+
+  /// No description provided for @traceReliability_averageLatency.
+  ///
+  /// In en, this message translates to:
+  /// **'Average latency'**
+  String get traceReliability_averageLatency;
+
+  /// No description provided for @traceReliability_minLatency.
+  ///
+  /// In en, this message translates to:
+  /// **'Minimum'**
+  String get traceReliability_minLatency;
+
+  /// No description provided for @traceReliability_maxLatency.
+  ///
+  /// In en, this message translates to:
+  /// **'Maximum'**
+  String get traceReliability_maxLatency;
+
+  /// No description provided for @traceReliability_resultsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Per-trace results'**
+  String get traceReliability_resultsTitle;
+
+  /// No description provided for @traceReliability_colAttempt.
+  ///
+  /// In en, this message translates to:
+  /// **'#'**
+  String get traceReliability_colAttempt;
+
+  /// No description provided for @traceReliability_colLatency.
+  ///
+  /// In en, this message translates to:
+  /// **'Latency'**
+  String get traceReliability_colLatency;
+
+  /// No description provided for @traceReliability_colResult.
+  ///
+  /// In en, this message translates to:
+  /// **'Result'**
+  String get traceReliability_colResult;
+
+  /// No description provided for @traceReliability_resultSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'OK'**
+  String get traceReliability_resultSuccess;
+
+  /// No description provided for @traceReliability_resultTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'No reply'**
+  String get traceReliability_resultTimeout;
+
+  /// No description provided for @traceReliability_latencyMs.
+  ///
+  /// In en, this message translates to:
+  /// **'{ms} ms'**
+  String traceReliability_latencyMs(int ms);
+
+  /// No description provided for @traceReliability_countOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{success} of {total}'**
+  String traceReliability_countOf(int success, int total);
+
+  /// No description provided for @traceReliability_noLatencyData.
+  ///
+  /// In en, this message translates to:
+  /// **'No replies yet'**
+  String get traceReliability_noLatencyData;
+
+  /// No description provided for @traceReliability_notConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to a radio to run a test'**
+  String get traceReliability_notConnected;
+
   /// No description provided for @mapCache_title.
   ///
   /// In en, this message translates to:

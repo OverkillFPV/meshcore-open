@@ -383,6 +383,7 @@ void main() {
           _l10n.contacts_floodAdvert,
           _l10n.contacts_copyAdvertToClipboard,
           _l10n.manualTrace_menuItem,
+          _l10n.traceReliability_menuItem,
           '---',
           connectionLabel,
           _l10n.settings_title,
@@ -407,6 +408,10 @@ void main() {
           connected,
         );
         expect(_menuItemByLabel(_l10n.manualTrace_menuItem).enabled, connected);
+        expect(
+          _menuItemByLabel(_l10n.traceReliability_menuItem).enabled,
+          connected,
+        );
         expect(_menuItemByLabel(connectionLabel).enabled, isTrue);
         expect(_menuItemByLabel(_l10n.settings_title).enabled, isTrue);
 
@@ -474,6 +479,7 @@ void main() {
         expect(_openMenuEntries(tester), [
           if (hasSelfLocation) _l10n.contacts_pathTrace,
           _l10n.manualTrace_menuItem,
+          _l10n.traceReliability_menuItem,
           _l10n.map_lineOfSight,
           _l10n.map_coverage,
           _l10n.map_rssiTriangulation,
@@ -482,6 +488,10 @@ void main() {
           _l10n.settings_title,
         ]);
         expect(_menuItemByLabel(_l10n.manualTrace_menuItem).enabled, connected);
+        expect(
+          _menuItemByLabel(_l10n.traceReliability_menuItem).enabled,
+          connected,
+        );
         expect(_menuItemByLabel(_l10n.map_lineOfSight).enabled, isTrue);
         expect(_menuItemByLabel(_l10n.map_coverage).enabled, isTrue);
         expect(_menuItemByLabel(_l10n.map_rssiTriangulation).enabled, isTrue);

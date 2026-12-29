@@ -3459,6 +3459,90 @@ class AppLocalizationsZh extends AppLocalizations {
       '跳数过多，无法在一次请求中追踪。请减少一些跳，或选择“按输入顺序”。';
 
   @override
+  String get traceReliability_menuItem => 'Trace reliability';
+
+  @override
+  String get traceReliability_inputLabel => 'Repeater hashes';
+
+  @override
+  String traceReliability_helper(String example) {
+    return 'Example: $example. Separate with commas or spaces.';
+  }
+
+  @override
+  String get traceReliability_attemptsLabel => 'Attempts';
+
+  @override
+  String get traceReliability_attemptsHelper => 'Default 10';
+
+  @override
+  String get traceReliability_delayLabel => 'Per-attempt delay';
+
+  @override
+  String get traceReliability_delayHelper => 'Normal command delay plus 50%';
+
+  @override
+  String get traceReliability_run => 'Run reliability test';
+
+  @override
+  String get traceReliability_stop => 'Stop';
+
+  @override
+  String traceReliability_running(int current, int total) {
+    return 'Running $current of $total…';
+  }
+
+  @override
+  String get traceReliability_summaryTitle => 'Summary';
+
+  @override
+  String get traceReliability_successRate => 'Success';
+
+  @override
+  String get traceReliability_averageLatency => 'Average latency';
+
+  @override
+  String get traceReliability_minLatency => 'Minimum';
+
+  @override
+  String get traceReliability_maxLatency => 'Maximum';
+
+  @override
+  String get traceReliability_resultsTitle => 'Per-trace results';
+
+  @override
+  String get traceReliability_colAttempt => '#';
+
+  @override
+  String get traceReliability_colLatency => 'Latency';
+
+  @override
+  String get traceReliability_colResult => 'Result';
+
+  @override
+  String get traceReliability_resultSuccess => 'OK';
+
+  @override
+  String get traceReliability_resultTimeout => 'No reply';
+
+  @override
+  String traceReliability_latencyMs(int ms) {
+    return '$ms ms';
+  }
+
+  @override
+  String traceReliability_countOf(int success, int total) {
+    return '$success of $total';
+  }
+
+  @override
+  String get traceReliability_noLatencyData => 'No replies yet';
+
+  @override
+  String get traceReliability_notConnected =>
+      'Connect to a radio to run a test';
+
+  @override
   String get mapCache_title => '离线地图缓存';
 
   @override

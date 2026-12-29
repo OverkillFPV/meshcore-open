@@ -43,6 +43,7 @@ import '../widgets/sync_progress_overlay.dart';
 import '../icons/los_icon.dart';
 import 'channels_screen.dart';
 import 'manual_path_trace_screen.dart';
+import 'trace_reliability_screen.dart';
 import 'chat_screen.dart';
 import 'contacts_screen.dart';
 import '../theme/mesh_theme.dart';
@@ -1016,6 +1017,15 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                           label: menuContext.l10n.manualTrace_menuItem,
                         ),
                         onTap: () => ManualPathTraceScreen.open(context),
+                      ),
+                    if (!_isBuildingPathTrace)
+                      PopupMenuItem(
+                        enabled: !readOnly,
+                        child: MeshMenuItemRow(
+                          icon: Icons.network_check_outlined,
+                          label: menuContext.l10n.traceReliability_menuItem,
+                        ),
+                        onTap: () => TraceReliabilityScreen.open(context),
                       ),
                     if (!_isBuildingPathTrace)
                       PopupMenuItem(
