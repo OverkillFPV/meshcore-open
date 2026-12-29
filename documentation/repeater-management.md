@@ -15,10 +15,11 @@ From the Contacts screen:
 ### Login Dialog
 
 - Password field with show/hide toggle. It accepts up to 20 characters so longer passwords from a password manager can be pasted, but MeshCore firmware only uses the first 15 characters of a login password (and stores only 15 when a password is set), so the first 15 must match
-- "Save password" checkbox (persists for future logins). If a saved password exists, it is pre-filled and the checkbox is pre-checked, making login one-tap
+- "Save password" checkbox (persists for future logins). If a saved password exists, it is pre-filled and the checkbox is pre-checked, and the login starts by itself when the dialog opens with a radio connected. It shows "Logging in with your saved password…"; **Cancel** goes back to the form with the password filled in, so you can use another one, and so does a failed login. It is sent only once each time the dialog opens, without retries
 - Saved passwords are stored as plain text in the app's preferences on the device (the browser's local storage on web). They are included in App Settings backups and can be included in the device's own backups
-- Routing mode selector (Auto / Set path… / Force Flood) and "Manage Paths" link are available directly in the dialog (configure routing before login). "Set path…" opens the path editor straight away so an exact login path can be set above the flood option
-- Auto-retries up to 5 times on timeout, showing progress ("Attempt 2 of 5"). A wrong password (explicit failure response) stops immediately — only timeouts trigger retries
+- Routing mode selector and "Manage Paths" link are available directly in the dialog under **Advanced** (configure routing before login). "Set path…" opens the path editor straight away so an exact login path can be set above the flood option
+- After you tap **Login**, auto-retries up to 5 times on timeout, showing progress ("Attempt 2 of 5"). A wrong password (explicit failure response) stops immediately — only timeouts trigger retries
+- A failed login says which: the password was not accepted, nothing answered, or the login could not be sent. Repeater firmware sends no reply to a wrong password, so "No answer" mentions the password too. It also shows the routing mode and **Manage Paths** right under the message
 - After a successful login, the path that reached the repeater is pinned for the current radio session: later management sends and messages keep using it unless you change the routing manually
 - "Resume" skips the login entirely: it applies the repeater's **current path** and takes the existing session as live — no login packet is sent. Use it when the repeater already has the companion in its ACL with a good path (e.g. after a BLE reconnect) and the session survives on that same path
 - In Auto routing mode, login starts with a nearby-node discovery request (the "Discovering repeaters…" progress state). Discovery does not create routes: the repeaters that answer qualify the repeater's *known* routes — a known route whose first hop is a heard repeater is treated as viable, and a target that answers makes direct login viable (picked first even when path history has no direct record). After 2 timeouts a second discovery request runs and qualification uses the newly heard repeaters too; attempts draw known routes qualified by the latest discovery and use Flood when none remain. Manual modes (Direct, Set path…, Force Flood) skip discovery and use the chosen path for every attempt
@@ -183,8 +184,10 @@ List tab — a card titled "Repeater's Neighbors - N" listing each neighbor as:
 Map tab — the logged-in repeater and every neighbor with a known position, with a line per link. Each link carries a three-line label (distance, SNR in color, time since last heard) centered on the line; neighbor names are pinned above their icons. Labels fade out when they would collide with another label or a marker. If the repeater has no location, the neighbors are still shown without the repeater marker or link lines. Neighbors without a location are counted in a note.
 
 ### Key Interactions
-- Auto-queries neighbors on open. Repeaters that report firmware level 1 or higher during login use the binary Neighbors request; older repeaters fall back to the CLI `neighbors` command.
-- Binary requests are paged 14 neighbors at a time, with request retries and device-reported estimated timeouts. The CLI fallback requests the full neighbor list in one command.
+- Loads all neighbors on open, a page at a time. Each page is tried up to three times, and a late reply still counts
+- Repeaters that report firmware level 1 or higher during login use the binary Neighbors request, paged 14 neighbors at a time with device-reported estimated timeouts; older repeaters fall back to the CLI `neighbors` command, which requests the full list in one command
+- Search by name or hex key prefix; closest matches come first
+- The Map tab draws a line to each neighbor with a location, in the colour of its SNR. Tap a neighbor to highlight its line and see its distance, SNR and when it was last heard
 - Matches public key prefixes against known contacts to show names
 - Pull-to-refresh (List tab)
 - **Discover** action button: sends `discover.neighbors`, making the repeater itself broadcast a zero-hop neighbor discovery request (not the connected companion). Waits for the repeater's reply; if none arrives within the normal command timeout it reports a timeout instead of retrying

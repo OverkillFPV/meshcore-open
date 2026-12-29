@@ -33,18 +33,20 @@ import '../widgets/chat_search_results.dart';
 import '../models/channel_message.dart';
 import '../models/bookmarked_message.dart';
 import '../models/contact.dart';
-import '../l10n/contact_localization.dart';
 import '../models/message.dart';
+import '../models/message_reply.dart';
 import '../services/app_settings_service.dart';
 import '../services/chat_text_scale_service.dart';
 import '../services/path_history_service.dart';
 import '../services/translation_service.dart';
 import '../widgets/chat_composer.dart';
+import '../widgets/contact_actions.dart';
 import '../widgets/chat_send_pipeline.dart';
 import '../widgets/chat_zoom_wrapper.dart';
 import '../widgets/message_bubble_frame.dart';
 import '../widgets/message_path_strip.dart';
 import '../widgets/message_hover_actions.dart';
+import '../widgets/message_reply_quote.dart';
 import '../widgets/reaction_chips.dart';
 import '../widgets/right_click_menu_area.dart';
 import '../widgets/chat_day_separator.dart';
@@ -52,15 +54,13 @@ import 'bookmarks_screen.dart';
 import 'channel_chat_screen.dart';
 import 'channel_message_path_screen.dart';
 import 'chat_compression_screen.dart';
-import 'contacts_screen.dart' show confirmRemoveContact;
 import 'map_screen.dart';
-import 'repeater_hub_screen.dart';
 import '../widgets/emoji_picker.dart';
 import '../widgets/gif_message.dart';
 import '../widgets/jump_to_bottom_button.dart';
 import '../widgets/routing_sheet.dart';
-import '../widgets/room_login_dialog.dart';
 import '../widgets/radio_stats_entry.dart';
+import '../widgets/swipe_to_reply.dart';
 import '../widgets/sync_progress_overlay.dart';
 import '../widgets/translated_message_content.dart';
 import '../l10n/l10n.dart';
@@ -71,7 +71,6 @@ import '../widgets/future_timestamp_indicator.dart';
 import '../widgets/mesh_ui.dart';
 import '../widgets/share_contact_sheet.dart';
 import '../widgets/shared_contact_card.dart';
-import 'telemetry_screen.dart';
 import 'rx_log_screen.dart';
 import '../services/chat_background_service.dart';
 import '../services/mcoimg/mcoimg_transport.dart';
@@ -92,10 +91,14 @@ class ChatScreen extends StatefulWidget {
   final Contact contact;
   final int initialUnreadCount;
 
+  /// Message to scroll to and highlight on opening, such as a search result.
+  final String? initialMessageId;
+
   const ChatScreen({
     super.key,
     required this.contact,
     this.initialUnreadCount = 0,
+    this.initialMessageId,
   });
 
   @override
@@ -121,6 +124,32 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   String? _unreadDividerMessageId;
   bool _showBookmarkedOnly = false;
   final ChatSendGuard _sendGuard = ChatSendGuard();
+  MessageReply? _replyingTo;
+
+  void _setReplyingTo(MessageReply reply) {
+    setState(() => _replyingTo = reply);
+    // Replying means typing next: open the keyboard on the composer.
+    _textFieldFocusNode.requestFocus();
+  }
+
+  void _cancelReply() => setState(() => _replyingTo = null);
+
+  MessageReply _replyTarget(MeshCoreConnector connector, Message message) =>
+      MessageReply(
+        messageId: message.messageId,
+        senderName: _replyName(connector, message),
+        text: message.bodyText,
+      );
+
+  String _replyName(MeshCoreConnector connector, Message message) {
+    if (message.isOutgoing) return connector.selfName ?? 'Me';
+    final contact = _resolveContact(connector);
+    final authorKey = message.fourByteRoomContactKey;
+    if (contact.type != advTypeRoom || authorKey.isEmpty) return contact.name;
+    // Never pass an unknown author off as the room itself.
+    return _roomAuthorOf(connector, message)?.name ??
+        pubKeyToHex(authorKey).toUpperCase();
+  }
 
   /// The chat currently registered as the visible conversation. Screens
   /// register while their route is uncovered and unregister when a page is
@@ -185,6 +214,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       final connector = context.read<MeshCoreConnector>();
       final settings = context.read<AppSettingsService>().settings;
       final unread = widget.initialUnreadCount;
+      final initialMessage = widget.initialMessageId;
+      final jumpToUnread =
+          settings.jumpToOldestUnread && initialMessage == null;
       final messages = connector.getMessages(widget.contact);
       Message? anchor;
       if (unread > 0) {
@@ -192,13 +224,18 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       }
       setState(() {
         if (anchor != null) _unreadDividerMessageId = anchor.messageId;
-        if (anchor != null && settings.jumpToOldestUnread) {
+        if (anchor != null && jumpToUnread) {
           _pendingUnreadScrollTarget = anchor;
         }
       });
       _connector = connector;
       if (_route?.isCurrent ?? true) _registerActive();
-      if (anchor != null && settings.jumpToOldestUnread) {
+      if (initialMessage != null) {
+        unawaited(
+          _jumpToMessage(initialMessage, context.l10n.chatSearch_jumpFailed),
+        );
+      }
+      if (anchor != null && jumpToUnread) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (!mounted) return;
           _scrollController.jumpToEstimatedOffset(
@@ -341,7 +378,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     );
   }
 
-  /// Message briefly highlighted after jumping to it from search.
+  /// Message briefly highlighted after jumping to it from search or a quote.
   String? _highlightedMessageId;
   Timer? _highlightTimer;
 
@@ -350,6 +387,10 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   Future<void> _jumpToSearchResult(String messageId) async {
     FocusScope.of(context).unfocus();
     _closeSearch();
+    await _jumpToMessage(messageId, context.l10n.chatSearch_jumpFailed);
+  }
+
+  Future<void> _jumpToMessage(String messageId, String notFoundText) async {
     final connector = context.read<MeshCoreConnector>();
     final keyHex = widget.contact.publicKeyHex;
     int indexOf() => connector
@@ -367,7 +408,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       setState(() => _isLoadingOlder = false);
       if (older.isEmpty) break;
     }
-    // Let the list (rebuilt after closing search) lay out.
+    // Let the list (older pages, closed search) lay out.
     await WidgetsBinding.instance.endOfFrame;
     if (!mounted) return;
     final messages = connector.getMessages(widget.contact);
@@ -383,10 +424,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         );
     if (!mounted) return;
     if (!found) {
-      showDismissibleSnackBar(
-        context,
-        content: Text(context.l10n.chatSearch_jumpFailed),
-      );
+      showDismissibleSnackBar(context, content: Text(notFoundText));
       return;
     }
     _highlightTimer?.cancel();
@@ -425,9 +463,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
           ChatSearchEntry(
             id: m.messageId,
             sender: senderOf(m),
-            text: m.text,
+            text: m.bodyText,
             translatedText: m.translatedText,
-            time: m.receivedAt,
+            time: m.timestamp,
           ),
     ];
   }
@@ -531,20 +569,20 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                       Consumer<MeshCoreConnector>(
                         builder: (context, connector, _) {
                           final contact = _resolveContact(connector);
-                          final isRoom = contact.type == advTypeRoom;
                           final readOnly = isRadioReadOnly(connector);
+                          final actions = contactActions(
+                            context,
+                            contact,
+                            omit: const {ContactActionId.open},
+                            onRemoved: () {
+                              if (mounted) Navigator.of(context).pop();
+                            },
+                          );
 
                           return PopupMenuButton<String>(
                             icon: const Icon(Icons.more_vert),
                             onSelected: (value) {
                               switch (value) {
-                                case 'routing':
-                                  ContactRoutingSheet.show(
-                                    context,
-                                    contact: contact,
-                                  );
-                                case 'info':
-                                  _showContactInfo(context);
                                 case 'compression':
                                   _openCompressionScreen();
                                 case 'settings':
@@ -579,62 +617,16 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                       builder: (context) => const RxLogScreen(),
                                     ),
                                   );
-                                case 'telemetry':
-                                  Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (context) => TelemetryScreen(
-                                        contact: widget.contact,
-                                      ),
-                                    ),
-                                  );
-                                case 'roomManagement':
-                                  _showRoomManagementLogin(contact);
                                 case 'clearChat':
                                   _confirmClearChat(context, connector);
-                                case 'removeContact':
-                                  confirmRemoveContact(
-                                    context,
-                                    connector,
-                                    contact,
-                                    onRemoved: () {
-                                      if (mounted) Navigator.of(context).pop();
-                                    },
-                                  );
                               }
                             },
-                            itemBuilder: (context) => [
-                              PopupMenuItem(
-                                value: 'routing',
-                                child: MeshMenuItemRow(
-                                  icon: Icons.route,
-                                  label: context.l10n.routing_title,
-                                ),
+                            itemBuilder: (_) => [
+                              ...contactActionMenuItems(
+                                context,
+                                actions.where((a) => !a.destructive),
                               ),
-                              PopupMenuItem(
-                                value: 'info',
-                                child: MeshMenuItemRow(
-                                  icon: Icons.info_outline,
-                                  label: context.l10n.contact_info,
-                                ),
-                              ),
-                              PopupMenuItem(
-                                value: 'telemetry',
-                                enabled: !readOnly,
-                                child: MeshMenuItemRow(
-                                  icon: Icons.bar_chart,
-                                  label: context.l10n.contact_telemetry,
-                                ),
-                              ),
-                              if (isRoom)
-                                PopupMenuItem(
-                                  value: 'roomManagement',
-                                  enabled: !readOnly,
-                                  child: MeshMenuItemRow(
-                                    icon: Icons.room_preferences,
-                                    label: context.l10n.room_management,
-                                  ),
-                                ),
+                              const PopupMenuDivider(),
                               PopupMenuItem(
                                 value: 'compression',
                                 child: MeshMenuItemRow(
@@ -700,17 +692,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                       : Theme.of(context).colorScheme.error,
                                 ),
                               ),
-                              PopupMenuItem(
-                                value: 'removeContact',
-                                enabled: !readOnly,
-                                child: MeshMenuItemRow(
-                                  icon: Icons.person_remove,
-                                  label:
-                                      context.l10n.contacts_removeFromContacts,
-                                  color: readOnly
-                                      ? null
-                                      : Theme.of(context).colorScheme.error,
-                                ),
+                              ...contactActionMenuItems(
+                                context,
+                                actions.where((a) => a.destructive),
                               ),
                             ],
                           );
@@ -898,7 +882,10 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
               final textScale = context.select<ChatTextScaleService, double>(
                 (service) => service.scale,
               );
-              final bubble = _MessageBubble(
+              final canReply = !_selecting && !isRadioReadOnly(connector);
+              void reply() => _setReplyingTo(_replyTarget(connector, message));
+              final replyTo = message.replyTo;
+              Widget bubble = _MessageBubble(
                 message: message,
                 maxSendAttempts: retryLimit,
                 senderName: isRoom
@@ -913,11 +900,23 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                 onMoreOptions: _selecting
                     ? null
                     : () => _showMessageActions(message, contact),
+                onReply: canReply ? reply : null,
+                onQuoteTap: replyTo == null
+                    ? null
+                    : () => unawaited(
+                        _jumpToMessage(
+                          replyTo.messageId,
+                          context.l10n.chat_originalMessageNotFound,
+                        ),
+                      ),
                 onRetryReaction: (msg, emoji) =>
                     _sendReaction(msg, contact, emoji),
                 onHashtagTap: _onHashtagTap,
                 onOpenPath: () => _openMessagePath(message, contact),
               );
+              if (canReply && !message.isOutgoing && !PlatformInfo.isDesktop) {
+                bubble = SwipeToReply(onReply: reply, child: bubble);
+              }
               final isUnreadAnchor =
                   _unreadDividerMessageId != null &&
                   message.messageId == _unreadDividerMessageId;
@@ -977,21 +976,48 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     connector.setContactUnreadCount(widget.contact.publicKeyHex, count);
   }
 
+  Widget _buildComposerQuote(MessageReply reply) {
+    return Builder(
+      builder: (context) => ChatComposerQuote(
+        title: context.l10n.chat_replyingTo(reply.senderName),
+        content: MessageReplyContent(
+          text: reply.text,
+          textScale: context.select<ChatTextScaleService, double>(
+            (service) => service.scale,
+          ),
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+          maxLines: 1,
+          gifSize: 48,
+        ),
+        onDismiss: _cancelReply,
+        dismissTooltip: context.l10n.chat_cancelReply,
+      ),
+    );
+  }
+
   Widget _buildInputBar(MeshCoreConnector connector) {
     final keyHex = widget.contact.publicKeyHex;
     final useEncoder =
         connector.isContactSmazEnabled(keyHex) ||
         connector.isContactCyr2LatEnabled(keyHex);
+    final replyTo = _replyingTo;
+    final prefix = replyTo?.wirePrefix ?? '';
     return ChatComposer(
       controller: _textController,
       focusNode: _textFieldFocusNode,
-      maxBytes: maxContactMessageBytes(),
+      replyPreview: replyTo == null ? null : _buildComposerQuote(replyTo),
+      maxBytes: connector.maxContactPayloadBytes(widget.contact),
+      packetBytes: maxContactMessageBytes(),
       softLimitBytes: maxTextPayloadBytesAfterFullLengthAttempts,
       softLimitNote: context.l10n.chat_longMessageRetryNote(
         maxFullLengthTextAttempt + 1,
       ),
-      encoder: useEncoder
-          ? (text) => connector.prepareContactOutboundText(widget.contact, text)
+      // Counts exactly what is sent, reply prefix included.
+      encoder: useEncoder || replyTo != null
+          ? (text) => connector.prepareContactOutboundText(
+              widget.contact,
+              '$prefix$text',
+            )
           : null,
       onSend: () => _sendMessage(connector),
       sendTooltip: context.l10n.chat_sendMessageTo(
@@ -1063,9 +1089,11 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       context: context,
       controller: _textController,
       focusNode: _textFieldFocusNode,
-      maxBytes: maxContactMessageBytes(),
-      encodeOutbound: (text) =>
-          connector.prepareContactOutboundText(contact, text),
+      maxBytes: connector.maxContactPayloadBytes(contact),
+      encodeOutbound: (text) => connector.prepareContactOutboundText(
+        contact,
+        '${_replyingTo?.wirePrefix ?? ''}$text',
+      ),
     );
   }
 
@@ -1099,6 +1127,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   Future<void> _sendMessageInner(MeshCoreConnector connector) async {
     final text = _textController.text.trim();
     if (text.isEmpty) return;
+    // Capture the reply target now; the user may change it while the
+    // outgoing translation runs.
+    final replyTo = _replyingTo;
     // Before anything clears the text box: offline the draft must stay.
     if (!ensureRadioConnected(context)) return;
     if (!_sendGuard.checkCooldown(context)) return;
@@ -1107,9 +1138,11 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     if (translation == null || !mounted) return;
     // The link can drop while the translation runs.
     if (!ensureRadioConnected(context)) return;
-    var outgoingText = translation.text;
+    var outgoingText = '${replyTo?.wirePrefix ?? ''}${translation.text}';
 
-    final maxBytes = maxContactMessageBytes();
+    final maxBytes = connector.maxContactPayloadBytes(
+      _resolveContact(connector),
+    );
     final outboundText = connector.prepareContactOutboundText(
       _resolveContact(connector),
       outgoingText,
@@ -1138,10 +1171,12 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     if (_textController.text.trim() == text) {
       _textController.clear();
     }
+    if (replyTo != null && identical(_replyingTo, replyTo)) _cancelReply();
     _textFieldFocusNode.requestFocus();
     connector.sendMessage(
       _resolveContact(connector),
       outgoingText,
+      replyTo: replyTo,
       originalText: translation.originalText,
       translatedLanguageCode: translation.languageCode,
       translationModelId: translation.modelId,
@@ -1259,76 +1294,6 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   int _displayHopCount(List<int> pathBytes, int storedHopCount, int hashWidth) {
     if (pathBytes.isEmpty) return storedHopCount;
     return PathHelper.splitPathBytes(pathBytes, hashWidth).length;
-  }
-
-  /// Room management needs its own login (it may be as admin), as from the
-  /// contact list.
-  void _showRoomManagementLogin(Contact room) {
-    showDialog(
-      context: context,
-      builder: (_) => RoomLoginDialog(
-        room: room,
-        onLogin: (password, isAdmin) {
-          if (!mounted) return;
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) => RepeaterHubScreen(
-                repeater: room,
-                password: password,
-                isAdmin: isAdmin,
-              ),
-            ),
-          );
-        },
-      ),
-    );
-  }
-
-  void _showContactInfo(BuildContext context) {
-    final connector = Provider.of<MeshCoreConnector>(context, listen: false);
-    final contact = _resolveContact(connector);
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: SelectableText(contact.name),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildInfoRow(
-                context.l10n.chat_type,
-                contact.typeLabel(context.l10n),
-              ),
-              _buildInfoRow(
-                context.l10n.chat_path,
-                contact.pathLabel(
-                  context.l10n,
-                  pathHashByteWidth: connector.pathHashByteWidth,
-                ),
-              ),
-              _buildInfoRow(
-                context.l10n.contact_lastSeen,
-                _formatContactLastMessage(contact.lastMessageAt),
-              ),
-              if (contact.hasLocation)
-                _buildInfoRow(
-                  context.l10n.chat_location,
-                  '${contact.latitude?.toStringAsFixed(4)}, ${contact.longitude?.toStringAsFixed(4)}',
-                ),
-              _buildInfoRow(context.l10n.chat_publicKey, contact.publicKeyHex),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(context.l10n.common_close),
-          ),
-        ],
-      ),
-    );
   }
 
   void _showContactSettings(BuildContext context) {
@@ -1460,27 +1425,6 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     );
   }
 
-  String _formatContactLastMessage(DateTime timestamp) {
-    final diff = DateTime.now().difference(timestamp);
-    if (diff.isNegative) return context.l10n.contacts_lastSeenNow;
-    if (diff.inSeconds < 60) {
-      return context.l10n.contacts_lastSeenSecsAgo(diff.inSeconds);
-    }
-    if (diff.inMinutes < 60) {
-      return context.l10n.contacts_lastSeenMinsAgo(diff.inMinutes);
-    }
-    if (diff.inHours < 24) {
-      final hours = diff.inHours;
-      return hours == 1
-          ? context.l10n.contacts_lastSeenHourAgo
-          : context.l10n.contacts_lastSeenHoursAgo(hours);
-    }
-    final days = diff.inDays;
-    return days == 1
-        ? context.l10n.contacts_lastSeenDayAgo
-        : context.l10n.contacts_lastSeenDaysAgo(days);
-  }
-
   void _openChat(BuildContext context, Contact contact) {
     final connector = context.read<MeshCoreConnector>();
     final unread = connector.getUnreadCountForContactKey(contact.publicKeyHex);
@@ -1519,7 +1463,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     final pathMessage = ChannelMessage(
       senderKey: null,
       senderName: senderName,
-      text: message.text,
+      text: message.bodyText,
       timestamp: message.timestamp,
       receivedAt: message.receivedAt,
       receivedLive: message.receivedLive,
@@ -1544,7 +1488,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     final translationService = context.read<TranslationService>();
     final canTranslateMessage =
         translationService.canTranslateIncoming(
-          text: message.text,
+          text: message.bodyText,
           isCli: message.isCli,
           isOutgoing: message.isOutgoing,
         ) &&
@@ -1558,9 +1502,20 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
             mainAxisSize: MainAxisSize.min,
             children: [
               BottomSheetHeader(
-                title: message.text.characters.length > 40
-                    ? '${message.text.characters.take(40)}…'
-                    : message.text,
+                title: message.bodyText.characters.length > 40
+                    ? '${message.bodyText.characters.take(40)}…'
+                    : message.bodyText,
+              ),
+              ListTile(
+                enabled: !readOnly,
+                leading: const Icon(Icons.reply),
+                title: Text(context.l10n.chat_reply),
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  _setReplyingTo(
+                    _replyTarget(context.read<MeshCoreConnector>(), message),
+                  );
+                },
               ),
               // Can't react to your own messages
               if (!message.isOutgoing)
@@ -1955,6 +1910,8 @@ class _MessageBubble extends StatelessWidget {
   final String senderName;
   final VoidCallback? onLongPress;
   final VoidCallback? onMoreOptions;
+  final VoidCallback? onReply;
+  final VoidCallback? onQuoteTap;
   final void Function(Message message, String emoji)? onRetryReaction;
   final ValueChanged<String>? onHashtagTap;
   final VoidCallback? onOpenPath;
@@ -1971,6 +1928,8 @@ class _MessageBubble extends StatelessWidget {
     required this.isBookmarked,
     this.onLongPress,
     this.onMoreOptions,
+    this.onReply,
+    this.onQuoteTap,
     this.onRetryReaction,
     this.onHashtagTap,
     this.onOpenPath,
@@ -1984,10 +1943,10 @@ class _MessageBubble extends StatelessWidget {
         settingsService.settings.showCompressionIndicator;
     final isOutgoing = message.isOutgoing;
     final scheme = Theme.of(context).colorScheme;
-    final gifId = GifHelper.parseGif(message.text);
-    final poi = parseMarkerText(message.text);
-    final contactShare = parseContactShare(message.text);
-    final mcoimgToken = tryParseMcoimgTextToken(message.text);
+    final gifId = GifHelper.parseGif(message.bodyText);
+    final poi = parseMarkerText(message.bodyText);
+    final contactShare = parseContactShare(message.bodyText);
+    final mcoimgToken = tryParseMcoimgTextToken(message.bodyText);
     final isFailed = message.status == MessageStatus.failed;
     final urlImagesEnabled = context.select<MeshCoreConnector, bool>(
       (connector) => connector.isContactUrlImagesEnabled(sourceId),
@@ -2004,8 +1963,8 @@ class _MessageBubble extends StatelessWidget {
     const bodyFontSize = 14.0;
 
     // Do not strip room-server author bytes here: the parser stores them in
-    // fourByteRoomContactKey, so message.text is safe to render as-is.
-    final messageText = message.text;
+    // fourByteRoomContactKey, so the text is safe to render as-is.
+    final messageText = message.bodyText;
     final translatedDisplayText =
         message.translatedText != null &&
             message.translatedText!.trim().isNotEmpty
@@ -2090,6 +2049,7 @@ class _MessageBubble extends StatelessWidget {
                     child: MessageHoverActions(
                       isOutgoing: isOutgoing,
                       crossAxisAlignment: CrossAxisAlignment.end,
+                      onReply: onReply,
                       onMoreOptions: onMoreOptions,
                       child: MessageBubbleFrame(
                         isOutgoing: isOutgoing,
@@ -2119,6 +2079,18 @@ class _MessageBubble extends StatelessWidget {
                                 ),
                               ),
                               if (gifId == null) const SizedBox(height: 2),
+                            ],
+                            if (message.replyTo case final reply?) ...[
+                              Padding(
+                                // A GIF bubble has no inner margin.
+                                padding: EdgeInsets.all(gifId != null ? 6 : 0),
+                                child: MessageReplyQuote(
+                                  reply: reply,
+                                  textScale: textScale,
+                                  onTap: onQuoteTap,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
                             ],
                             if (contactShare != null)
                               SharedContactCard(
@@ -2155,7 +2127,7 @@ class _MessageBubble extends StatelessWidget {
                               )
                             else if (mcoimgToken != null)
                               McoimgMessageBubble(
-                                textToken: message.text,
+                                textToken: message.bodyText,
                                 isOutgoing: isOutgoing,
                                 maxSize: 200,
                                 title: isOutgoing ? null : senderName,
@@ -2165,7 +2137,7 @@ class _MessageBubble extends StatelessWidget {
                             else if (urlImagesEnabled)
                               MessageUrlImageFutureBuilder(
                                 messageId: message.messageId,
-                                text: message.text,
+                                text: message.bodyText,
                                 publicGateway: publicIpfsGateway,
                                 builder: (context, snapshot) {
                                   final imageAttachment = snapshot.data;
@@ -2228,7 +2200,7 @@ class _MessageBubble extends StatelessWidget {
                                 children: [
                                   if (settingsService.settings.loadLinkImages &&
                                       MessageUrlImageHelper.hasPotentialImageUrl(
-                                        message.text,
+                                        message.bodyText,
                                       ))
                                     Padding(
                                       padding: const EdgeInsets.only(bottom: 4),

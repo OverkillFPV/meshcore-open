@@ -343,12 +343,9 @@ class _CoverageMapScreenState extends State<CoverageMapScreen> {
         child: QuickSwitchBar(
           selectedIndex: 2,
           onDestinationSelected: (index) => _handleQuickSwitch(index, context),
-          contactsUnreadCount: context
-              .watch<MeshCoreConnector>()
-              .getTotalContactsUnreadCount(),
-          channelsUnreadCount: context
-              .watch<MeshCoreConnector>()
-              .getTotalChannelsUnreadCount(),
+          chatsUnreadCount:
+              context.watch<MeshCoreConnector>().getTotalContactsUnreadCount() +
+              context.watch<MeshCoreConnector>().getTotalChannelsUnreadCount(),
           highContrast: true,
         ),
       ),

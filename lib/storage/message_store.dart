@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import '../models/message.dart';
 import '../models/message_compression_type.dart';
+import '../models/message_reply.dart';
 import '../models/translation_support.dart';
 import '../helpers/smaz.dart';
 import '../helpers/smaz2.dart';
@@ -199,6 +200,9 @@ class MessageStore {
     return {
       'senderKey': base64Encode(msg.senderKey),
       'text': msg.text,
+      'replyToMessageId': ?msg.replyTo?.messageId,
+      'replyToSenderName': ?msg.replyTo?.senderName,
+      'replyToText': ?msg.replyTo?.text,
       'timestamp': msg.timestamp.millisecondsSinceEpoch,
       'receivedAt': msg.receivedAt.millisecondsSinceEpoch,
       if (msg.receivedLive) 'receivedLive': true,
@@ -294,6 +298,7 @@ class MessageStore {
     return Message(
       senderKey: Uint8List.fromList(base64Decode(json['senderKey'] as String)),
       text: decodedText,
+      replyTo: _replyFromJson(json),
       timestamp: DateTime.fromMillisecondsSinceEpoch(json['timestamp'] as int),
       receivedAt: legacyAwareReceivedAt(json),
       receivedLive: json['receivedLive'] == true,
@@ -348,6 +353,16 @@ class MessageStore {
               base64Decode(json['fourByteRoomContactKey'] as String),
             )
           : null,
+    );
+  }
+
+  static MessageReply? _replyFromJson(Map<String, dynamic> json) {
+    final messageId = json['replyToMessageId'];
+    if (messageId is! String) return null;
+    return MessageReply(
+      messageId: messageId,
+      senderName: json['replyToSenderName'] as String? ?? '',
+      text: json['replyToText'] as String? ?? '',
     );
   }
 

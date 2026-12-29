@@ -9,6 +9,7 @@ import '../connector/meshcore_protocol.dart';
 import '../models/contact.dart';
 import '../models/message.dart';
 import '../models/message_compression_type.dart';
+import '../models/message_reply.dart';
 import '../models/path_selection.dart';
 import '../models/send_attempt_plan.dart';
 import 'app_settings_service.dart';
@@ -234,6 +235,7 @@ class MessageRetryService extends ChangeNotifier {
     DateTime? timestamp,
     bool isSmazCompressed = false,
     MessageCompressionType compressionType = MessageCompressionType.none,
+    MessageReply? replyTo,
   }) async {
     final messageId = const Uuid().v4();
     final resolved = _resolveContactPathSelection(contact);
@@ -247,6 +249,7 @@ class MessageRetryService extends ChangeNotifier {
     final message = Message(
       senderKey: contact.publicKey,
       text: text,
+      replyTo: replyTo,
       originalText: originalText,
       translatedLanguageCode: translatedLanguageCode,
       translationModelId: translationModelId,
@@ -923,6 +926,14 @@ class MessageRetryService extends ChangeNotifier {
       }
     }
   }
+
+  /// Whether [ackHash] confirms one of this app's messages, waiting or
+  /// recently delivered.
+  bool isOwnAck(int ackHash) =>
+      _ackHashToMessageId.containsKey(
+        ackHash.toRadixString(16).padLeft(8, '0'),
+      ) ||
+      _checkAckHistory(ackHash);
 
   bool _checkAckHistory(int ackHash) {
     for (final entry in _ackHistory) {

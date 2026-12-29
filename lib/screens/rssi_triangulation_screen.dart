@@ -489,12 +489,9 @@ class _RssiTriangulationScreenState extends State<RssiTriangulationScreen> {
         child: QuickSwitchBar(
           selectedIndex: 2,
           onDestinationSelected: (index) => _handleQuickSwitch(index, context),
-          contactsUnreadCount: context
-              .read<MeshCoreConnector>()
-              .getTotalContactsUnreadCount(),
-          channelsUnreadCount: context
-              .read<MeshCoreConnector>()
-              .getTotalChannelsUnreadCount(),
+          chatsUnreadCount:
+              context.read<MeshCoreConnector>().getTotalContactsUnreadCount() +
+              context.read<MeshCoreConnector>().getTotalChannelsUnreadCount(),
           highContrast: true,
         ),
       ),

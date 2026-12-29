@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 import '../connector/meshcore_protocol.dart';
+import '../connector/raw_packet.dart';
 import '../models/rx_log_entry.dart';
 import '../review_mode/review_radio.dart';
 import 'storage_service.dart';
@@ -30,17 +31,36 @@ class BleDebugLogEntry {
   }
 }
 
+/// RX log entries, under the name the copy-tracking UI knows them by.
+typedef BleRawLogRxEntry = RxLogEntry;
+
 class BleDebugLogService extends ChangeNotifier {
   static const int maxEntries = 500;
   final List<BleDebugLogEntry> _entries = [];
   final List<RxLogEntry> _rawLogRxEntries = [];
   final StorageService? _storage;
+
+  /// Copies heard on this link of each packet still kept, with the newest.
+  final Map<String, (int, RxLogEntry)> _copies = {};
+  int _link = 0;
   bool _notifyScheduled = false;
   Timer? _persistTimer;
 
   /// [storage] saves RX log packets so they survive restarts; without it the
   /// log stays in memory only.
   BleDebugLogService([StorageService? storage]) : _storage = storage;
+
+  /// Counts the links to a radio, so heard packets tell which one they came
+  /// in on, whatever the clock says.
+  int get link => _link;
+
+  /// A new link, or another radio on the same one: packets heard from now
+  /// on count their copies afresh.
+  void startLink() {
+    _link++;
+    _copies.clear();
+    _notifyListenersSafely();
+  }
 
   List<BleDebugLogEntry> get entries => List.unmodifiable(_entries);
   List<RxLogEntry> get rawLogRxEntries => List.unmodifiable(_rawLogRxEntries);
@@ -57,6 +77,14 @@ class BleDebugLogService extends ChangeNotifier {
     if (_rawLogRxEntries.length > maxEntries) {
       _rawLogRxEntries.removeRange(0, _rawLogRxEntries.length - maxEntries);
     }
+    // Copy counting continues over reloaded entries.
+    _copies.clear();
+    for (final e in _rawLogRxEntries) {
+      final hash = e.packetHash;
+      if (hash == null) continue;
+      final best = _copies[hash];
+      if (best == null || e.copy > best.$1) _copies[hash] = (e.copy, e);
+    }
     _notifyListenersSafely();
   }
 
@@ -71,7 +99,12 @@ class BleDebugLogService extends ChangeNotifier {
     super.dispose();
   }
 
-  void logFrame(Uint8List frame, {required bool outgoing, String? note}) {
+  void logFrame(
+    Uint8List frame, {
+    required bool outgoing,
+    String? note,
+    int? noiseFloorDbm,
+  }) {
     if (frame.isEmpty) return;
     final code = frame[0];
     final description = _describeFrame(code, frame, outgoing, note);
@@ -89,18 +122,28 @@ class BleDebugLogService extends ChangeNotifier {
     }
 
     if (!outgoing && code == pushCodeLogRxData && frame.length > 3) {
-      final snrRaw = frame[1] > 127 ? frame[1] - 256 : frame[1];
-      final rssiRaw = frame[2] > 127 ? frame[2] - 256 : frame[2];
-      _rawLogRxEntries.add(
-        RxLogEntry(
-          timestamp: DateTime.now(),
-          payload: Uint8List.fromList(frame.sublist(3)),
-          snrDb: snrRaw / 4.0,
-          rssiDbm: rssiRaw,
-        ),
+      final payload = Uint8List.fromList(frame.sublist(3));
+      final hash = RawPacket.tryParse(payload)?.hash;
+      final copy = hash == null ? 1 : (_copies[hash]?.$1 ?? 0) + 1;
+      final entry = RxLogEntry(
+        timestamp: DateTime.now(),
+        payload: payload,
+        snr: frame[1].toSigned(8) / 4.0,
+        rssi: frame[2].toSigned(8),
+        copy: copy,
+        link: _link,
+        noiseFloorDbm: noiseFloorDbm,
+        packetHash: hash,
       );
+      _rawLogRxEntries.add(entry);
+      if (hash != null) _copies[hash] = (copy, entry);
       if (_rawLogRxEntries.length > maxEntries) {
-        _rawLogRxEntries.removeRange(0, _rawLogRxEntries.length - maxEntries);
+        final dropped = _rawLogRxEntries.length - maxEntries;
+        for (final old in _rawLogRxEntries.take(dropped)) {
+          final hash = old.packetHash;
+          if (identical(_copies[hash]?.$2, old)) _copies.remove(hash);
+        }
+        _rawLogRxEntries.removeRange(0, dropped);
       }
       _schedulePersist();
     }
@@ -111,6 +154,7 @@ class BleDebugLogService extends ChangeNotifier {
   Future<void> clear() async {
     _entries.clear();
     _rawLogRxEntries.clear();
+    _copies.clear();
     final storage = _storage;
     if (storage != null) await storage.clearRxLog();
     _notifyListenersSafely();

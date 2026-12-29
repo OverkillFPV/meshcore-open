@@ -1058,7 +1058,6 @@
   "repeater_received": "Ontvangen",
   "repeater_duplicates": "Duplicaten",
   "repeater_daysHoursMinsSecs": "{days} dagen {hours} uur {minutes} minuten {seconds} seconden",
-  "repeater_hoursMinsSecs": "{hours} uur {minutes} minuten {seconds} seconden",
   "@repeater_daysHoursMinsSecs": {
     "placeholders": {
       "days": {
@@ -1075,6 +1074,7 @@
       }
     }
   },
+  "repeater_hoursMinsSecs": "{hours} uur {minutes} minuten {seconds} seconden",
   "repeater_packetTxTotal": "Totaal: {total}, Flood: {flood}, Direct: {direct}",
   "@repeater_packetTxTotal": {
     "placeholders": {
@@ -1505,11 +1505,19 @@
   "channelPath_otherObservedPaths": "Overige Waargenomen Paden",
   "channelPath_repeaterHops": "Repeater-hops",
   "channelPath_noHopDetails": "Voor dit pakket zijn geen hopdetails beschikbaar.",
+  "channelPath_tooLongForRoute": "Dit bericht was te lang, waardoor de radio het pad niet kon doorgeven.",
   "channelPath_messageDetails": "Details Bericht",
   "channelPath_senderLabel": "Afzender",
   "channelPath_timeLabel": "Tijd",
   "channelPath_repeatsLabel": "Herhalingen",
   "channelPath_pathLabel": "Pad {index}",
+  "@channelPath_pathLabel": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      }
+    }
+  },
   "channelPath_observedLabel": "Waargenomen",
   "channelPath_observedPathTitle": "Waargenomen pad {index} • {hops}",
   "@channelPath_observedPathTitle": {
@@ -1577,13 +1585,6 @@
       }
     }
   },
-  "@channelPath_pathLabel": {
-    "placeholders": {
-      "index": {
-        "type": "int"
-      }
-    }
-  },
   "channelPath_pathLabelTitle": "Pad",
   "channelPath_observedPathHeader": "Waargenomen Pad",
   "channelPath_selectedPathLabel": "{label} • {prefixes}",
@@ -1611,6 +1612,11 @@
   "listFilter_roomServers": "Roomservers",
   "listFilter_unreadOnly": "Alleen ongelezen",
   "listFilter_newGroup": "Nieuwe groep",
+  "repeater_neighbors": "Buren",
+  "repeater_neighborsSubtitle": "Bekijk zero-hop-buren.",
+  "neighbors_receivedData": "Ontvangen burengegevens",
+  "neighbors_requestTimedOut": "Time-out bij burenverzoek.",
+  "neighbors_errorLoading": "Fout bij het laden van buren: {error}",
   "@neighbors_errorLoading": {
     "placeholders": {
       "error": {
@@ -1618,11 +1624,6 @@
       }
     }
   },
-  "repeater_neighbors": "Buren",
-  "repeater_neighborsSubtitle": "Bekijk zero-hop-buren.",
-  "neighbors_receivedData": "Ontvangen burengegevens",
-  "neighbors_requestTimedOut": "Time-out bij burenverzoek.",
-  "neighbors_errorLoading": "Fout bij het laden van buren: {error}",
   "neighbors_repeatersNeighbors": "Buren van repeaters",
   "neighbors_noData": "Geen gegevens van buren beschikbaar.",
   "channels_createPrivateChannelDesc": "Beveiligd met een geheime sleutel.",
@@ -1658,6 +1659,7 @@
   },
   "channels_enterHashtag": "Voer hashtag in",
   "channels_hashtagHint": "bijv. #team",
+  "neighbors_unknownContact": "Onbekende {pubkey}",
   "@neighbors_unknownContact": {
     "placeholders": {
       "pubkey": {
@@ -1665,6 +1667,7 @@
       }
     }
   },
+  "neighbors_heardAgo": "Gehoord: {time} geleden",
   "@neighbors_heardAgo": {
     "placeholders": {
       "time": {
@@ -1672,8 +1675,6 @@
       }
     }
   },
-  "neighbors_unknownContact": "Onbekende {pubkey}",
-  "neighbors_heardAgo": "Gehoord: {time} geleden",
   "settings_locationGPSEnable": "GPS inschakelen",
   "settings_locationGPSEnableSubtitle": "Houdt de locatie bijgewerkt via de GPS van de radio.",
   "settings_locationIntervalSec": "Update-interval (seconden)",
@@ -1681,62 +1682,6 @@
   "settings_locationIntervalInvalid": "Het interval moet minstens 60 seconden en minder dan 86400 seconden zijn.",
   "contacts_manageRoom": "Roomserver beheren",
   "room_management": "Roomserverbeheer",
-  "@community_joinConfirmation": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "@community_created": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "@community_joined": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "@community_qrInstructions": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "@community_alreadyMemberMessage": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "@community_deleteConfirm": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "@community_deleted": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "@community_forCommunity": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "community_title": "Community",
   "common_ok": "OK",
   "community_createDesc": "Maak een nieuwe community en deel deze via QR-code.",
@@ -1744,6 +1689,13 @@
   "community_join": "Deelnemen",
   "community_joinTitle": "Deelnemen aan community",
   "community_joinConfirmation": "Wil je je aansluiten bij de community \"{name}\"?",
+  "@community_joinConfirmation": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "community_scanQr": "Community-QR scannen",
   "community_scanInstructions": "Richt de camera op een community-QR-code",
   "community_showQr": "Toon QR-code",
@@ -1752,13 +1704,41 @@
   "community_name": "Communitynaam",
   "community_enterName": "Voer de communitynaam in",
   "community_created": "Community \"{name}\" aangemaakt",
+  "@community_created": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "community_joined": "Deelgenomen aan community \"{name}\"",
+  "@community_joined": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "community_qrTitle": "Community delen",
   "community_qrInstructions": "Scan deze QR-code om deel te nemen aan \"{name}\"",
+  "@community_qrInstructions": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "community_hashtagPrivacyHint": "Community hashtag-kanalen zijn alleen toegankelijk voor leden van de community",
   "community_invalidQrCode": "Ongeldige community QR-code",
   "community_alreadyMember": "Al lid",
   "community_alreadyMemberMessage": "Je bent al lid van \"{name}\".",
+  "@community_alreadyMemberMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "community_addPublicChannel": "Openbaar communitykanaal toevoegen",
   "community_addPublicChannelHint": "Voeg automatisch het openbare kanaal van deze community toe",
   "community_noCommunities": "Nog geen communities",
@@ -1766,6 +1746,13 @@
   "community_manageCommunities": "Communities beheren",
   "community_delete": "Community verlaten",
   "community_deleteConfirm": "\"{name}\" verlaten?",
+  "@community_deleteConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "community_deleteChannelsWarning": "Dit verwijdert ook {count} kanaal/kanalen en hun berichten.",
   "@community_deleteChannelsWarning": {
     "placeholders": {
@@ -1775,6 +1762,13 @@
     }
   },
   "community_deleted": "Community \"{name}\" verlaten",
+  "@community_deleted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "community_addHashtagChannel": "Voeg Community Hashtag toe",
   "community_addHashtagChannelDesc": "Voeg een hashtag-kanaal toe aan deze community",
   "community_selectCommunity": "Community selecteren",
@@ -1783,28 +1777,7 @@
   "community_communityHashtag": "Community-hashtag",
   "community_communityHashtagDesc": "Alleen zichtbaar voor leden van de community",
   "community_forCommunity": "Voor {name}",
-  "@community_regenerateSecretConfirm": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "@community_secretRegenerated": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "@community_secretUpdated": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "@community_scanToUpdateSecret": {
+  "@community_forCommunity": {
     "placeholders": {
       "name": {
         "type": "String"
@@ -1812,13 +1785,34 @@
     }
   },
   "community_secretRegenerated": "Geheim opnieuw gegenereerd voor \"{name}\"",
+  "@community_secretRegenerated": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "community_regenerateSecret": "Geheim opnieuw genereren",
   "community_regenerateSecretConfirm": "De geheime sleutel voor \"{name}\" opnieuw genereren? Alle leden moeten de nieuwe QR-code scannen om te blijven communiceren.",
+  "@community_regenerateSecretConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "community_regenerate": "Opnieuw genereren",
   "community_updateSecret": "Geheim bijwerken",
   "community_secretUpdated": "Geheim gewijzigd voor \"{name}\"",
+  "@community_secretUpdated": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "community_scanToUpdateSecret": "Scan de nieuwe QR-code om het geheim voor \"{name}\" bij te werken",
-  "@contacts_pathTraceTo": {
+  "@community_scanToUpdateSecret": {
     "placeholders": {
       "name": {
         "type": "String"
@@ -1837,6 +1831,13 @@
   "contacts_roomPing": "Ping roomserver",
   "contacts_chatTraceRoute": "Route traceren",
   "contacts_pathTraceTo": "Route traceren naar {name}",
+  "@contacts_pathTraceTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "appSettings_languageUk": "Oekraïens",
   "contacts_invalidAdvertFormat": "Ongeldige contactgegevens",
   "contacts_contactImportFailed": "Contact kon niet geïmporteerd worden.",
@@ -1937,7 +1938,6 @@
   "scanner_browserCannotConnectMessage": "Open deze pagina via HTTPS in Chrome of Edge op een computer, of in Chrome op Android. Of gebruik de MeshCore Open-app.",
   "scanner_bluetoothOff": "Bluetooth is uitgeschakeld",
   "snrIndicator_lastSeen": "Laatst gezien",
-  "snrIndicator_nearByRepeatersDescription": "Repeaters die je radio rechtstreeks heeft gehoord, meest recent gehoord eerst.",
   "snrIndicator_unknownRepeater": "Onbekende repeater",
   "snrIndicator_unknownRepeaterHint": "Deze repeater staat nog niet in je contacten. Naam, locatie en opties verschijnen zodra je radio zijn advert ontvangt.",
   "snrIndicator_packets": "Pakketten",

@@ -152,13 +152,14 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
                       itemCount: filteredAndSorted.length,
                       itemBuilder: (context, index) {
                         final contact = filteredAndSorted[index];
-                        final tile = _buildDiscoveryTile(
-                          context,
-                          contact,
-                          connector,
-                          index,
+                        return Builder(
+                          builder: (context) => _buildDiscoveryTile(
+                            context,
+                            contact,
+                            connector,
+                            index,
+                          ),
                         );
-                        return tile;
                       },
                     ),
             ),
@@ -180,7 +181,7 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
     return ListEntrance(
       index: index,
       child: MeshCard(
-        onTap: () => _addContact(context, contact, connector),
+        onTap: () => _addContact(this.context, contact, connector),
         onLongPress: () => _showContactContextMenu(contact, connector),
         onSecondaryTap: PlatformInfo.usesDesktopInput
             ? () => _showContactContextMenu(contact, connector)
@@ -293,7 +294,7 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
               icon: const Icon(Icons.person_add_alt_1),
               onPressed: isRadioReadOnly(connector)
                   ? null
-                  : () => _addContact(context, contact, connector),
+                  : () => _addContact(this.context, contact, connector),
             ),
             if (!isChat &&
                 contact.name.isEmpty &&
@@ -360,6 +361,7 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
     }
   }
 
+  // Gets the page's context: adding a contact removes its row from the list.
   Future<void> _addContact(
     BuildContext context,
     Contact contact,

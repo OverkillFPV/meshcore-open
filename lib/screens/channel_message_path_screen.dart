@@ -636,7 +636,9 @@ class _ChannelMessagePathScreenState extends State<ChannelMessagePathScreen> {
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              l10n.channelPath_noHopDetails,
+              widget.channelMessage && widget.message.isTooLongForRoute
+                  ? l10n.channelPath_tooLongForRoute
+                  : l10n.channelPath_noHopDetails,
               style: TextStyle(color: scheme.onSurfaceVariant),
             ),
           ),
@@ -970,12 +972,17 @@ class ChannelMessagePathMapScreen extends StatefulWidget {
   final bool channelMessage;
   final List<Contact> onlinePathContacts;
 
+  /// Label hops by their ID only, never by a contact's name. Contacts still
+  /// place them on the map.
+  final bool idsOnly;
+
   const ChannelMessagePathMapScreen({
     super.key,
     required this.message,
     this.initialPath,
     this.channelMessage = false,
     this.onlinePathContacts = const [],
+    this.idsOnly = false,
   });
 
   @override
@@ -1171,7 +1178,7 @@ class _ChannelMessagePathMapScreenState
       }
       locatedHops++;
       points.add(hop.position!);
-      labels.add(hop.contact?.name ?? _formatPrefix(hop.prefix));
+      labels.add(hop.mapLabel);
       confirmed.add(true);
       rowIdx.add(i);
       gapBefore.add(pendingGap);
@@ -1269,6 +1276,7 @@ class _ChannelMessagePathMapScreenState
       forcedSelection: _forcedSelection,
       networkFill: _networkFill,
       anchorAtStart: widget.message.isOutgoing,
+      idsOnly: widget.idsOnly,
     );
 
     // Renderable paths for the animation and combined view.
@@ -1287,6 +1295,7 @@ class _ChannelMessagePathMapScreenState
               forcedSelection: _forcedSelection,
               networkFill: _networkFill,
               anchorAtStart: widget.message.isOutgoing,
+              idsOnly: widget.idsOnly,
             );
       final display = _buildDisplayPath(
         index: i,
@@ -1781,10 +1790,7 @@ class _ChannelMessagePathMapScreenState
       );
       if (showLabels) {
         markers.add(
-          buildPathNodeLabelMarker(
-            point: point,
-            label: hop.contact?.name ?? _formatPrefix(hop.prefix),
-          ),
+          buildPathNodeLabelMarker(point: point, label: hop.mapLabel),
         );
       }
     }
@@ -1922,7 +1928,9 @@ class _ChannelMessagePathMapScreenState
           child: GestureDetector(
             onTap: () => showSharedNodeSheet(
               context,
-              title: '$label: ${_resolveName(hop.contact, context.l10n)}',
+              title: hop.idsOnly
+                  ? hop.prefixLabel
+                  : '$label: ${_resolveName(hop.contact, context.l10n)}',
               paths: node.paths,
               onSelect: (display) {
                 for (final entry in visibleEntries) {
@@ -1975,10 +1983,7 @@ class _ChannelMessagePathMapScreenState
       );
       if (showLabels) {
         markers.add(
-          buildPathNodeLabelMarker(
-            point: point,
-            label: hop.contact?.name ?? label,
-          ),
+          buildPathNodeLabelMarker(point: point, label: hop.mapLabel),
         );
       }
     }
@@ -2312,6 +2317,7 @@ class _PathHop {
   final double? distanceMeters;
   final LatLng? previousPosition;
   final bool fromNetworkMap;
+  final bool idsOnly;
 
   const _PathHop({
     required this.index,
@@ -2327,6 +2333,7 @@ class _PathHop {
     this.distanceMeters,
     this.previousPosition,
     this.fromNetworkMap = false,
+    this.idsOnly = false,
   });
 
   bool get hasLocation => position != null;
@@ -2342,12 +2349,17 @@ class _PathHop {
             .toUpperCase()
       : _formatPrefix(prefix);
 
-  String get displayLabel => '($prefixLabel) ${_resolveName(contact, l10n)}';
+  String get displayLabel =>
+      idsOnly ? prefixLabel : '($prefixLabel) ${_resolveName(contact, l10n)}';
+
+  /// The marker label: the contact's name, else the hop's ID.
+  String get mapLabel =>
+      idsOnly ? prefixLabel : contact?.name ?? _formatPrefix(prefix);
 
   /// Avatar source: the repeater's own name, or the hop's hex prefix when
   /// the hop is unresolved or its name has nothing to make initials from.
   String get avatarName {
-    final name = contact?.name.trim() ?? '';
+    final name = idsOnly ? '' : contact?.name.trim() ?? '';
     if (name.toLowerCase() == 'unknown' || avatarInitials(name) == null) {
       return prefixLabel;
     }
@@ -2372,6 +2384,7 @@ List<_PathHop> _buildPathHops(
   Map<String, String> forcedSelection = const {},
   Map<String, List<NetworkMapRepeater>> networkFill = const {},
   bool anchorAtStart = false,
+  bool idsOnly = false,
 }) {
   if (pathBytes.isEmpty) return const [];
   final width = hashByteWidth.clamp(1, 4).toInt();
@@ -2432,6 +2445,7 @@ List<_PathHop> _buildPathHops(
         distanceMeters: hopDistance,
         previousPosition: previousOfHop,
         fromNetworkMap: fromNetworkMap,
+        idsOnly: idsOnly,
       ),
     );
   }
