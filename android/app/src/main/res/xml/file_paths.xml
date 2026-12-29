@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Files the app may hand to other apps through its FileProvider. The
+     update service downloads release assets into the cache directory. -->
+<paths>
+    <cache-path name="cache" path="." />
+</paths>

@@ -3608,10 +3608,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get manualTrace_errorTraceTooLong =>
-      'Too many hops to trace in one request. Remove some hops or choose As entered.';
-
-  @override
   String get traceReliability_menuItem => 'Trace reliability';
 
   @override
@@ -3694,6 +3690,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get traceReliability_notConnected =>
       'Connect to a radio to run a test';
+
+  @override
+  String get manualTrace_errorTraceTooLong =>
+      'Too many hops to trace in one request. Remove some hops or choose As entered.';
 
   @override
   String get mapCache_title => 'Offline Map Cache';
@@ -11785,4 +11785,45 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$used / $max · $_temp0';
   }
+
+  @override
+  String get update_checkForUpdates => 'Check for updates';
+
+  @override
+  String get update_availableTitle => 'Update available';
+
+  @override
+  String update_availableBody(String latest, String current) {
+    return '$latest is available (you are on $current).';
+  }
+
+  @override
+  String update_upToDate(String version) {
+    return 'You are on the newest release ($version).';
+  }
+
+  @override
+  String get update_downloadAndInstall => 'Download and install';
+
+  @override
+  String get update_openReleasePage => 'Open release page';
+
+  @override
+  String get update_later => 'Later';
+
+  @override
+  String get update_checkFailed => 'Could not check for updates';
+
+  @override
+  String get update_downloadFailed => 'The update download failed';
+
+  @override
+  String get update_openingInstaller => 'Opening the installer…';
+
+  @override
+  String get update_installPermissionNeeded =>
+      'Allow MeshCore Open to install apps, then tap \"Download and install\" again.';
+
+  @override
+  String get update_installFailed => 'Could not open the installer';
 }

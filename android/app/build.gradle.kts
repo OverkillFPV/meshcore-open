@@ -124,4 +124,6 @@ dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
     // enableEdgeToEdge() for Android 15+ edge-to-edge enforcement.
     implementation("androidx.activity:activity-ktx:1.13.0")
+    // FileProvider for handing downloaded update APKs to the system installer.
+    implementation("androidx.core:core-ktx:1.17.0")
 }

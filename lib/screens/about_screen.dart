@@ -8,6 +8,7 @@ import '../theme/mesh_theme.dart';
 import '../widgets/adaptive_app_bar_title.dart';
 import '../widgets/mesh_nav_tile.dart';
 import '../widgets/mesh_ui.dart';
+import '../widgets/update_available_dialog.dart';
 
 const String _sourceCodeHost = 'github.com/zjs81/meshcore-open';
 final Uri _sourceCodeUrl = Uri.https('github.com', '/zjs81/meshcore-open');
@@ -36,6 +37,7 @@ class AboutScreen extends StatefulWidget {
 
 class _AboutScreenState extends State<AboutScreen> {
   String? _version;
+  bool _checkingForUpdates = false;
 
   @override
   void initState() {
@@ -122,6 +124,19 @@ class _AboutScreenState extends State<AboutScreen> {
                 padding: EdgeInsets.zero,
                 child: Column(
                   children: [
+                    MeshNavTile(
+                      icon: Icons.system_update_alt,
+                      title: l10n.update_checkForUpdates,
+                      busy: _checkingForUpdates,
+                      onTap: () async {
+                        setState(() => _checkingForUpdates = true);
+                        await runUpdateCheckNow(context);
+                        if (mounted) {
+                          setState(() => _checkingForUpdates = false);
+                        }
+                      },
+                    ),
+                    const Divider(height: 1, indent: 16),
                     MeshNavTile(
                       icon: Icons.code,
                       title: l10n.about_sourceCode,

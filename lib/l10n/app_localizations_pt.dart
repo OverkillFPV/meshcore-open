@@ -3653,10 +3653,6 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String get manualTrace_errorTraceTooLong =>
-      'Saltos demais para rastrear em uma única solicitação. Remova alguns saltos ou escolha “Como inserido”.';
-
-  @override
   String get traceReliability_menuItem => 'Trace reliability';
 
   @override
@@ -3739,6 +3735,10 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get traceReliability_notConnected =>
       'Connect to a radio to run a test';
+
+  @override
+  String get manualTrace_errorTraceTooLong =>
+      'Saltos demais para rastrear em uma única solicitação. Remova alguns saltos ou escolha “Como inserido”.';
 
   @override
   String get mapCache_title => 'Cache de Mapa Offline';
@@ -11911,6 +11911,47 @@ class AppLocalizationsPt extends AppLocalizations {
     );
     return '$used / $max · $_temp0';
   }
+
+  @override
+  String get update_checkForUpdates => 'Check for updates';
+
+  @override
+  String get update_availableTitle => 'Update available';
+
+  @override
+  String update_availableBody(String latest, String current) {
+    return '$latest is available (you are on $current).';
+  }
+
+  @override
+  String update_upToDate(String version) {
+    return 'You are on the newest release ($version).';
+  }
+
+  @override
+  String get update_downloadAndInstall => 'Download and install';
+
+  @override
+  String get update_openReleasePage => 'Open release page';
+
+  @override
+  String get update_later => 'Later';
+
+  @override
+  String get update_checkFailed => 'Could not check for updates';
+
+  @override
+  String get update_downloadFailed => 'The update download failed';
+
+  @override
+  String get update_openingInstaller => 'Opening the installer…';
+
+  @override
+  String get update_installPermissionNeeded =>
+      'Allow MeshCore Open to install apps, then tap \"Download and install\" again.';
+
+  @override
+  String get update_installFailed => 'Could not open the installer';
 }
 
 /// The translations for Portuguese, as used in Portugal (`pt_PT`).

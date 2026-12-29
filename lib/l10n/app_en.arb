@@ -8306,5 +8306,35 @@
         "type": "int"
       }
     }
-  }
+  },
+  "update_checkForUpdates": "Check for updates",
+  "update_availableTitle": "Update available",
+  "update_availableBody": "{latest} is available (you are on {current}).",
+  "@update_availableBody": {
+    "description": "Update prompt: the newest GitHub release and the version running now",
+    "placeholders": {
+      "latest": {
+        "type": "String"
+      },
+      "current": {
+        "type": "String"
+      }
+    }
+  },
+  "update_upToDate": "You are on the newest release ({version}).",
+  "@update_upToDate": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "update_downloadAndInstall": "Download and install",
+  "update_openReleasePage": "Open release page",
+  "update_later": "Later",
+  "update_checkFailed": "Could not check for updates",
+  "update_downloadFailed": "The update download failed",
+  "update_openingInstaller": "Opening the installer…",
+  "update_installPermissionNeeded": "Allow MeshCore Open to install apps, then tap \"Download and install\" again.",
+  "update_installFailed": "Could not open the installer"
 }

@@ -36,6 +36,7 @@ MeshCore Open is an open-source Flutter client for MeshCore LoRa mesh networking
 23. [Performance Profiling](performance-profiling.md) - Contributor reference: frame and memory baselines, HTTP capture retention, and resetting diagnostic recordings
 24. [Chess](games.md) - Play and watch chess games on a channel: invites, challenges, time per move, and how moves are sent and checked
 25. [App Name and Icon](app-name-and-icon.md) - Contributor reference: every file per platform that holds the shown app name or the icon, identifiers that stay the same, and how to regenerate icons
+26. [Updates](updates.md) - GitHub-release builds and the in-app update check, Android installer, and startup prompt
 
 ## App Overview
 

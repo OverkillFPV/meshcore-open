@@ -11,6 +11,11 @@ on:
       - 'RELEASE-*'
       - 'v*'
   pull_request:
+  # Releases created on an existing tag produce no tag push, so the build
+  # also triggers when a release is published.
+  release:
+    types:
+      - published
 
 env:
   # ONNX Runtime for the Linux jobs ("on" or "off", see scripts/onnx.sh).
@@ -42,6 +47,18 @@ jobs:
             ${{ runner.os }}-gradle-
       - run: flutter pub get
       - run: flutter build apk --release --no-pub
+      - name: Stage release APK
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          version="$(sed -n 's/^version: *//p' pubspec.yaml)"
+          mkdir -p dist
+          cp build/app/outputs/flutter-apk/app-release.apk "dist/meshcore-open-${version}-android.apk"
+      - uses: actions/upload-artifact@v4
+        if: startsWith(github.ref, 'refs/tags/')
+        with:
+          name: release-android
+          path: dist/
+          if-no-files-found: error
 
   ios:
     runs-on: macos-latest
@@ -321,6 +338,7 @@ jobs:
     # Runs even when a platform fails, so the rest still get attached.
     if: ${{ always() && startsWith(github.ref, 'refs/tags/') }}
     needs:
+      - android
       - linux
       - linux-arm64
       - windows

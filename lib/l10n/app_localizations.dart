@@ -6301,12 +6301,6 @@ abstract class AppLocalizations {
   /// **'Path is too long (maximum {max} bytes)'**
   String manualTrace_errorTooManyHops(int max);
 
-  /// No description provided for @manualTrace_errorTraceTooLong.
-  ///
-  /// In en, this message translates to:
-  /// **'Too many hops to trace in one request. Remove some hops or choose As entered.'**
-  String get manualTrace_errorTraceTooLong;
-
   /// No description provided for @traceReliability_menuItem.
   ///
   /// In en, this message translates to:
@@ -6456,6 +6450,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Connect to a radio to run a test'**
   String get traceReliability_notConnected;
+
+  /// No description provided for @manualTrace_errorTraceTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many hops to trace in one request. Remove some hops or choose As entered.'**
+  String get manualTrace_errorTraceTooLong;
 
   /// No description provided for @mapCache_title.
   ///
@@ -19368,6 +19368,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{used} / {max} · {packets, plural, =1{1 packet} other{{packets} packets}}'**
   String chat_byteCountPackets(int used, int max, int packets);
+
+  /// No description provided for @update_checkForUpdates.
+  ///
+  /// In en, this message translates to:
+  /// **'Check for updates'**
+  String get update_checkForUpdates;
+
+  /// No description provided for @update_availableTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Update available'**
+  String get update_availableTitle;
+
+  /// Update prompt: the newest GitHub release and the version running now
+  ///
+  /// In en, this message translates to:
+  /// **'{latest} is available (you are on {current}).'**
+  String update_availableBody(String latest, String current);
+
+  /// No description provided for @update_upToDate.
+  ///
+  /// In en, this message translates to:
+  /// **'You are on the newest release ({version}).'**
+  String update_upToDate(String version);
+
+  /// No description provided for @update_downloadAndInstall.
+  ///
+  /// In en, this message translates to:
+  /// **'Download and install'**
+  String get update_downloadAndInstall;
+
+  /// No description provided for @update_openReleasePage.
+  ///
+  /// In en, this message translates to:
+  /// **'Open release page'**
+  String get update_openReleasePage;
+
+  /// No description provided for @update_later.
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get update_later;
+
+  /// No description provided for @update_checkFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not check for updates'**
+  String get update_checkFailed;
+
+  /// No description provided for @update_downloadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The update download failed'**
+  String get update_downloadFailed;
+
+  /// No description provided for @update_openingInstaller.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening the installer…'**
+  String get update_openingInstaller;
+
+  /// No description provided for @update_installPermissionNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow MeshCore Open to install apps, then tap \"Download and install\" again.'**
+  String get update_installPermissionNeeded;
+
+  /// No description provided for @update_installFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the installer'**
+  String get update_installFailed;
 }
 
 class _AppLocalizationsDelegate

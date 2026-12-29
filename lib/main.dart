@@ -53,6 +53,7 @@ import 'theme/mesh_theme.dart';
 import 'utils/app_logger.dart';
 import 'widgets/android_ime_inset_guard.dart';
 import 'widgets/image_send_codec_binding.dart';
+import 'widgets/update_available_dialog.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -531,6 +532,12 @@ class _MeshCoreAppState extends State<MeshCoreApp> with WidgetsBindingObserver {
       _kImageSweepInterval,
       (_) => widget.imageReassembler.evictExpired(),
     );
+    // One throttled check against the GitHub releases after launch. The
+    // navigator context is below MaterialApp, where the localizations live.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final context = _navigatorKey.currentContext;
+      if (context != null) unawaited(maybeRunStartupUpdateCheck(context));
+    });
   }
 
   @override

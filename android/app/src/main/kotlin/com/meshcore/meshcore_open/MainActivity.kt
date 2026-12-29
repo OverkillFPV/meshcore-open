@@ -66,6 +66,7 @@ class MainActivity : FlutterFragmentActivity() {
 
     private var scrollCapture: FlutterScrollCapture? = null
     private var imeInsets: ImeInsetReconciler? = null
+    private var packageInstaller: PackageInstaller? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -131,6 +132,10 @@ class MainActivity : FlutterFragmentActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        packageInstaller = PackageInstaller(
+            this,
+            flutterEngine.dartExecutor.binaryMessenger,
+        )
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             scrollCapture?.detach()
             scrollCapture = FlutterScrollCapture(
@@ -145,6 +150,7 @@ class MainActivity : FlutterFragmentActivity() {
         imeInsets = null
         scrollCapture?.detach()
         scrollCapture = null
+        packageInstaller = null
         super.onDestroy()
         liveActivities--
         // Closed without the background service: destroy the engine as
