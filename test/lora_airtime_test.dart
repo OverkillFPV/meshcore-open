@@ -596,4 +596,41 @@ void main() {
       });
     }
   });
+
+  group('timeout airtime and AU Mid bounds at CR 4/8', () {
+    // calculateLoRaAirtime takes cr in the firmware's 1..4 domain and adds 4
+    // internally; the 5..8 encoding must be normalised before use, as the
+    // connector's timeout estimator does. Pinned here so both paths agree.
+    test('SF9/BW125 4/8 (1..4 domain) airtime for a 100-byte packet', () {
+      expect(
+        protocol.calculateLoRaAirtime(
+          payloadBytes: 100,
+          spreadingFactor: 9,
+          bandwidthHz: 125000,
+          codingRate: 4, // 1..4 encoding for 4/8
+        ),
+        870,
+      );
+    });
+
+    test('Australia (Mid) timeout bounds at CR 4/8', () {
+      int timeout(int pathLength) => protocol.calculateMessageTimeout(
+        freqHz: 915075000,
+        bwHz: 125000,
+        sf: 9,
+        cr: 4, // 1..4 domain value for 4/8
+        pathLength: pathLength,
+      );
+      expect(timeout(0), 5970);
+      expect(timeout(1), 11440);
+      expect(
+        timeout(-1),
+        lessThanOrEqualTo(45000),
+        reason:
+            'flood must stay under the connector hard cap; direct and '
+            'multihop stay clamped to their physics maxima after the clamp fix',
+      );
+      expect(timeout(-1), 14420);
+    });
+  });
 }

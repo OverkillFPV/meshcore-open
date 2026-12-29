@@ -9282,9 +9282,11 @@ class MeshCoreConnector extends ChangeNotifier {
     }
   }
 
-  /// Hard ceiling on any ML-derived or physics-fallback timeout (ms).
+  /// Hard ceiling on flood timeouts and on any ML-derived timeout (ms).
   /// Prevents the flood formula (500 + 16·airtime at SF12 ≈ 150s) and an
-  /// unstable OLS model from producing multi-minute waits.
+  /// unstable OLS model from producing multi-minute waits. Direct and multihop
+  /// paths never see this cap: they stay clamped to their physics max, so a
+  /// direct send at fast settings can't inherit a flood-scale wait.
   static const int _hardMaxTimeoutMs = 45000;
 
   /// Calculate timeout for a message based on radio settings and path length.
@@ -9292,7 +9294,8 @@ class MeshCoreConnector extends ChangeNotifier {
   ///
   /// [deviceTimeoutMs] is the firmware's own est_timeout from RESP_CODE_SENT.
   /// When ML is absent it is used as the fallback (clamped to physicsMin).
-  /// When ML is present it is used as an additional ceiling alongside physicsMax.
+  /// When ML is present it is a floor only — the learned estimate may widen
+  /// above it, but never above the path's own ceiling.
   int calculateTimeout({
     required int pathLength,
     int messageBytes = 100,
@@ -9302,6 +9305,7 @@ class MeshCoreConnector extends ChangeNotifier {
     final airtime = _estimateAirtimeMs(messageBytes);
     final physicsMin = _physicsMinTimeout(pathLength, airtime);
     final physicsMax = _physicsMaxTimeout(pathLength, airtime);
+    final ceiling = pathLength < 0 ? _hardMaxTimeoutMs : physicsMax;
 
     // Try ML-based prediction
     final mlTimeout = _timeoutPredictionService?.predictTimeout(
@@ -9312,17 +9316,19 @@ class MeshCoreConnector extends ChangeNotifier {
     if (mlTimeout != null) {
       // Use device est_timeout as a baseline floor when available —
       // the firmware computed it from real airtime. Let the learned ML
-      // estimate widen above it up to the hard cap, but never below it.
+      // estimate widen above it, but never below it and never above the
+      // path's ceiling.
       final floor = deviceTimeoutMs != null && deviceTimeoutMs > physicsMin
-          ? deviceTimeoutMs.clamp(physicsMin, _hardMaxTimeoutMs)
-          : physicsMin.clamp(0, _hardMaxTimeoutMs);
+          ? deviceTimeoutMs
+          : physicsMin;
       if (pathLength < 0) {
         // Flood: trust ML, only enforce firmware estimate as floor
         if (mlTimeout < floor) {
           return floor.clamp(0, _hardMaxTimeoutMs);
         }
+        return mlTimeout.clamp(floor, _hardMaxTimeoutMs);
       }
-      return mlTimeout.clamp(floor, _hardMaxTimeoutMs);
+      return mlTimeout.clamp(floor.clamp(0, ceiling), ceiling);
     }
 
     // No ML data — prefer device est_timeout (it used real airtime), then physics.
@@ -9332,7 +9338,7 @@ class MeshCoreConnector extends ChangeNotifier {
       final floor = physicsMin.clamp(0, _hardMaxTimeoutMs);
       return deviceTimeoutMs.clamp(floor, _hardMaxTimeoutMs);
     }
-    return physicsMax.clamp(0, _hardMaxTimeoutMs);
+    return physicsMax;
   }
 
   /// PUSH_CODE_NEW_ADVERT carries a contact the firmware did NOT store
