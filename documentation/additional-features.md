@@ -153,7 +153,9 @@ Both logs support copy-all and clear operations.
 Every LoRa packet the radio has seen, newest first: decoded payload type, route
 type, path hashes (resolved to contact names in the detail view), payload
 summary, SNR/RSSI with LoRa-limit colouring, timestamp, and full raw hex. Tap a
-packet for the detail view with copy and clear actions.
+packet for the detail view with copy and clear actions. Packets are saved on the
+device per radio (capped at 500) and survive restarts; Clear wipes the saved
+log after a confirmation.
 
 ### LoRa Signal Colouring
 SNR and RSSI values across the app are coloured by where they sit in the LoRa

@@ -107,7 +107,7 @@ A terminal-style interface for sending commands directly to the repeater.
 ### What the User Sees
 
 - **Quick-command bar** (horizontal scroll): Shortcut buttons for 9 common commands (advert, get name, get radio, get tx, discover.neighbors, neighbors, ver, clock, clock sync)
-- **Command history list**: Sent commands in primary color, responses in secondary color
+- **Command history list**: Sent commands in primary color, responses in secondary color. The history is saved per repeater on the device and reappears on later logins and after app restarts, oldest first (capped at 300 lines); saved lines carry a time label
 - **Input bar**: Up/down history arrows, monospace text field with `> ` prefix, send button
 
 ### Key Interactions
@@ -118,7 +118,7 @@ A terminal-style interface for sending commands directly to the repeater.
 - Overflow menu (three-dot icon): "Debug next command" option shows raw frame debug info for the next typed command (shows error snackbar if input field is empty)
 - Overflow menu: **Copy transcript** copies the command history as plain text, each command (prefixed by `> `) followed by its reply. **Share transcript** shares the same text with the repeater name in the subject. On Linux, and on web without the Web Share API, Share opens an email draft instead. Both are disabled while the history is empty
 - Help icon: Opens a scrollable reference of all known CLI commands. Tapping any command populates the input field immediately
-- Clear icon: Wipes the command/response history
+- Clear icon: Wipes the command/response history, saved lines included, after a confirmation
 - Failed/timed-out commands are automatically retried once
 
 ### Available CLI Commands

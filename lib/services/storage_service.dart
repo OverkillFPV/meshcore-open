@@ -1,8 +1,10 @@
 import 'dart:convert';
+import '../models/cli_history_entry.dart';
 import '../models/delivery_observation.dart';
 import '../models/packet_path.dart';
 import '../models/path_history.dart';
 import '../models/rssi_triangulation.dart';
+import '../models/rx_log_entry.dart';
 import '../storage/legacy_key_migration.dart';
 import '../storage/prefs_manager.dart';
 import '../storage/history_store.dart';
@@ -25,6 +27,14 @@ class StorageService {
   static const String _packetPathsKey = 'packet_paths';
   static const String _rssiTriangulationSessionsKey =
       'rssi_triangulation_sessions';
+  static const String _cliHistoryPrefix = 'cli_history_';
+  static const String _rxLogPrefix = 'rx_log_entries_';
+
+  /// Saved CLI history lines kept per repeater, oldest first.
+  static const int maxCliHistoryEntries = 300;
+
+  /// Saved RX log packets kept per radio, oldest first.
+  static const int maxRxLogEntries = 500;
 
   /// App-wide keys (not scoped to a radio) that hold per-repeater data. Review
   /// mode snapshots and restores them so simulated logins leave nothing behind.
@@ -408,5 +418,103 @@ class StorageService {
       }
     }
     return paths;
+  }
+
+  String _cliHistoryKey(String repeaterPubKeyHex) => _publicKeyHex.isEmpty
+      ? '$_cliHistoryPrefix$repeaterPubKeyHex'
+      : '$_cliHistoryPrefix${_publicKeyHex}_$repeaterPubKeyHex';
+
+  Future<List<CliHistoryEntry>> loadCliHistory(String repeaterPubKeyHex) async {
+    final jsonStr = PrefsManager.instance.getString(
+      _cliHistoryKey(repeaterPubKeyHex),
+    );
+
+    if (jsonStr == null) return [];
+
+    final List<dynamic> list;
+    try {
+      list = jsonDecode(jsonStr) as List<dynamic>;
+    } catch (e) {
+      appLogger.warn('Stored CLI history is unreadable: $e');
+      return [];
+    }
+    final entries = <CliHistoryEntry>[];
+    for (final e in list) {
+      try {
+        entries.add(CliHistoryEntry.fromJson(e as Map<String, dynamic>));
+      } catch (err) {
+        appLogger.warn('Skipping malformed CLI history entry: $err');
+      }
+    }
+    return entries;
+  }
+
+  Future<void> saveCliHistory(
+    String repeaterPubKeyHex,
+    List<CliHistoryEntry> entries,
+  ) async {
+    final kept = entries.length > maxCliHistoryEntries
+        ? entries.sublist(entries.length - maxCliHistoryEntries)
+        : entries;
+    final prefs = PrefsManager.instance;
+    if (kept.isEmpty) {
+      await prefs.remove(_cliHistoryKey(repeaterPubKeyHex));
+      return;
+    }
+    await prefs.setString(
+      _cliHistoryKey(repeaterPubKeyHex),
+      jsonEncode(kept.map((e) => e.toJson()).toList()),
+    );
+  }
+
+  Future<void> clearCliHistory(String repeaterPubKeyHex) async {
+    final prefs = PrefsManager.instance;
+    await prefs.remove(_cliHistoryKey(repeaterPubKeyHex));
+  }
+
+  String _rxLogKey() =>
+      _publicKeyHex.isEmpty ? _rxLogPrefix : '$_rxLogPrefix$_publicKeyHex';
+
+  Future<List<RxLogEntry>> loadRxLog() async {
+    final jsonStr = PrefsManager.instance.getString(_rxLogKey());
+
+    if (jsonStr == null) return [];
+
+    final List<dynamic> list;
+    try {
+      list = jsonDecode(jsonStr) as List<dynamic>;
+    } catch (e) {
+      appLogger.warn('Stored RX log is unreadable: $e');
+      return [];
+    }
+    final entries = <RxLogEntry>[];
+    for (final e in list) {
+      try {
+        entries.add(RxLogEntry.fromJson(e as Map<String, dynamic>));
+      } catch (err) {
+        appLogger.warn('Skipping malformed RX log entry: $err');
+      }
+    }
+    return entries;
+  }
+
+  Future<void> saveRxLog(List<RxLogEntry> entries) async {
+    final kept = entries.length > maxRxLogEntries
+        ? entries.sublist(entries.length - maxRxLogEntries)
+        : entries;
+    final prefs = PrefsManager.instance;
+    if (kept.isEmpty) {
+      await prefs.remove(_rxLogKey());
+      return;
+    }
+    await prefs.setString(
+      _rxLogKey(),
+      jsonEncode(kept.map((e) => e.toJson()).toList()),
+    );
+  }
+
+  Future<void> clearRxLog() async {
+    final prefs = PrefsManager.instance;
+    await prefs.remove(_rxLogKey());
   }
 }

@@ -76,6 +76,7 @@ import '../services/timeout_prediction_service.dart';
 import '../services/translation_service.dart';
 import '../services/notification_reply.dart';
 import '../services/notification_service.dart';
+import '../services/storage_service.dart';
 import 'meshcore_connector_usb.dart';
 import 'meshcore_connector_tcp.dart';
 import '../storage/bookmark_store.dart';
@@ -630,6 +631,7 @@ class MeshCoreConnector extends ChangeNotifier {
   MessageRetryService? _retryService;
   PathHistoryService? _pathHistoryService;
   PacketPathService? _packetPathService;
+  StorageService? _storageService;
   AppSettingsService? _appSettingsService;
 
   /// Paths proven by a successful login. They stay fixed for the radio link
@@ -2749,6 +2751,7 @@ class MeshCoreConnector extends ChangeNotifier {
     ImageChunkTransport? imageTransport,
     ReceivedImageStore? receivedImageStore,
     MessageFilterService? messageFilterService,
+    StorageService? storageService,
     void Function(ImageChunkOutcome outcome)? onImageChunk,
     void Function(int senderPrefix)? onImageSenderPrefix,
     bool Function(McoimgIncomingChannelData data)? onMcoimgChannelData,
@@ -2757,6 +2760,7 @@ class MeshCoreConnector extends ChangeNotifier {
     _retryService = retryService;
     _pathHistoryService = pathHistoryService;
     _packetPathService = packetPathService;
+    _storageService = storageService;
     _appSettingsService = appSettingsService;
     _lastShowLinkImagesByDefault = _showLinkImagesByDefault;
     appSettingsService?.addListener(_onAppSettingsChanged);
@@ -11780,6 +11784,7 @@ class MeshCoreConnector extends ChangeNotifier {
     _discoveryContactStore.setPublicKeyHex = keyHex;
     _pathHistoryService?.setDevicePublicKey(keyHex);
     _packetPathService?.setDevicePublicKey(keyHex);
+    _storageService?.setPublicKeyHex = keyHex;
   }
 
   /// Records the connected radio so its data can be shown offline later.

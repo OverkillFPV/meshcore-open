@@ -4,16 +4,19 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 import '../l10n/l10n.dart';
+import '../models/cli_history_entry.dart';
 import '../models/contact.dart';
 import '../connector/meshcore_connector.dart';
 import '../connector/meshcore_protocol.dart';
+import '../services/repeater_command_service.dart';
+import '../services/storage_service.dart';
 import '../theme/mesh_theme.dart';
 import '../widgets/confirm_clear_dialog.dart';
 import '../widgets/debug_frame_viewer.dart';
 import '../widgets/mesh_ui.dart';
 import '../widgets/radio_disconnected_banner.dart';
-import '../services/repeater_command_service.dart';
 import '../widgets/routing_sheet.dart';
+import '../widgets/saved_entry_time_label.dart';
 import '../helpers/snack_bar_builder.dart';
 import '../utils/fuzzy_search.dart';
 
@@ -35,7 +38,8 @@ class _RepeaterCliScreenState extends State<RepeaterCliScreen> {
   final TextEditingController _commandController = TextEditingController();
   final FocusNode _commandFocusNode = FocusNode();
   final ScrollController _scrollController = ScrollController();
-  final List<Map<String, String>> _commandHistory = [];
+  final List<CliHistoryEntry> _commandHistory = [];
+  StorageService? _storage;
   int _historyIndex = -1;
   StreamSubscription<Uint8List>? _frameSubscription;
   RepeaterCommandService? _commandService;
@@ -59,7 +63,9 @@ class _RepeaterCliScreenState extends State<RepeaterCliScreen> {
     super.initState();
     final connector = Provider.of<MeshCoreConnector>(context, listen: false);
     _commandService = RepeaterCommandService(connector);
+    _storage = Provider.of<StorageService>(context, listen: false);
     _setupMessageListener();
+    unawaited(_loadPersisted());
   }
 
   @override
@@ -117,6 +123,37 @@ class _RepeaterCliScreenState extends State<RepeaterCliScreen> {
     return true;
   }
 
+  Future<void> _loadPersisted() async {
+    final storage = _storage;
+    if (storage == null) return;
+    final saved = await storage.loadCliHistory(widget.repeater.publicKeyHex);
+    if (!mounted || saved.isEmpty) return;
+    setState(() {
+      _commandHistory
+        ..clear()
+        ..addAll(saved);
+    });
+  }
+
+  void _addHistoryEntry({required bool command, required String text}) {
+    setState(() {
+      _commandHistory.add(
+        CliHistoryEntry(
+          command: command,
+          text: text,
+          timestamp: DateTime.now(),
+        ),
+      );
+    });
+    unawaited(_persistHistory());
+  }
+
+  Future<void> _persistHistory() async {
+    final storage = _storage;
+    if (storage == null) return;
+    await storage.saveCliHistory(widget.repeater.publicKeyHex, _commandHistory);
+  }
+
   void _sendCommand({bool showDebug = false}) async {
     if (_regionLoadActive) {
       _sendRegionLoadLine();
@@ -126,28 +163,22 @@ class _RepeaterCliScreenState extends State<RepeaterCliScreen> {
     if (command.isEmpty) return;
     final startsRegionLoad = _regionLoadPattern.hasMatch(command.toLowerCase());
 
-    setState(() {
-      _commandHistory.add({
-        'type': 'command',
-        'text': command,
-        'timestamp': DateTime.now().toString(),
-      });
-      // The repeater enters load mode as soon as it receives the command, and
-      // its reply may take a full timeout (or be lost). Switch modes now so
-      // lines typed meanwhile go out verbatim instead of as `XX|` commands; a
-      // blank line always ends it safely.
-      if (startsRegionLoad) {
-        _regionLoadActive = true;
-        _commandHistory.add({
-          'type': 'response',
-          'text': context.l10n.repeater_cliRegionLoadActive,
-          'timestamp': DateTime.now().toString(),
-        });
-      }
-    });
+    _addHistoryEntry(command: true, text: command);
     _commandController.clear();
     _historyIndex = -1;
     _commandFocusNode.requestFocus();
+
+    // The repeater enters load mode as soon as it receives the command, and
+    // its reply may take a full timeout (or be lost). Switch modes now so
+    // lines typed meanwhile go out verbatim instead of as `XX|` commands; a
+    // blank line always ends it safely.
+    if (startsRegionLoad) {
+      setState(() => _regionLoadActive = true);
+      _addHistoryEntry(
+        command: false,
+        text: context.l10n.repeater_cliRegionLoadActive,
+      );
+    }
 
     if (showDebug && mounted && _commandService != null) {
       // Preview the exact framed text the service sends (`XX|` prefix and
@@ -177,24 +208,15 @@ class _RepeaterCliScreenState extends State<RepeaterCliScreen> {
           retries: 3,
         );
         if (mounted) {
-          setState(() {
-            _commandHistory.add({
-              'type': 'response',
-              'text': response,
-              'timestamp': DateTime.now().toString(),
-            });
-          });
+          _addHistoryEntry(command: false, text: response);
         }
       }
     } catch (e) {
       if (mounted) {
-        setState(() {
-          _commandHistory.add({
-            'type': 'response',
-            'text': context.l10n.repeater_cliCommandError(e.toString()),
-            'timestamp': DateTime.now().toString(),
-          });
-        });
+        _addHistoryEntry(
+          command: false,
+          text: context.l10n.repeater_cliCommandError(e.toString()),
+        );
       }
     }
 
@@ -210,13 +232,10 @@ class _RepeaterCliScreenState extends State<RepeaterCliScreen> {
     final isTerminator = line.trim().isEmpty;
     final connector = Provider.of<MeshCoreConnector>(context, listen: false);
     final repeater = _resolveRepeater(connector);
-    setState(() {
-      _commandHistory.add({
-        'type': 'command',
-        'text': isTerminator ? context.l10n.repeater_cliRegionLoadEnd : line,
-        'timestamp': DateTime.now().toString(),
-      });
-    });
+    _addHistoryEntry(
+      command: true,
+      text: isTerminator ? context.l10n.repeater_cliRegionLoadEnd : line,
+    );
     _commandController.clear();
     _historyIndex = -1;
     _commandFocusNode.requestFocus();
@@ -241,16 +260,10 @@ class _RepeaterCliScreenState extends State<RepeaterCliScreen> {
       }
     }
     if (!mounted) return;
-    setState(() {
-      if (ended) _regionLoadActive = false;
-      if (response != null) {
-        _commandHistory.add({
-          'type': 'response',
-          'text': response,
-          'timestamp': DateTime.now().toString(),
-        });
-      }
-    });
+    if (ended) setState(() => _regionLoadActive = false);
+    if (response != null) {
+      _addHistoryEntry(command: false, text: response);
+    }
     _scrollToBottom();
   }
 
@@ -274,7 +287,7 @@ class _RepeaterCliScreenState extends State<RepeaterCliScreen> {
 
   void _navigateHistory(bool up) {
     final commands = _commandHistory
-        .where((entry) => entry['type'] == 'command')
+        .where((entry) => entry.command)
         .toList()
         .reversed
         .toList();
@@ -296,18 +309,22 @@ class _RepeaterCliScreenState extends State<RepeaterCliScreen> {
     }
 
     if (_historyIndex >= 0 && _historyIndex < commands.length) {
-      _commandController.text = commands[_historyIndex]['text'] ?? '';
+      _commandController.text = commands[_historyIndex].text;
       _commandController.selection = TextSelection.fromPosition(
         TextPosition(offset: _commandController.text.length),
       );
     }
   }
 
-  void _clearHistory() {
+  Future<void> _clearHistory() async {
     setState(() {
       _commandHistory.clear();
       _historyIndex = -1;
     });
+    final storage = _storage;
+    if (storage != null) {
+      await storage.clearCliHistory(widget.repeater.publicKeyHex);
+    }
   }
 
   Future<void> _confirmClearHistory() async {
@@ -317,16 +334,12 @@ class _RepeaterCliScreenState extends State<RepeaterCliScreen> {
       title: l10n.repeater_clearHistory,
       message: l10n.repeater_cliClearHistoryConfirm,
     );
-    if (confirmed && mounted) _clearHistory();
+    if (confirmed && mounted) await _clearHistory();
   }
 
   String _transcriptText() {
     return _commandHistory
-        .map(
-          (entry) => entry['type'] == 'command'
-              ? '> ${entry['text']}'
-              : (entry['text'] ?? ''),
-        )
+        .map((entry) => entry.command ? '> ${entry.text}' : entry.text)
         .join('\n');
   }
 
@@ -705,7 +718,7 @@ class _RepeaterCliScreenState extends State<RepeaterCliScreen> {
       itemCount: _commandHistory.length,
       itemBuilder: (context, index) {
         final entry = _commandHistory[index];
-        final isCommand = entry['type'] == 'command';
+        final isCommand = entry.command;
 
         return Padding(
           padding: const EdgeInsets.only(bottom: 4),
@@ -731,21 +744,25 @@ class _RepeaterCliScreenState extends State<RepeaterCliScreen> {
                         behavior: HitTestBehavior.opaque,
                         onLongPress: () {
                           HapticFeedback.mediumImpact();
-                          _showCommandActions(entry['text']!);
+                          _showCommandActions(entry.text);
                         },
                         child: Text(
-                          entry['text']!,
+                          entry.text,
                           style: MeshTheme.mono(fontSize: 14, color: accent),
                         ),
                       )
                     : SelectableText(
-                        entry['text']!,
+                        entry.text,
                         style: MeshTheme.mono(
                           fontSize: 14,
                           color: scheme.onSurface,
                         ),
                       ),
               ),
+              if (entry.persisted) ...[
+                const SizedBox(width: 6),
+                SavedEntryTimeLabel(timestamp: entry.timestamp),
+              ],
             ],
           ),
         );

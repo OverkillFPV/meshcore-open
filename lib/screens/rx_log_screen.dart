@@ -6,6 +6,7 @@ import '../connector/meshcore_connector.dart';
 import '../helpers/path_helper.dart';
 import '../helpers/raw_rx_packet_decoder.dart';
 import '../l10n/l10n.dart';
+import '../models/rx_log_entry.dart';
 import '../helpers/snack_bar_builder.dart';
 import '../services/ble_debug_log_service.dart';
 import '../theme/mesh_theme.dart';
@@ -62,7 +63,7 @@ class RxLogScreen extends StatelessWidget {
                           title: context.l10n.debugLog_clearLog,
                           message: context.l10n.debugLog_clearConfirm,
                         );
-                        if (confirmed) logService.clear();
+                        if (confirmed) await logService.clear();
                       },
               ),
             ],
@@ -160,7 +161,7 @@ class RxLogScreen extends StatelessWidget {
     );
   }
 
-  String? _signalText(BuildContext context, BleRawLogRxEntry entry) {
+  String? _signalText(BuildContext context, RxLogEntry entry) {
     if (entry.snrDb == null && entry.rssiDbm == null) return null;
     if (entry.snrDb != null && entry.rssiDbm != null) {
       return context.l10n.chat_signalChip(
@@ -198,7 +199,7 @@ class RxLogScreen extends StatelessWidget {
   void _showEntryDialog(
     BuildContext context,
     MeshCoreConnector connector,
-    BleRawLogRxEntry entry,
+    RxLogEntry entry,
   ) {
     final l10n = context.l10n;
     final info = decodeRawRxPacket(entry.payload);

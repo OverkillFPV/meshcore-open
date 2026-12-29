@@ -2,12 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:meshcore_open/connector/meshcore_connector.dart';
 import 'package:meshcore_open/l10n/app_localizations.dart';
 import 'package:meshcore_open/models/contact.dart';
 import 'package:meshcore_open/models/path_selection.dart';
 import 'package:meshcore_open/screens/repeater_cli_screen.dart';
+import 'package:meshcore_open/services/storage_service.dart';
+import 'package:meshcore_open/storage/prefs_manager.dart';
 
 class _SilentConnector extends MeshCoreConnector {
   final List<Uint8List> sentFrames = [];
@@ -49,11 +52,15 @@ Contact _repeater() => Contact(
 
 Future<void> _pumpScreen(
   WidgetTester tester,
-  _SilentConnector connector,
-) async {
+  _SilentConnector connector, {
+  required StorageService storage,
+}) async {
   await tester.pumpWidget(
-    ChangeNotifierProvider<MeshCoreConnector>.value(
-      value: connector,
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider<MeshCoreConnector>.value(value: connector),
+        Provider<StorageService>.value(value: storage),
+      ],
       child: MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
@@ -74,8 +81,11 @@ void main() {
   }
 
   String? clipboardText;
-  setUp(() {
+  setUp(() async {
     clipboardText = null;
+    SharedPreferences.setMockInitialValues({});
+    PrefsManager.reset();
+    await PrefsManager.initialize();
   });
 
   void mockPlatform(WidgetTester tester) {
@@ -96,7 +106,7 @@ void main() {
   ) async {
     mockPlatform(tester);
     final connector = _SilentConnector();
-    await _pumpScreen(tester, connector);
+    await _pumpScreen(tester, connector, storage: StorageService());
 
     await sendCommand(tester);
     // Each attempt times out after 30ms; 200ms covers all three.
@@ -111,7 +121,7 @@ void main() {
   testWidgets('long press on a command offers resend and copy', (tester) async {
     mockPlatform(tester);
     final connector = _SilentConnector();
-    await _pumpScreen(tester, connector);
+    await _pumpScreen(tester, connector, storage: StorageService());
     await sendCommand(tester);
     await tester.pump(const Duration(milliseconds: 200));
     await tester.pump(const Duration(seconds: 1));
@@ -135,7 +145,7 @@ void main() {
   testWidgets('long press resend re-sends the command', (tester) async {
     mockPlatform(tester);
     final connector = _SilentConnector();
-    await _pumpScreen(tester, connector);
+    await _pumpScreen(tester, connector, storage: StorageService());
     await sendCommand(tester);
     await tester.pump(const Duration(milliseconds: 200));
     await tester.pump(const Duration(seconds: 1));
@@ -155,5 +165,26 @@ void main() {
     await tester.pump(const Duration(milliseconds: 200));
     await tester.pump(const Duration(seconds: 1));
     expect(connector.sentFrames.length, greaterThan(3));
+  });
+
+  testWidgets('saved command history reappears when the screen reopens', (
+    tester,
+  ) async {
+    final connector = _SilentConnector();
+    final storage = StorageService();
+    await _pumpScreen(tester, connector, storage: storage);
+
+    await sendCommand(tester);
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text(command), findsOneWidget);
+
+    // Tear the screen down completely and mount it again: its saved history
+    // must come back from storage.
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(milliseconds: 100));
+    await _pumpScreen(tester, connector, storage: storage);
+
+    expect(find.text(command), findsOneWidget);
   });
 }

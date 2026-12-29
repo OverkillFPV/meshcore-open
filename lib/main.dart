@@ -86,7 +86,7 @@ void main() async {
   final packetPathService = PacketPathService(storage);
   final retryService = MessageRetryService();
   final appSettingsService = AppSettingsService();
-  final bleDebugLogService = BleDebugLogService();
+  final bleDebugLogService = BleDebugLogService(storage);
   final appDebugLogService = AppDebugLogService();
   final backgroundService = BackgroundService();
   final mapTileCacheService = MapTileCacheService(
@@ -220,6 +220,7 @@ void main() async {
     imageTransport: imageTransport,
     receivedImageStore: receivedImageStore,
     messageFilterService: messageFilterService,
+    storageService: storage,
     // ImageStreamReassembler.addChunk already forwards every outcome to the
     // store together with the channel index (which ImageChunkOutcome itself
     // does not carry), so onImageChunk would be a second, channel-blind path.
@@ -251,6 +252,8 @@ void main() async {
   // Web only: makes room under the browser's storage limit before any chat
   // loads.
   await HistoryArchive.trimOldest(HistoryStore.instance);
+  // Restore the saved RX log before the first screen reads it.
+  await bleDebugLogService.loadPersisted();
   await connector.restoreLastRadio();
 
   // Resume the last connection on launch. No-op when nothing is remembered,

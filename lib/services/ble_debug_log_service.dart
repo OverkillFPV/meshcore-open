@@ -1,6 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 import '../connector/meshcore_protocol.dart';
+import '../models/rx_log_entry.dart';
+import 'storage_service.dart';
 
 class BleDebugLogEntry {
   final DateTime timestamp;
@@ -25,40 +29,44 @@ class BleDebugLogEntry {
   }
 }
 
-class BleRawLogRxEntry {
-  final DateTime timestamp;
-  final Uint8List payload;
-
-  /// Radio signal measured for this packet, when the frame carried it.
-  final double? snrDb;
-  final int? rssiDbm;
-
-  BleRawLogRxEntry({
-    required this.timestamp,
-    required this.payload,
-    this.snrDb,
-    this.rssiDbm,
-  });
-
-  String get hexPreview {
-    const maxBytes = 64;
-    final bytes = payload.length > maxBytes
-        ? payload.sublist(0, maxBytes)
-        : payload;
-    final hex = bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join(' ');
-    return payload.length > maxBytes ? '$hex …' : hex;
-  }
-}
-
 class BleDebugLogService extends ChangeNotifier {
   static const int maxEntries = 500;
   final List<BleDebugLogEntry> _entries = [];
-  final List<BleRawLogRxEntry> _rawLogRxEntries = [];
+  final List<RxLogEntry> _rawLogRxEntries = [];
+  final StorageService? _storage;
   bool _notifyScheduled = false;
+  Timer? _persistTimer;
+
+  /// [storage] saves RX log packets so they survive restarts; without it the
+  /// log stays in memory only.
+  BleDebugLogService([StorageService? storage]) : _storage = storage;
 
   List<BleDebugLogEntry> get entries => List.unmodifiable(_entries);
-  List<BleRawLogRxEntry> get rawLogRxEntries =>
-      List.unmodifiable(_rawLogRxEntries);
+  List<RxLogEntry> get rawLogRxEntries => List.unmodifiable(_rawLogRxEntries);
+
+  /// The RX log in its saved form, oldest first.
+  List<RxLogEntry> get persistedEntries => List.unmodifiable(_rawLogRxEntries);
+
+  /// Restores the saved RX log for the storage's current scope.
+  Future<void> loadPersisted() async {
+    final storage = _storage;
+    if (storage == null) return;
+    final saved = await storage.loadRxLog();
+    if (saved.isEmpty) return;
+    _rawLogRxEntries
+      ..clear()
+      ..addAll(saved);
+    if (_rawLogRxEntries.length > maxEntries) {
+      _rawLogRxEntries.removeRange(0, _rawLogRxEntries.length - maxEntries);
+    }
+    _notifyListenersSafely();
+  }
+
+  @override
+  void dispose() {
+    _persistTimer?.cancel();
+    super.dispose();
+  }
 
   void logFrame(Uint8List frame, {required bool outgoing, String? note}) {
     if (frame.isEmpty) return;
@@ -81,7 +89,7 @@ class BleDebugLogService extends ChangeNotifier {
       final snrRaw = frame[1] > 127 ? frame[1] - 256 : frame[1];
       final rssiRaw = frame[2] > 127 ? frame[2] - 256 : frame[2];
       _rawLogRxEntries.add(
-        BleRawLogRxEntry(
+        RxLogEntry(
           timestamp: DateTime.now(),
           payload: Uint8List.fromList(frame.sublist(3)),
           snrDb: snrRaw / 4.0,
@@ -91,15 +99,30 @@ class BleDebugLogService extends ChangeNotifier {
       if (_rawLogRxEntries.length > maxEntries) {
         _rawLogRxEntries.removeRange(0, _rawLogRxEntries.length - maxEntries);
       }
+      _schedulePersist();
     }
 
     _notifyListenersSafely();
   }
 
-  void clear() {
+  Future<void> clear() async {
     _entries.clear();
     _rawLogRxEntries.clear();
+    final storage = _storage;
+    if (storage != null) await storage.clearRxLog();
     _notifyListenersSafely();
+  }
+
+  void _schedulePersist() {
+    final storage = _storage;
+    if (storage == null) return;
+    _persistTimer?.cancel();
+    // Packet bursts share one save; the tail of a burst is written once it
+    // settles.
+    _persistTimer = Timer(
+      const Duration(seconds: 2),
+      () => unawaited(storage.saveRxLog(persistedEntries)),
+    );
   }
 
   void _notifyListenersSafely() {
