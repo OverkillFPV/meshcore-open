@@ -26,6 +26,10 @@ class _TcpScreenState extends State<TcpScreen> {
   late final TextEditingController _hostController;
   late final TextEditingController _portController;
   late final MeshCoreConnector _connector;
+
+  /// The link a connect from this tab would use: the backup companion's own
+  /// connector when opened from the backup sheet, the primary otherwise.
+  late final MeshCoreConnector _activeConnector;
   late final VoidCallback _connectionListener;
   bool _navigatedToChannels = false;
   bool _startedConnect = false;
@@ -44,9 +48,15 @@ class _TcpScreenState extends State<TcpScreen> {
           : '',
     );
     _connector = context.read<MeshCoreConnector>();
+    _activeConnector = widget.backupRole
+        ? context.read<BackupCompanionService>().backupConnector
+        : _connector;
 
     _connectionListener = () {
       if (!mounted) return;
+      // A backup link has no session of its own to navigate to; the sheet
+      // reports its status.
+      if (widget.backupRole) return;
       if (_connector.state == MeshCoreConnectionState.disconnected) {
         _navigatedToChannels = false;
       }
@@ -102,7 +112,8 @@ class _TcpScreenState extends State<TcpScreen> {
     return Scaffold(
       body: SafeArea(
         top: false,
-        child: Consumer<MeshCoreConnector>(
+        child: Selector<MeshCoreConnector, MeshCoreConnector>(
+          selector: (context, connector) => _activeConnector,
           builder: (context, connector, child) {
             final isConnecting =
                 connector.state == MeshCoreConnectionState.connecting &&
@@ -289,9 +300,9 @@ class _TcpScreenState extends State<TcpScreen> {
   }
 
   Future<void> _connectTcp() async {
-    if (_connector.state == MeshCoreConnectionState.connecting ||
-        _connector.state == MeshCoreConnectionState.connected ||
-        _connector.state == MeshCoreConnectionState.disconnecting) {
+    if (_activeConnector.state == MeshCoreConnectionState.connecting ||
+        _activeConnector.state == MeshCoreConnectionState.connected ||
+        _activeConnector.state == MeshCoreConnectionState.disconnecting) {
       return;
     }
 
@@ -315,7 +326,16 @@ class _TcpScreenState extends State<TcpScreen> {
         final connected = await context
             .read<BackupCompanionService>()
             .connectTcpEndpoint(host, parsedPort);
-        if (!connected && mounted) {
+        if (!mounted) return;
+        if (connected) {
+          showDismissibleSnackBar(
+            context,
+            content: Text(context.l10n.backupCompanion_connectSuccess),
+          );
+          // Back to the sheet that opened this tab; it reports the link's
+          // status and keeps the threshold control.
+          Navigator.of(context).maybePop();
+        } else {
           _showError(context.l10n.backupCompanion_connectFailed);
         }
       } else {

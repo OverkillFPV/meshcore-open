@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:crypto/crypto.dart' as crypto;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 
 import '../connector/meshcore_connector.dart';
+import '../models/channel.dart';
 import '../models/channel_message.dart';
 import '../storage/prefs_manager.dart';
 import 'app_debug_log_service.dart';
@@ -206,11 +208,24 @@ class BackupCompanionService extends ChangeNotifier implements BackupLink {
   }
 
   /// Called by the backup connector for channel messages it receives; they
-  /// belong to the primary's store, stamped with their egress.
-  void onIncomingChannelMessage(int channelIndex, ChannelMessage message) {
+  /// belong to the primary's store, filed under the primary channel whose
+  /// key hash matches (the primary owns the channel list), stamped with their
+  /// egress. Messages on channels the primary does not list are dropped.
+  void onIncomingChannelMessage(Channel? channel, ChannelMessage message) {
+    final matched = channel == null || channel.isEmpty
+        ? null
+        : primaryConnector.channelsDuringSync
+              .where(
+                (c) =>
+                    !c.isEmpty &&
+                    crypto.sha256.convert(c.psk).bytes[0] ==
+                        crypto.sha256.convert(channel.psk).bytes[0],
+              )
+              .firstOrNull;
+    if (matched == null) return;
     unawaited(
       primaryConnector.addBackupChannelMessage(
-        channelIndex,
+        matched.index,
         message.egress == 'via_backup'
             ? message
             : message.copyWith(egress: 'via_backup'),

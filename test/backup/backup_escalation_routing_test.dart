@@ -94,10 +94,10 @@ void main() {
       Future<void>.delayed(const Duration(seconds: 9));
 
   test(
-    'a threshold of one hands the next prepared send to the backup link',
+    'after the send ladder is walked the next prepared send goes to the backup link',
     () async {
       await settings.setBackupCompanionEnabled(true);
-      await settings.setBackupCompanionSendAfterSends(1);
+      await settings.setBackupCompanionSendViaBackupAfterRetries(true);
       final link = _FakeBackupLink(connected: true);
       connector.backupLink = link;
 
@@ -105,7 +105,7 @@ void main() {
       const text = 'escalated to backup probe';
       await connector.sendChannelMessage(channel(), text);
 
-      await _waitFor(() => link.sent.isNotEmpty, seconds: 12);
+      await _waitFor(() => link.sent.isNotEmpty, seconds: 90);
       final message = byText(text)!;
       expect(link.sent.length, 1);
       expect(link.sent.first.frame[0], cmdSendChannelTxtMsg);
@@ -113,12 +113,12 @@ void main() {
       expect(connector.sentViaBackupMessageIds, contains(message.messageId));
       expect(message.status, ChannelMessageStatus.sent);
     },
-    timeout: const Timeout(Duration(seconds: 90)),
+    timeout: const Timeout(Duration(seconds: 180)),
   );
 
   test('a backup link that is not connected does not get the send', () async {
     await settings.setBackupCompanionEnabled(true);
-    await settings.setBackupCompanionSendAfterSends(1);
+    await settings.setBackupCompanionSendViaBackupAfterRetries(true);
     final link = _FakeBackupLink(connected: false);
     connector.backupLink = link;
 
@@ -138,7 +138,7 @@ void main() {
 
   test('with the feature off the send never reaches the backup link', () async {
     await settings.setBackupCompanionEnabled(false);
-    await settings.setBackupCompanionSendAfterSends(1);
+    await settings.setBackupCompanionSendViaBackupAfterRetries(true);
     final link = _FakeBackupLink(connected: true);
     connector.backupLink = link;
 

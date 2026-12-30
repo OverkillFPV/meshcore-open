@@ -44,6 +44,12 @@ class _UsbScreenState extends State<UsbScreen> with WidgetsBindingObserver {
 
   bool get _showRefreshButton => !_supportsHotPlug;
 
+  /// The link a connect from this tab would use: the backup companion's own
+  /// connector when opened from the backup sheet, the primary otherwise.
+  MeshCoreConnector get _activeConnector => widget.backupRole
+      ? context.read<BackupCompanionService>().backupConnector
+      : _connector;
+
   /// Web Serial lists a synthetic "request a port" entry plus ports the user
   /// already authorised; the request entry opens the browser's port picker.
   static const String _webRequestPortName = 'web:request';
@@ -263,7 +269,7 @@ class _UsbScreenState extends State<UsbScreen> with WidgetsBindingObserver {
     // Skip while another screen covers this one.
     if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
     // Don't poll while connecting or connected.
-    if (_connector.state != MeshCoreConnectionState.disconnected) return;
+    if (_activeConnector.state != MeshCoreConnectionState.disconnected) return;
     try {
       final ports = await _connector.listUsbPorts();
       if (!mounted) return;
@@ -308,7 +314,7 @@ class _UsbScreenState extends State<UsbScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _connectPort(String port) async {
-    if (_connector.state != MeshCoreConnectionState.disconnected) return;
+    if (_activeConnector.state != MeshCoreConnectionState.disconnected) return;
 
     final rawPortName = normalizeUsbPortName(port);
     appLogger.info(

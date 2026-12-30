@@ -13,10 +13,10 @@ void main() {
     await PrefsManager.initialize();
   });
 
-  test('backup companion settings default to off with three sends', () {
+  test('backup companion settings default to off', () {
     final settings = AppSettings();
     expect(settings.backupCompanionEnabled, isFalse);
-    expect(settings.backupCompanionSendAfterSends, 3);
+    expect(settings.backupCompanionSendViaBackupAfterRetries, isFalse);
   });
 
   test(
@@ -24,23 +24,23 @@ void main() {
     () async {
       final enabled = AppSettings().copyWith(
         backupCompanionEnabled: true,
-        backupCompanionSendAfterSends: 7,
+        backupCompanionSendViaBackupAfterRetries: true,
       );
       final reloaded = AppSettings.fromJson(enabled.toJson());
 
       expect(reloaded.backupCompanionEnabled, isTrue);
-      expect(reloaded.backupCompanionSendAfterSends, 7);
+      expect(reloaded.backupCompanionSendViaBackupAfterRetries, isTrue);
     },
   );
 
   test('stored JSON without the backup keys falls back to the defaults', () {
     final json = AppSettings().toJson()
       ..remove('backup_companion_enabled')
-      ..remove('backup_companion_send_after_sends');
+      ..remove('backup_companion_send_via_backup_after_retries');
     final reloaded = AppSettings.fromJson(json);
 
     expect(reloaded.backupCompanionEnabled, isFalse);
-    expect(reloaded.backupCompanionSendAfterSends, 3);
+    expect(reloaded.backupCompanionSendViaBackupAfterRetries, isFalse);
   });
 
   test('the enable switch persists across a fresh service', () async {
@@ -56,44 +56,40 @@ void main() {
     expect(relaunched.settings.backupCompanionEnabled, isTrue);
   });
 
-  test('the send threshold persists and clamps above the maximum', () async {
-    final service = AppSettingsService();
-    await service.loadSettings();
-
-    await service.setBackupCompanionSendAfterSends(6);
-    expect(service.settings.backupCompanionSendAfterSends, 6);
-
-    await service.setBackupCompanionSendAfterSends(11);
-    expect(service.settings.backupCompanionSendAfterSends, 10);
-
-    final relaunched = AppSettingsService();
-    await relaunched.loadSettings();
-    expect(relaunched.settings.backupCompanionSendAfterSends, 10);
-  });
-
-  test('the send threshold clamps below the minimum', () async {
-    final service = AppSettingsService();
-    await service.loadSettings();
-
-    await service.setBackupCompanionSendAfterSends(0);
-    expect(service.settings.backupCompanionSendAfterSends, 1);
-
-    await service.setBackupCompanionSendAfterSends(-4);
-    expect(service.settings.backupCompanionSendAfterSends, 1);
-  });
-
   test(
-    'threshold and switch survive together through persisted JSON',
+    'the send-via-backup checkbox persists across a fresh service',
     () async {
       final service = AppSettingsService();
       await service.loadSettings();
-      await service.setBackupCompanionEnabled(true);
-      await service.setBackupCompanionSendAfterSends(2);
+      expect(
+        service.settings.backupCompanionSendViaBackupAfterRetries,
+        isFalse,
+      );
+
+      await service.setBackupCompanionSendViaBackupAfterRetries(true);
+      expect(service.settings.backupCompanionSendViaBackupAfterRetries, isTrue);
 
       final relaunched = AppSettingsService();
       await relaunched.loadSettings();
-      expect(relaunched.settings.backupCompanionEnabled, isTrue);
-      expect(relaunched.settings.backupCompanionSendAfterSends, 2);
+      expect(
+        relaunched.settings.backupCompanionSendViaBackupAfterRetries,
+        isTrue,
+      );
     },
   );
+
+  test('both switches survive together through persisted JSON', () async {
+    final service = AppSettingsService();
+    await service.loadSettings();
+    await service.setBackupCompanionEnabled(true);
+    await service.setBackupCompanionSendViaBackupAfterRetries(true);
+
+    final relaunched = AppSettingsService();
+    await relaunched.loadSettings();
+    expect(relaunched.settings.backupCompanionEnabled, isTrue);
+    expect(
+      relaunched.settings.backupCompanionSendViaBackupAfterRetries,
+      isTrue,
+    );
+  });
 }

@@ -12072,7 +12072,8 @@ class AppLocalizationsPl extends AppLocalizations {
       'Keep a second connection to the wider mesh and send through it after the threshold.';
 
   @override
-  String get backupCompanion_sendAfter => 'Sends before routing via backup';
+  String get backupCompanion_sendViaBackupAfterRetries =>
+      'Send via backup after retries';
 
   @override
   String get backupCompanion_connected => 'Backup companion connected';
@@ -12105,6 +12106,9 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get backupCompanion_manage => 'Backup companion';
+
+  @override
+  String get backupCompanion_connectSuccess => 'Backup companion connected';
 
   @override
   String get backupCompanion_connectFailed =>

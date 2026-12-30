@@ -175,9 +175,10 @@ class _BackupCompanionSheet extends StatelessWidget {
       _ => l10n.backupCompanion_transportTcp,
     };
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return ListView(
+      shrinkWrap: true,
+      padding: const EdgeInsets.only(top: 8, bottom: 12),
+      primary: false,
       children: [
         BottomSheetHeader(title: l10n.backupCompanion_title),
         ListTile(
@@ -231,20 +232,19 @@ class _BackupCompanionSheet extends StatelessWidget {
             );
           },
         ),
-        PopupMenuButton<int>(
-          onSelected: (value) => unawaited(
-            appSettingsService.setBackupCompanionSendAfterSends(value),
+        CheckboxListTile(
+          minTileHeight: 64,
+          secondary: const Icon(Icons.route, size: 28),
+          title: Text(
+            l10n.backupCompanion_sendViaBackupAfterRetries,
+            style: titleStyle,
           ),
-          itemBuilder: (menuContext) => [
-            for (var value = 1; value <= 10; value++)
-              PopupMenuItem(value: value, child: Text('$value')),
-          ],
-          child: ListTile(
-            minTileHeight: 64,
-            leading: const Icon(Icons.route, size: 28),
-            title: Text(l10n.backupCompanion_sendAfter, style: titleStyle),
-            trailing: Text(
-              '${appSettingsService.settings.backupCompanionSendAfterSends}',
+          value: appSettingsService
+              .settings
+              .backupCompanionSendViaBackupAfterRetries,
+          onChanged: (value) => unawaited(
+            appSettingsService.setBackupCompanionSendViaBackupAfterRetries(
+              value ?? false,
             ),
           ),
         ),

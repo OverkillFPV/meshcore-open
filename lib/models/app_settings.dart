@@ -219,9 +219,9 @@ class AppSettings {
   final List<String> tcpConnectionHistory;
   final bool backupCompanionEnabled;
 
-  /// Sends via the primary radio before a group-channel message that has not
-  /// been heard repeats goes out through the backup companion instead.
-  final int backupCompanionSendAfterSends;
+  /// Sends a group-channel message out through the backup companion instead
+  /// once it has gone through the full retry ladder unheard.
+  final bool backupCompanionSendViaBackupAfterRetries;
   final bool jumpToOldestUnread;
   final bool autoFetchRepeaterSettings;
   final bool imageMessagesEnabled;
@@ -386,7 +386,7 @@ class AppSettings {
     this.tcpServerPort = 0,
     this.tcpConnectionHistory = const [],
     this.backupCompanionEnabled = false,
-    this.backupCompanionSendAfterSends = 3,
+    this.backupCompanionSendViaBackupAfterRetries = false,
     this.jumpToOldestUnread = false,
     this.autoFetchRepeaterSettings = false,
     this.networkMapUploadEnabled = false,
@@ -518,7 +518,8 @@ class AppSettings {
       'tcp_server_port': tcpServerPort,
       'tcp_connection_history': tcpConnectionHistory,
       'backup_companion_enabled': backupCompanionEnabled,
-      'backup_companion_send_after_sends': backupCompanionSendAfterSends,
+      'backup_companion_send_via_backup_after_retries':
+          backupCompanionSendViaBackupAfterRetries,
       'jump_to_oldest_unread': jumpToOldestUnread,
       'auto_fetch_repeater_settings': autoFetchRepeaterSettings,
       'network_map_upload_enabled': networkMapUploadEnabled,
@@ -721,8 +722,9 @@ class AppSettings {
               : const []),
       backupCompanionEnabled:
           json['backup_companion_enabled'] as bool? ?? false,
-      backupCompanionSendAfterSends:
-          json['backup_companion_send_after_sends'] as int? ?? 3,
+      backupCompanionSendViaBackupAfterRetries:
+          json['backup_companion_send_via_backup_after_retries'] as bool? ??
+          false,
       jumpToOldestUnread: json['jump_to_oldest_unread'] as bool? ?? false,
       autoFetchRepeaterSettings:
           json['auto_fetch_repeater_settings'] as bool? ?? false,
@@ -880,7 +882,7 @@ class AppSettings {
     int? tcpServerPort,
     List<String>? tcpConnectionHistory,
     bool? backupCompanionEnabled,
-    int? backupCompanionSendAfterSends,
+    bool? backupCompanionSendViaBackupAfterRetries,
     bool? jumpToOldestUnread,
     bool? autoFetchRepeaterSettings,
     bool? networkMapUploadEnabled,
@@ -1014,8 +1016,9 @@ class AppSettings {
       tcpConnectionHistory: tcpConnectionHistory ?? this.tcpConnectionHistory,
       backupCompanionEnabled:
           backupCompanionEnabled ?? this.backupCompanionEnabled,
-      backupCompanionSendAfterSends:
-          backupCompanionSendAfterSends ?? this.backupCompanionSendAfterSends,
+      backupCompanionSendViaBackupAfterRetries:
+          backupCompanionSendViaBackupAfterRetries ??
+          this.backupCompanionSendViaBackupAfterRetries,
       jumpToOldestUnread: jumpToOldestUnread ?? this.jumpToOldestUnread,
       autoFetchRepeaterSettings:
           autoFetchRepeaterSettings ?? this.autoFetchRepeaterSettings,

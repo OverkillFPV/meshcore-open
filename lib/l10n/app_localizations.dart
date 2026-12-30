@@ -19465,11 +19465,11 @@ abstract class AppLocalizations {
   /// **'Keep a second connection to the wider mesh and send through it after the threshold.'**
   String get backupCompanion_enableSubtitle;
 
-  /// No description provided for @backupCompanion_sendAfter.
+  /// No description provided for @backupCompanion_sendViaBackupAfterRetries.
   ///
   /// In en, this message translates to:
-  /// **'Sends before routing via backup'**
-  String get backupCompanion_sendAfter;
+  /// **'Send via backup after retries'**
+  String get backupCompanion_sendViaBackupAfterRetries;
 
   /// No description provided for @backupCompanion_connected.
   ///
@@ -19530,6 +19530,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Backup companion'**
   String get backupCompanion_manage;
+
+  /// No description provided for @backupCompanion_connectSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup companion connected'**
+  String get backupCompanion_connectSuccess;
 
   /// No description provided for @backupCompanion_connectFailed.
   ///

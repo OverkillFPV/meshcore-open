@@ -59,6 +59,7 @@ const String _textT4 = 'the frame path and the raw path agree';
 const String _textT5 = 'the backup heard this one live';
 const String _textT6 = 'we sent this and the backup heard it';
 const String _textT7 = 'we sent this and both paths heard it';
+const String _textT8 = 'this one is only on the primary list';
 
 // T6/T7 are our own sends, so their builder sender is deliberately the review
 // script's self name: with a path byte the raw path keeps them.
@@ -542,6 +543,26 @@ void main() {
       expect(entry.packetHash, sent.hash);
       expect(entry.repeatCount, 2);
       expect(primary.heardViaBackupMessageIds, contains(sent.hash));
+    },
+    timeout: const Timeout(Duration(seconds: 90)),
+  );
+
+  test(
+    'forwarded arrivals are filed under the primary channel matched by key hash',
+    () async {
+      // A backup arrival is filed under the primary's channel matched by the
+      // on-air key hash, not under the index the backup radio reported.
+      backup.handleFrameForTest(
+        _channelMessageFrame(
+          channelIndex: _channel(backup).index,
+          sender: _senderT1,
+          text: _textT8,
+          timestampSecs: _tsT1,
+        ),
+      );
+      await _waitFor(() => _primaryMatching(_textT8).length == 1);
+      expect(_live(_textT8).egress, 'via_backup');
+      expect(_live(_textT8).isOutgoing, isFalse);
     },
     timeout: const Timeout(Duration(seconds: 90)),
   );

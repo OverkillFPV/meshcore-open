@@ -6783,6 +6783,7 @@ class MeshCoreConnector extends ChangeNotifier {
     }
     if (settings != null &&
         settings.backupCompanionEnabled &&
+        settings.backupCompanionSendViaBackupAfterRetries &&
         backupLink != null) {
       unawaited(
         _escalateToBackupAfterSends(
@@ -6790,7 +6791,7 @@ class MeshCoreConnector extends ChangeNotifier {
           message.messageId,
           prepared.text,
           () => transmit(isResend: true),
-          threshold: settings.backupCompanionSendAfterSends,
+          ladder: _channelBackupSendLadder,
         ),
       );
     }
@@ -6851,8 +6852,10 @@ class MeshCoreConnector extends ChangeNotifier {
         // rides the backup link instead of this radio (see the transmit
         // closure in sendChannelMessage, which routes claimed messages).
         if (_appSettingsService?.settings.backupCompanionEnabled == true &&
-            attempt + 1 >=
-                _appSettingsService!.settings.backupCompanionSendAfterSends &&
+            _appSettingsService!
+                .settings
+                .backupCompanionSendViaBackupAfterRetries &&
+            attempt + 1 >= _channelBackupSendLadder &&
             backupLink != null &&
             message.pathLength == 0) {
           _sentViaBackupIds.add(messageId);
@@ -6880,19 +6883,23 @@ class MeshCoreConnector extends ChangeNotifier {
     }
   }
 
+  /// Mesh-listen slots a message gets before its next send is routed through
+  /// the backup link, once send-via-backup-after-retries is switched on.
+  static const int _channelBackupSendLadder = 3;
+
   /// Watches a message that has no resend loop of its own: mesh-listens for
-  /// [threshold] sends, then routes the next one through the backup link.
-  /// Gives up quietly when the message is heard through the mesh first or
-  /// disappears. [channel] and [outboundText] are the prepared send, passed
-  /// through so the backup frame matches the mesh one.
+  /// [_channelBackupSendLadder] sends, then routes the next one through the
+  /// backup link. Gives up quietly when the message is heard through the mesh
+  /// first or disappears. [channel] and [outboundText] are the prepared send,
+  /// passed through so the backup frame matches the mesh one.
   Future<void> _escalateToBackupAfterSends(
     Channel channel,
     String messageId,
     String outboundText,
     Future<void> Function() transmitAgain, {
-    required int threshold,
+    required int ladder,
   }) async {
-    for (var sends = 1; sends < threshold; sends++) {
+    for (var sends = 1; sends < ladder; sends++) {
       await Future<void>.delayed(_channelHopCheckDelay);
       final message = _findChannelMessageById(messageId);
       if (message == null) return;
@@ -11054,7 +11061,10 @@ class MeshCoreConnector extends ChangeNotifier {
       if (unread > 0) setChannelUnreadCount(slot, unread - 1);
     }
     if (backupRole) {
-      backupMessageSink?.onIncomingChannelMessage(slot, message);
+      backupMessageSink?.onIncomingChannelMessage(
+        _findChannelByIndex(slot),
+        message,
+      );
     }
     uiNotify();
     if (isNew && isReadable && !wasNotified && !message.isFiltered) {

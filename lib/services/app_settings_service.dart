@@ -672,9 +672,9 @@ class AppSettingsService extends ChangeNotifier {
     await updateSettings(_settings.copyWith(backupCompanionEnabled: value));
   }
 
-  Future<void> setBackupCompanionSendAfterSends(int value) async {
+  Future<void> setBackupCompanionSendViaBackupAfterRetries(bool value) async {
     await updateSettings(
-      _settings.copyWith(backupCompanionSendAfterSends: value.clamp(1, 10)),
+      _settings.copyWith(backupCompanionSendViaBackupAfterRetries: value),
     );
   }
 
