@@ -2031,24 +2031,36 @@ class _ChannelChatScreenState extends State<ChannelChatScreen>
                                   if (lastHopHex != null) metaChip(lastHopHex),
                                   ?signalText,
                                 ],
-                                if (!isOutgoing && message.viaBackupDelivery)
+                                if (!isOutgoing && message.backupOnlyHeard)
                                   Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
                                       Icon(
                                         Icons.cloud,
                                         size: 14 * textScale,
-                                        color: metaColor,
+                                        color: MeshPalette.blue,
                                       ),
                                       const SizedBox(width: 2),
                                       Text(
                                         context.l10n.backupCompanion_via,
                                         style: MeshTheme.mono(
                                           fontSize: 12 * textScale,
-                                          color: metaColor,
+                                          fontWeight: FontWeight.w700,
+                                          color: MeshPalette.blue,
                                         ),
                                       ),
                                     ],
+                                  )
+                                else if (!isOutgoing &&
+                                    message.dualHeardViaBackup)
+                                  Tooltip(
+                                    message: context.l10n.chat_backupConfirmed,
+                                    triggerMode: TooltipTriggerMode.tap,
+                                    child: Icon(
+                                      Icons.cloud,
+                                      size: 14 * textScale,
+                                      color: metaColor,
+                                    ),
                                   ),
                               ],
                             ),

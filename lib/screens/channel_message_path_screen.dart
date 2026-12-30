@@ -200,10 +200,20 @@ class _ChannelMessagePathScreenState extends State<ChannelMessagePathScreen> {
             ? observedHopCount
             : reportedHopCount;
 
-        final extraPaths = _otherPaths(
+        final allExtraPaths = _otherPaths(
           primaryPath,
           widget.message.pathVariants,
         );
+        bool seenViaBackup(Uint8List path) =>
+            (widget.message.pathSources[ChannelMessage.pathKey(path)] ??
+                    const <String>[])
+                .contains(ChannelMessage.sourceBackup);
+        final extraPaths = allExtraPaths
+            .where((path) => !seenViaBackup(path))
+            .toList();
+        final backupPaths = widget.message.pathVariants
+            .where(seenViaBackup)
+            .toList();
         final uniquePathCount =
             extraPaths.length + (primaryPath.isEmpty ? 0 : 1);
         return Scaffold(
@@ -295,6 +305,23 @@ class _ChannelMessagePathScreenState extends State<ChannelMessagePathScreen> {
                   _buildHopTimeline(context, hops, l10n, signal: lastHopSignal),
                 ],
                 const SizedBox(height: 16),
+                if (backupPaths.isNotEmpty) ...[
+                  SectionHeader(
+                    l10n.channelPath_pathsSeenViaBackup,
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                  ),
+                  const SizedBox(height: 8),
+                  _buildPathVariants(
+                    context,
+                    backupPaths,
+                    hashByteWidth,
+                    reverseOrientation,
+                    selfPoint,
+                    connector.allContacts,
+                    fromBackup: true,
+                  ),
+                  const SizedBox(height: 16),
+                ],
               ],
             ),
           ),
@@ -369,12 +396,19 @@ class _ChannelMessagePathScreenState extends State<ChannelMessagePathScreen> {
             _formatTime(context, widget.message.displayTime),
             scheme: scheme,
           ),
-          if (widget.message.viaBackupDelivery || widget.message.heardViaBackup)
+          if (widget.message.heardByBackupRadio ||
+              widget.message.heardViaBackup)
             Row(
               children: [
                 Icon(Icons.cloud, size: 16, color: scheme.onSurfaceVariant),
                 const SizedBox(width: 8),
-                Expanded(child: Text(l10n.backupCompanion_tick)),
+                Expanded(
+                  child: Text(
+                    widget.message.dualHeardViaBackup
+                        ? l10n.chat_backupConfirmed
+                        : l10n.backupCompanion_tick,
+                  ),
+                ),
               ],
             ),
           if (widget.message.packetHash != null)
@@ -505,8 +539,9 @@ class _ChannelMessagePathScreenState extends State<ChannelMessagePathScreen> {
     int hashByteWidth,
     bool reverseOrientation,
     LatLng? selfPoint,
-    List<Contact> contacts,
-  ) {
+    List<Contact> contacts, {
+    bool fromBackup = false,
+  }) {
     final l10n = context.l10n;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -526,18 +561,33 @@ class _ChannelMessagePathScreenState extends State<ChannelMessagePathScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        l10n.channelPath_observedPathTitle(
-                          i + 1,
-                          _formatHopCount(
-                            variants[i].length,
-                            hashByteWidth,
-                            l10n,
+                      Row(
+                        children: [
+                          if (fromBackup) ...[
+                            Icon(
+                              Icons.cloud,
+                              size: 14,
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.onSurfaceVariant,
+                            ),
+                            const SizedBox(width: 6),
+                          ],
+                          Expanded(
+                            child: Text(
+                              l10n.channelPath_observedPathTitle(
+                                i + 1,
+                                _formatHopCount(
+                                  variants[i].length,
+                                  hashByteWidth,
+                                  l10n,
+                                ),
+                              ),
+                              style: Theme.of(context).textTheme.bodyMedium
+                                  ?.copyWith(fontWeight: FontWeight.w600),
+                            ),
                           ),
-                        ),
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
+                        ],
                       ),
                       const SizedBox(height: 2),
                       Text(

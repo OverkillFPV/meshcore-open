@@ -19495,6 +19495,18 @@ abstract class AppLocalizations {
   /// **'via backup'**
   String get backupCompanion_via;
 
+  /// No description provided for @chat_backupConfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Heard by this radio and confirmed via the backup radio'**
+  String get chat_backupConfirmed;
+
+  /// No description provided for @channelPath_pathsSeenViaBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'Paths seen via backup'**
+  String get channelPath_pathsSeenViaBackup;
+
   /// No description provided for @backupCompanion_tick.
   ///
   /// In en, this message translates to:

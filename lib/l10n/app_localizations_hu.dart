@@ -11966,6 +11966,13 @@ class AppLocalizationsHu extends AppLocalizations {
   String get backupCompanion_via => 'via backup';
 
   @override
+  String get chat_backupConfirmed =>
+      'Heard by this radio and confirmed via the backup radio';
+
+  @override
+  String get channelPath_pathsSeenViaBackup => 'Paths seen via backup';
+
+  @override
   String get backupCompanion_tick => 'Reached the wider mesh via backup';
 
   @override

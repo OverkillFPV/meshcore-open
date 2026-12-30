@@ -47,17 +47,11 @@ class _RepeaterLoginDialogState extends State<RepeaterLoginDialog> {
   int _currentAttempt = 0;
   LoginProblem? _problem;
 
-  /// The login that started by itself with the saved password is running.
-  bool _isAutoLogin = false;
-
   /// Goes up when a login is cancelled, so its late results are ignored.
   int _loginRun = 0;
-  Completer<bool?>? _pendingReply;
 
-  // The user did not ask for the automatic login, so it is sent only once.
-  int get _maxAttempts => _isAutoLogin
-      ? 1
-      : context.read<AppSettingsService>().settings.loginAttempts;
+  int get _maxAttempts =>
+      context.read<AppSettingsService>().settings.loginAttempts;
 
   @override
   void initState() {
@@ -76,9 +70,7 @@ class _RepeaterLoginDialogState extends State<RepeaterLoginDialog> {
         _passwordController.text = savedPassword;
         _savePassword = true;
         _isLoading = false;
-        _isAutoLogin = _connector.isConnected;
       });
-      if (_isAutoLogin) await _handleLogin();
     } else {
       setState(() {
         _isLoading = false;
@@ -92,20 +84,9 @@ class _RepeaterLoginDialogState extends State<RepeaterLoginDialog> {
     super.dispose();
   }
 
-  void _cancelAutoLogin() {
-    _loginRun++;
-    final pending = _pendingReply;
-    if (pending != null && !pending.isCompleted) pending.complete(null);
-    setState(() {
-      _isAutoLogin = false;
-      _isLoggingIn = false;
-    });
-  }
-
   void _showProblem(LoginProblem problem) {
     if (!mounted) return;
     setState(() {
-      _isAutoLogin = false;
       _isLoggingIn = false;
       _problem = problem;
     });
@@ -389,7 +370,7 @@ class _RepeaterLoginDialogState extends State<RepeaterLoginDialog> {
       _connector,
       widget.repeater.publicKey.sublist(0, 6),
       timeout,
-      pendingReply: _pendingReply = Completer<bool?>(),
+      pendingReply: Completer<bool?>(),
     );
   }
 
@@ -567,11 +548,6 @@ class _RepeaterLoginDialogState extends State<RepeaterLoginDialog> {
                 padding: EdgeInsets.all(20.0),
                 child: CircularProgressIndicator(),
               ),
-            )
-          : _isAutoLogin
-          ? SavedPasswordLoginProgress(
-              attempt: _currentAttempt,
-              maxAttempts: _maxAttempts,
             )
           : SingleChildScrollView(
               child: Column(
@@ -799,14 +775,10 @@ class _RepeaterLoginDialogState extends State<RepeaterLoginDialog> {
             ),
       actions: [
         TextButton(
-          onPressed: _isAutoLogin
-              ? _cancelAutoLogin
-              : () => Navigator.pop(context),
+          onPressed: () => Navigator.pop(context),
           child: Text(l10n.common_cancel),
         ),
-        if (_isAutoLogin)
-          const SizedBox.shrink()
-        else if (_isLoggingIn)
+        if (_isLoggingIn)
           SizedBox(
             width: double.infinity,
             child: FilledButton(
@@ -823,10 +795,12 @@ class _RepeaterLoginDialogState extends State<RepeaterLoginDialog> {
                     ),
                   ),
                   const SizedBox(width: 12),
-                  Text(
-                    _isDiscovering
-                        ? l10n.login_discovering
-                        : l10n.login_attempt(_currentAttempt, _maxAttempts),
+                  Flexible(
+                    child: Text(
+                      _isDiscovering
+                          ? l10n.login_discovering
+                          : l10n.login_attempt(_currentAttempt, _maxAttempts),
+                    ),
                   ),
                 ],
               ),

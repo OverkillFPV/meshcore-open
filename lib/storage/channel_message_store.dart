@@ -191,6 +191,11 @@ class ChannelMessageStore {
       if (msg.filterDetail != null) 'filterDetail': msg.filterDetail,
       if (msg.egress != 'mesh') 'egress': msg.egress,
       if (msg.heardViaBackup) 'heardViaBackup': true,
+      if (msg.heardSources.isNotEmpty) 'heardSources': msg.heardSources,
+      if (msg.pathSources.isNotEmpty)
+        'pathSources': {
+          for (final entry in msg.pathSources.entries) entry.key: entry.value,
+        },
       // `text` is stored decoded; legacy records without this flag may still
       // hold a Smaz payload.
       'plainText': true,
@@ -309,6 +314,13 @@ class ChannelMessageStore {
       filterDetail: json['filterDetail'] as String?,
       egress: json['egress'] as String?,
       heardViaBackup: json['heardViaBackup'] == true,
+      heardSources: (json['heardSources'] as List<dynamic>?)
+          ?.cast<String>()
+          .toList(),
+      pathSources: (json['pathSources'] as Map<String, dynamic>?)?.map(
+        (key, value) =>
+            MapEntry(key, List<String>.from(value as List<dynamic>)),
+      ),
     );
   }
 

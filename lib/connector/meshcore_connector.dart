@@ -6972,7 +6972,13 @@ class MeshCoreConnector extends ChangeNotifier {
         if (message.packetHash != hash) continue;
         if (message.heardViaBackup) continue;
         if (!_heardViaBackupIds.add(hash)) return;
-        channelMessages[i] = message.copyWith(heardViaBackup: true);
+        channelMessages[i] = message.copyWith(
+          heardViaBackup: true,
+          heardSources:
+              message.heardSources.contains(ChannelMessage.sourceBackup)
+              ? message.heardSources
+              : [...message.heardSources, ChannelMessage.sourceBackup],
+        );
         unawaited(_saveChannelMessages(entry.key, channelMessages));
         uiNotify();
         return;
@@ -11039,6 +11045,10 @@ class MeshCoreConnector extends ChangeNotifier {
       (m) => !m.isFiltered && !MessageFragments.isCompressedStart(m.text),
     );
 
+    incoming = incoming.withHeardSource(
+      backupRole ? ChannelMessage.sourceBackup : ChannelMessage.sourceMain,
+    );
+
     // Filtered after dedup, so mesh repeats of one message are evaluated
     // (and counted by the duplicate tracker) once.
     final stored = _addChannelMessage(
@@ -12057,6 +12067,8 @@ class MeshCoreConnector extends ChangeNotifier {
           snrDb: message.snrDb,
           rssiDbm: message.rssiDbm,
           pathSignals: message.pathSignals,
+          heardSources: message.heardSources,
+          pathSources: message.pathSources,
           channelIndex: message.channelIndex,
           region: message.region,
           messageId: message.messageId,
@@ -12102,6 +12114,14 @@ class MeshCoreConnector extends ChangeNotifier {
           rssiDbm: processedMessage.rssiDbm,
         ),
       ];
+      final mergedSources = ChannelMessage.mergeSources(
+        existing.heardSources,
+        processedMessage.heardSources,
+      );
+      final mergedPathSources = ChannelMessage.mergePathSources(
+        existing.pathSources,
+        processedMessage.pathSources,
+      );
       final mergedSignal =
           PathSignal.strongest({
             ...mergedPathSignals.values,
@@ -12137,6 +12157,8 @@ class MeshCoreConnector extends ChangeNotifier {
         snrDb: mergedSignal.snrDb,
         rssiDbm: mergedSignal.rssiDbm,
         pathSignals: mergedPathSignals,
+        heardSources: mergedSources,
+        pathSources: mergedPathSources,
         region: existing.region ?? processedMessage.region,
         packetHash: existing.packetHash ?? processedMessage.packetHash,
         // A heard echo proves transmission: settle pending and failed sends.

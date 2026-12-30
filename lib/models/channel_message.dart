@@ -131,6 +131,19 @@ class ChannelMessage {
   /// companion, confirming it reached the wider mesh.
   final bool heardViaBackup;
 
+  /// Heard-source tags for [heardSources] and [pathSources]: which radio
+  /// heard a copy. [sourceMain] is the primary radio, [sourceBackup] the
+  /// backup companion.
+  static const String sourceMain = 'main';
+  static const String sourceBackup = 'backup';
+
+  /// Which radios have heard a copy of this message: tags from [sourceMain]
+  /// and [sourceBackup]. Empty for messages stored before source tracking.
+  final List<String> heardSources;
+
+  /// Heard-source tags per observed path, keyed like [pathSignals].
+  final Map<String, List<String>> pathSources;
+
   ChannelMessage({
     this.senderKey,
     required this.senderName,
@@ -169,6 +182,8 @@ class ChannelMessage {
     this.filterDetail,
     String? egress,
     bool? heardViaBackup,
+    List<String>? heardSources,
+    Map<String, List<String>>? pathSources,
   }) : compressionType = resolveMessageCompressionType(
          type: compressionType,
          compressed: isSmazCompressed,
@@ -196,11 +211,78 @@ class ChannelMessage {
          pathSignals,
        ),
        egress = egress ?? 'mesh',
-       heardViaBackup = heardViaBackup ?? false;
+       heardViaBackup = heardViaBackup ?? false,
+       heardSources = heardSources ?? const [],
+       pathSources = pathSources ?? const {};
 
   bool get isFiltered => filterReason != null;
 
   bool get viaBackupDelivery => egress == 'via_backup';
+
+  bool get heardByBackupRadio => heardSources.contains(sourceBackup);
+
+  /// The backup radio heard this message and this radio never heard a copy
+  /// of its own: the case the chat shows as the emphasized via-backup badge.
+  bool get backupOnlyHeard =>
+      !isOutgoing && heardByBackupRadio && !heardSources.contains(sourceMain);
+
+  /// Both radios heard a copy of this message: this radio heard its own copy
+  /// and the backup companion confirmed it.
+  bool get dualHeardViaBackup =>
+      heardByBackupRadio && heardSources.contains(sourceMain);
+
+  /// Union of two heard-source tag lists.
+  static List<String> mergeSources(List<String> a, List<String> b) {
+    final merged = List<String>.of(a);
+    for (final source in b) {
+      if (!merged.contains(source)) merged.add(source);
+    }
+    return merged;
+  }
+
+  /// Per-key union of two path-source tag maps.
+  static Map<String, List<String>> mergePathSources(
+    Map<String, List<String>> a,
+    Map<String, List<String>> b,
+  ) {
+    if (a.isEmpty && b.isEmpty) return const {};
+    final merged = Map<String, List<String>>.from(a);
+    for (final entry in b.entries) {
+      merged[entry.key] = mergeSources(
+        merged[entry.key] ?? const [],
+        entry.value,
+      );
+    }
+    return merged;
+  }
+
+  /// Tag this copy as heard on [source]: records it in [heardSources] and
+  /// tags the paths it carried in [pathSources].
+  ChannelMessage withHeardSource(String source) {
+    final sources = heardSources.contains(source)
+        ? heardSources
+        : [...heardSources, source];
+    var tagged = pathSources;
+    for (final variant in pathVariants) {
+      final key = pathKey(variant);
+      final existing = tagged[key];
+      if (existing == null) {
+        tagged = {
+          ...tagged,
+          key: [source],
+        };
+      } else if (!existing.contains(source)) {
+        tagged = {
+          ...tagged,
+          key: [...existing, source],
+        };
+      }
+    }
+    if (sources == heardSources && identical(tagged, pathSources)) {
+      return this;
+    }
+    return copyWith(heardSources: sources, pathSources: tagged);
+  }
 
   /// Full wire/sent text, restoring the `@[sender] ` reply prefix when it
   /// was split into [replyToSenderName] on storage.
@@ -281,6 +363,8 @@ class ChannelMessage {
     String? filterDetail,
     String? egress,
     bool? heardViaBackup,
+    List<String>? heardSources,
+    Map<String, List<String>>? pathSources,
     bool clearFilter = false,
   }) {
     return ChannelMessage(
@@ -334,6 +418,8 @@ class ChannelMessage {
       filterDetail: clearFilter ? null : (filterDetail ?? this.filterDetail),
       egress: egress ?? this.egress,
       heardViaBackup: heardViaBackup ?? this.heardViaBackup,
+      heardSources: heardSources ?? this.heardSources,
+      pathSources: pathSources ?? this.pathSources,
     );
   }
 

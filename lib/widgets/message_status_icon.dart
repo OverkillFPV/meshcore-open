@@ -189,10 +189,21 @@ class _MessageStatusIconState extends State<MessageStatusIcon>
           : Icon(Icons.done, size: size, color: baseColor);
     }
 
+    final Widget displayIcon = widget.viaBackup
+        ? Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              icon,
+              const SizedBox(width: 2),
+              Icon(Icons.cloud, size: size * 0.85, color: confirmedColor),
+            ],
+          )
+        : icon;
+
     return Tooltip(
       message: label,
       triggerMode: TooltipTriggerMode.tap,
-      child: icon,
+      child: displayIcon,
     );
   }
 }

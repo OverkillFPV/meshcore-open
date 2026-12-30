@@ -163,63 +163,79 @@ void main() {
       setUp(() => connector = _Connector());
       tearDown(() => connector.dispose());
 
-      testWidgets('a saved password logs in by itself', (tester) async {
-        await open(tester, saved: 'secret');
-        expect(find.text(_l10n.login_usingSavedPassword), findsOneWidget);
-        expect(find.byType(TextField), findsNothing);
-        connector.answer(pushCodeLoginSuccess);
-        await _settle(tester);
-        expect(loggedIn, 1);
-        expect(connector.logins, 1);
-        expect(find.byType(AlertDialog), findsNothing);
-      });
-
-      testWidgets('the automatic login is sent once, a tapped one retries', (
-        tester,
-      ) async {
-        await open(tester, saved: 'secret', attempts: 3);
-        await tester.pump(const Duration(minutes: 5));
-        await _settle(tester);
-        expect(connector.logins, 1);
-        expect(find.text(_l10n.login_noAnswer), findsOneWidget);
-
-        await tester.tap(find.text(_l10n.login_login));
-        for (var i = 0; i < 3; i++) {
+      if (room) {
+        testWidgets('a saved password logs in by itself', (tester) async {
+          await open(tester, saved: 'secret');
+          expect(find.text(_l10n.login_usingSavedPassword), findsOneWidget);
+          expect(find.byType(TextField), findsNothing);
+          connector.answer(pushCodeLoginSuccess);
           await _settle(tester);
-          await tester.pump(const Duration(minutes: 5));
-        }
-        await _settle(tester);
-        expect(connector.logins, 4);
-      });
-
-      testWidgets('Cancel keeps the form and ignores a late answer', (
-        tester,
-      ) async {
-        await open(tester, saved: 'secret');
-        await tester.tap(find.text(_l10n.common_cancel));
-        await _settle(tester);
-        expect(password(tester), 'secret');
-        expect(find.byType(LoginProblemMessage), findsNothing);
-        connector.answer(pushCodeLoginSuccess);
-        await tester.pump(const Duration(minutes: 5));
-        await _settle(tester);
-        expect(loggedIn, 0);
-        expect(connector.logins, 1);
-        expect(find.text(_l10n.login_login), findsOneWidget);
-
-        await tester.tap(find.text(_l10n.common_cancel));
-        await _settle(tester);
-        expect(find.byType(AlertDialog), findsNothing);
-      });
+          expect(loggedIn, 1);
+          expect(connector.logins, 1);
+          expect(find.byType(AlertDialog), findsNothing);
+        });
+      }
 
       if (!room) {
-        testWidgets('Cancel during the clock sync keeps the form', (
+        testWidgets('a saved password only prefills the form', (tester) async {
+          await open(tester, saved: 'secret');
+          expect(password(tester), 'secret');
+          expect(connector.logins, 0);
+        });
+      }
+
+      if (room) {
+        testWidgets('the automatic login is sent once, a tapped one retries', (
+          tester,
+        ) async {
+          await open(tester, saved: 'secret', attempts: 3);
+          await tester.pump(const Duration(minutes: 5));
+          await _settle(tester);
+          expect(connector.logins, 1);
+          expect(find.text(_l10n.login_noAnswer), findsOneWidget);
+
+          await tester.tap(find.text(_l10n.login_login));
+          for (var i = 0; i < 3; i++) {
+            await _settle(tester);
+            await tester.pump(const Duration(minutes: 5));
+          }
+          await _settle(tester);
+          expect(connector.logins, 4);
+        });
+      }
+
+      if (room) {
+        testWidgets('Cancel keeps the form and ignores a late answer', (
+          tester,
+        ) async {
+          await open(tester, saved: 'secret');
+          await tester.tap(find.text(_l10n.common_cancel));
+          await _settle(tester);
+          expect(password(tester), 'secret');
+          expect(find.byType(LoginProblemMessage), findsNothing);
+          connector.answer(pushCodeLoginSuccess);
+          await tester.pump(const Duration(minutes: 5));
+          await _settle(tester);
+          expect(loggedIn, 0);
+          expect(connector.logins, 1);
+          expect(find.text(_l10n.login_login), findsOneWidget);
+
+          await tester.tap(find.text(_l10n.common_cancel));
+          await _settle(tester);
+          expect(find.byType(AlertDialog), findsNothing);
+        });
+      }
+
+      if (!room) {
+        testWidgets('Cancel closes the dialog while the clock sync waits', (
           tester,
         ) async {
           await open(tester, saved: 'secret');
           await settings.updateSettings(
             settings.settings.copyWith(clockSyncAfterLogin: true),
           );
+          await tester.tap(find.text(_l10n.login_login));
+          await _settle(tester);
           final sync = connector.clockSync = Completer<void>();
           connector.answer(pushCodeLoginSuccess);
           await _settle(tester);
@@ -228,7 +244,7 @@ void main() {
           sync.complete();
           await _settle(tester);
           expect(loggedIn, 0);
-          expect(find.text(_l10n.login_login), findsOneWidget);
+          expect(find.byType(AlertDialog), findsNothing);
         });
       }
 
@@ -253,6 +269,10 @@ void main() {
         tester,
       ) async {
         await open(tester, saved: 'secret');
+        if (!room) {
+          await tester.tap(find.text(_l10n.login_login));
+          await _settle(tester);
+        }
         connector.answer(pushCodeLoginFail);
         await _settle(tester);
         expect(find.text(_l10n.login_passwordRejected), findsOneWidget);
@@ -272,6 +292,10 @@ void main() {
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.reset);
         await open(tester, saved: 'secret', textScale: 2);
+        if (!room) {
+          await tester.tap(find.text(_l10n.login_login));
+          await _settle(tester);
+        }
         await tester.pump(const Duration(minutes: 5));
         await _settle(tester);
         expect(find.text(_l10n.login_noAnswer), findsOneWidget);
@@ -291,6 +315,10 @@ void main() {
       testWidgets('a login that cannot be sent says so', (tester) async {
         connector.sendFails = true;
         await open(tester, saved: 'secret');
+        if (!room) {
+          await tester.tap(find.text(_l10n.login_login));
+          await _settle(tester);
+        }
         expect(find.text(_l10n.login_notSent), findsOneWidget);
       });
 
