@@ -6952,12 +6952,34 @@ class MeshCoreConnector extends ChangeNotifier {
   /// Stores a channel message the backup companion heard, as called by the
   /// backup service on the primary. [_addChannelMessage] already schedules
   /// persistence for new messages, so no explicit save is needed here.
+  /// The backup connector counts, filters, translates and notifies nothing
+  /// itself, so this is the primary's path for what it hears: mirror the
+  /// main-role half of [_ingestChannelMessage].
   Future<void> addBackupChannelMessage(
     int channelIndex,
     ChannelMessage message,
   ) async {
-    _addChannelMessage(channelIndex, message);
+    final stored = _addChannelMessage(
+      channelIndex,
+      message,
+      filterIfNew: (m) =>
+          _applyMessageFilter(_messageFilterChannelIdForSlot(channelIndex), m),
+    );
     uiNotify();
+    if (stored == null) return;
+    // Unreadable until its second packet arrives, so nothing to learn from,
+    // translate or notify.
+    final isReadable = !MessageFragments.isCompressedStart(stored.text);
+    if (isReadable) _recordCleanChannelMessage(stored, isNew: true);
+    // Filtered messages are stored but never count as unread, notify or
+    // get auto-translated.
+    if (!stored.isFiltered) _maybeIncrementChannelUnread(stored, isNew: true);
+    if (!isReadable || stored.isFiltered) return;
+    final translationResult = await translateChannelMessage(
+      channelIndex,
+      stored,
+    );
+    _maybeNotifyChannelMessage(stored, translationResult: translationResult);
   }
 
   /// Stamps the message whose [hash] it matches as heard through the backup
