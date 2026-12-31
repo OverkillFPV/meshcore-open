@@ -6954,14 +6954,18 @@ class MeshCoreConnector extends ChangeNotifier {
   /// persistence for new messages, so no explicit save is needed here.
   /// The backup connector counts, filters, translates and notifies nothing
   /// itself, so this is the primary's path for what it hears: mirror the
-  /// main-role half of [_ingestChannelMessage].
+  /// main-role half of [_ingestChannelMessage]. [channelIndex] is the primary
+  /// slot the service matched for the heard channel key; the incoming message
+  /// still carries the backup radio's slot, so stamp ours onto the stored
+  /// copy — every downstream lookup (display name, mute mode, filter channel,
+  /// unread channel) resolves against the primary's own channel list.
   Future<void> addBackupChannelMessage(
     int channelIndex,
     ChannelMessage message,
   ) async {
     final stored = _addChannelMessage(
       channelIndex,
-      message,
+      message.copyWith(channelIndex: channelIndex),
       filterIfNew: (m) =>
           _applyMessageFilter(_messageFilterChannelIdForSlot(channelIndex), m),
     );
