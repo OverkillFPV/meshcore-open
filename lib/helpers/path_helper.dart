@@ -7,6 +7,18 @@ class PathHelper {
   /// Widest trace hop: trace flags encode the width as `1 << flags` (1-8).
   static const int maxTraceHashWidth = 8;
 
+  /// Drops duplicate contacts of the same node, keeping the first copy of each.
+  static List<Contact> dedupeContacts(List<Contact> contacts) {
+    final seen = <String>{};
+    final unique = <Contact>[];
+    for (final contact in contacts) {
+      if (contact.publicKey.isEmpty || seen.add(contact.publicKeyHex)) {
+        unique.add(contact);
+      }
+    }
+    return unique;
+  }
+
   static String formatPathHex(List<int> pathBytes) {
     return pathBytes
         .map((b) => b.toRadixString(16).padLeft(2, '0').toUpperCase())
@@ -24,7 +36,7 @@ class PathHelper {
   }
 
   static String? hopName(int byte, List<Contact> allContacts) {
-    final matches = allContacts
+    final matches = dedupeContacts(allContacts)
         .where(
           (c) =>
               c.publicKey.isNotEmpty &&
@@ -76,7 +88,7 @@ class PathHelper {
     for (final hopBytes in splitPathBytes(pathBytes, hashByteWidth)) {
       final hex = formatHopHex(hopBytes);
 
-      final matches = allContacts.where((c) {
+      final matches = dedupeContacts(allContacts).where((c) {
         if (c.publicKey.length < hopBytes.length) return false;
         if (c.type != advTypeRepeater && c.type != advTypeRoom) return false;
         return listEquals(c.publicKey.sublist(0, hopBytes.length), hopBytes);

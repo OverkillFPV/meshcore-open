@@ -81,7 +81,9 @@ class _ManualPathTraceScreenState extends State<ManualPathTraceScreen> {
       : 'A1B2C3,D4E5F6';
 
   List<Contact> _matches(MeshCoreConnector connector, Uint8List hop) {
-    return connector.allContactsUnfiltered.where((c) {
+    return PathHelper.dedupeContacts(connector.allContactsUnfiltered).where((
+      c,
+    ) {
       if (c.type != advTypeRepeater && c.type != advTypeRoom) return false;
       if (c.publicKey.length < hop.length) return false;
       for (var i = 0; i < hop.length; i++) {

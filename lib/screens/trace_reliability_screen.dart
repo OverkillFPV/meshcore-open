@@ -6,12 +6,14 @@ import 'package:provider/provider.dart';
 
 import '../connector/meshcore_connector.dart';
 import '../connector/meshcore_protocol.dart';
+import '../helpers/path_helper.dart';
 import '../helpers/path_trace_input.dart';
 import '../helpers/trace_reliability.dart';
 import '../l10n/l10n.dart';
 import '../theme/mesh_theme.dart';
 import '../widgets/app_bar.dart';
 import '../widgets/mesh_ui.dart';
+import '../widgets/path_editor_sheet.dart';
 
 class TraceReliabilityScreen extends StatefulWidget {
   final String? initialText;
@@ -133,6 +135,25 @@ class _TraceReliabilityScreenState extends State<TraceReliabilityScreen> {
   // Normal command delay for this path, scaled by reliabilityDelayMs (plus 50%).
   int _normalDelayMs(MeshCoreConnector connector, int pathLength) =>
       connector.calculateTimeout(pathLength: pathLength);
+
+  Future<void> _pickRepeaters(
+    MeshCoreConnector connector,
+    PathTraceInput? input,
+  ) async {
+    final width = input?.hopWidth ?? connector.pathHashByteWidth;
+    final result = await PathEditorSheet.show(
+      context,
+      availableContacts: connector.allContactsUnfiltered,
+      initialPath: input?.bytes ?? const <int>[],
+      pathHashByteWidth: width,
+    );
+    if (result == null || !mounted) return;
+    _routeController.text = PathHelper.splitPathBytes(
+      result,
+      width,
+    ).map(PathHelper.formatHopHex).join(',');
+    setState(() {});
+  }
 
   Future<void> _run() async {
     final connector = Provider.of<MeshCoreConnector>(context, listen: false);
@@ -305,6 +326,17 @@ class _TraceReliabilityScreenState extends State<TraceReliabilityScreen> {
                 errorMaxLines: 3,
               ),
               onChanged: (_) => setState(() {}),
+            ),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: _running
+                  ? null
+                  : () => _pickRepeaters(connector, parse.input),
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(48),
+              ),
+              icon: const Icon(Icons.route_outlined),
+              label: Text(l10n.manualTrace_pickRepeaters),
             ),
             const SizedBox(height: 12),
             Row(

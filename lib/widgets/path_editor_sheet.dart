@@ -111,7 +111,7 @@ class _PathEditorSheetState extends State<PathEditorSheet> {
 
   List<Contact> get _repeaters {
     final query = _search.trim();
-    return widget.availableContacts
+    return PathHelper.dedupeContacts(widget.availableContacts)
         .where((c) => c.type == advTypeRepeater || c.type == advTypeRoom)
         .where((c) => c.publicKey.isNotEmpty)
         .where((c) => rankContactQuery(c, query) != null)
@@ -246,7 +246,9 @@ class _PathEditorSheetState extends State<PathEditorSheet> {
     final scheme = Theme.of(context).colorScheme;
     final hop = _hops[index];
     final hex = PathHelper.formatHopHex(hop.bytes);
-    final matches = widget.availableContacts.where((contact) {
+    final matches = PathHelper.dedupeContacts(widget.availableContacts).where((
+      contact,
+    ) {
       if (contact.publicKey.length < hop.bytes.length) return false;
       return contact.publicKey
           .sublist(0, hop.bytes.length)
