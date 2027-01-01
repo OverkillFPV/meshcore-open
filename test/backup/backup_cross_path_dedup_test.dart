@@ -39,6 +39,8 @@ const int _tsT2 = 1780100002;
 const int _tsT3 = 1780100003;
 const int _tsT4 = 1780100004;
 const int _tsT5 = 1780100005;
+const int _tsT9 = 1780100009;
+const int _tsT10 = 1780100010;
 
 // Senders kept distinct per test for the same reason. They must not match the
 // review script's self name, which the raw path drops when the path is empty.
@@ -47,6 +49,8 @@ const String _senderT2 = 'Bob';
 const String _senderT3 = 'Carol';
 const String _senderT4 = 'Dave';
 const String _senderT5 = 'Erin';
+const String _senderT9 = 'Frank';
+const String _senderT10 = 'Gina';
 
 // Texts use SMAZ dictionary words so they stay SMAZ-able: both receive paths
 // run the wire text through the SMAZ prefix decoder before comparing, so these
@@ -60,6 +64,8 @@ const String _textT5 = 'the backup heard this one live';
 const String _textT6 = 'we sent this and the backup heard it';
 const String _textT7 = 'we sent this and both paths heard it';
 const String _textT8 = 'this one is only on the primary list';
+const String _textT9 = 'the backup heard this on a colliding hash';
+const String _textT10 = 'the primary has this exact key only';
 
 // T6/T7 are our own sends, so their builder sender is deliberately the review
 // script's self name: with a path byte the raw path keeps them.
@@ -163,6 +169,9 @@ Uint8List _channelMessageFrame({
 
 Channel _channel(MeshCoreConnector connector) =>
     connector.channels.firstWhere((c) => c.psk.length == 16);
+
+Channel _named(MeshCoreConnector connector, String name) =>
+    connector.channels.firstWhere((c) => c.name == name);
 
 List<ChannelMessage> _primaryMessages() =>
     primary.getChannelMessages(_channel(primary));
@@ -548,10 +557,11 @@ void main() {
   );
 
   test(
-    'forwarded arrivals are filed under the primary channel matched by key hash',
+    'forwarded arrivals are filed under the primary channel with the exact key',
     () async {
-      // A backup arrival is filed under the primary's channel matched by the
-      // on-air key hash, not under the index the backup radio reported.
+      // A backup arrival is filed under the primary's channel with the exact
+      // same key, not under the index the backup radio reported. The radios'
+      // first channels share the same key (the simulated Public).
       backup.handleFrameForTest(
         _channelMessageFrame(
           channelIndex: _channel(backup).index,
@@ -563,6 +573,55 @@ void main() {
       await _waitFor(() => _primaryMatching(_textT8).length == 1);
       expect(_live(_textT8).egress, 'via_backup');
       expect(_live(_textT8).isOutgoing, isFalse);
+    },
+    timeout: const Timeout(Duration(seconds: 90)),
+  );
+
+  test(
+    'a colliding first hash byte does not move a backup arrival to another channel',
+    () async {
+      // The broadcast channel and one named review channel share their on-air
+      // 1-byte key hash, so key-hash-only matching must not pick the wrong
+      // channel: the message belongs to the primary's broadcast channel.
+      final broadcast = _named(primary, 'Public');
+      final colliding = _named(primary, 'Hiking Group');
+
+      backup.handleFrameForTest(
+        _channelMessageFrame(
+          channelIndex: _named(backup, 'Public').index,
+          sender: _senderT9,
+          text: _textT9,
+          timestampSecs: _tsT9,
+        ),
+      );
+      await _waitFor(() => _primaryMatching(_textT9).length == 1);
+      expect(_live(_textT9).egress, 'via_backup');
+      expect(_live(_textT9).isOutgoing, isFalse);
+      expect(primary.getChannelMessages(broadcast), contains(_live(_textT9)));
+      expect(
+        primary.getChannelMessages(colliding),
+        isNot(contains(_live(_textT9))),
+      );
+    },
+    timeout: const Timeout(Duration(seconds: 90)),
+  );
+
+  test(
+    'a backup arrival whose key only collides on the first byte is dropped',
+    () async {
+      // The backup heard this on a channel the primary does not have: it shares
+      // only the first hash byte with the primary's channel, so the forwarded
+      // copy is dropped instead of being filed under the colliding channel.
+      backup.handleFrameForTest(
+        _channelMessageFrame(
+          channelIndex: _named(backup, 'Hiking Group').index,
+          sender: _senderT10,
+          text: _textT10,
+          timestampSecs: _tsT10,
+        ),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 600));
+      expect(_primaryMatching(_textT10), isEmpty);
     },
     timeout: const Timeout(Duration(seconds: 90)),
   );

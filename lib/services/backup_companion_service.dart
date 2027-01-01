@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:crypto/crypto.dart' as crypto;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 
@@ -208,9 +207,10 @@ class BackupCompanionService extends ChangeNotifier implements BackupLink {
   }
 
   /// Called by the backup connector for channel messages it receives; they
-  /// belong to the primary's store, filed under the primary channel whose
-  /// key hash matches (the primary owns the channel list), stamped with their
-  /// egress. Messages on channels the primary does not list are dropped.
+  /// belong to the primary's store, filed under the primary channel with the
+  /// exact same key (the primary owns the channel list; the 1-byte on-air
+  /// hash alone collides across different keys, so it must not pick the
+  /// channel). Messages on channels the primary does not list are dropped.
   void onIncomingChannelMessage(Channel? channel, ChannelMessage message) {
     final matched = channel == null || channel.isEmpty
         ? null
@@ -218,8 +218,8 @@ class BackupCompanionService extends ChangeNotifier implements BackupLink {
               .where(
                 (c) =>
                     !c.isEmpty &&
-                    crypto.sha256.convert(c.psk).bytes[0] ==
-                        crypto.sha256.convert(channel.psk).bytes[0],
+                    c.storageId != null &&
+                    c.storageId == Channel.storageIdForPsk(channel.psk),
               )
               .firstOrNull;
     if (matched == null) return;
